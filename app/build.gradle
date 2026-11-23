@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.novatool.flipweather'
+    compileSdk 30
+
+    defaultConfig {
+        // Unique ID for Chinook (no Play Services / no Fused Location)
+        applicationId "com.novatool.chinook"
+        minSdk 24
+        targetSdk 30
+        versionCode 5
+        versionName "1.0.4"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('../packaging/chinook.jks')
+            storePassword '***REMOVED-PASSWORD***'
+            keyAlias 'chinook'
+            keyPassword '***REMOVED-PASSWORD***'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// Explicitly NO Google Play Services / FusedLocationProviderClient dependencies.
+// Kyocera E4830 has no GMS — location uses android.location.LocationManager only.
+dependencies {
+}

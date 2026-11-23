@@ -1,0 +1,90 @@
+package com.novatool.flipweather.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.novatool.flipweather.R;
+import com.novatool.flipweather.data.AlertNotifier;
+import com.novatool.flipweather.data.Prefs;
+import com.novatool.flipweather.data.WeatherProvider;
+import com.novatool.flipweather.data.WeatherProviders;
+import com.novatool.flipweather.model.ThemeColors;
+import com.novatool.flipweather.util.Http;
+
+public class SettingsActivity extends BaseFlipActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_list);
+        ((TextView) findViewById(R.id.title)).setText("Menu");
+        ((TextView) findViewById(R.id.softKeys)).setText("OK selects · Back exits");
+        TabBar.bind(this, TabBar.Tab.MENU);
+        render();
+    }
+
+    private void render() {
+        LinearLayout body = findViewById(R.id.body);
+        body.removeAllViews();
+        ThemeColors t = Prefs.getTheme();
+
+        addHeader(body, "Forecast source (HTTPS)", t);
+        for (final WeatherProvider p : WeatherProviders.all()) {
+            boolean on = p.id().equals(Prefs.providerId());
+            TextView row = row(body, (on ? "● " : "○ ") + p.displayName() + "\n" + p.detail(), t);
+            row.setOnClickListener(v -> {
+                Prefs.setProviderId(p.id());
+                render();
+            });
+        }
+
+        addHeader(body, "Options", t);
+        TextView celsius = row(body, Prefs.celsius() ? "● Celsius" : "○ Celsius (use Fahrenheit)", t);
+        celsius.setOnClickListener(v -> {
+            Prefs.setCelsius(!Prefs.celsius());
+            render();
+        });
+        TextView alerts = row(body, Prefs.alertsEnabled() ? "● Severe alerts on" : "○ Severe alerts off", t);
+        alerts.setOnClickListener(v -> {
+            Prefs.setAlertsEnabled(!Prefs.alertsEnabled());
+            if (Prefs.alertsEnabled()) AlertNotifier.schedule(this);
+            else AlertNotifier.cancel(this);
+            render();
+        });
+
+        addHeader(body, "About", t);
+        row(body, "Chinook 1.0.4\nE4830: LocationManager only · HTTPS + User-Agent\n" + Http.USER_AGENT, t)
+                .setClickable(false);
+        TextView help = row(body, "Help", t);
+        help.setOnClickListener(v -> startActivity(new Intent(this, HelpActivity.class)));
+        TextView alertsScreen = row(body, "Open Alerts", t);
+        alertsScreen.setOnClickListener(v -> startActivity(new Intent(this, AlertsActivity.class)));
+    }
+
+    private void addHeader(LinearLayout body, String text, ThemeColors t) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(t.accent);
+        tv.setTextSize(13);
+        tv.setPadding(0, 16, 0, 6);
+        body.addView(tv);
+    }
+
+    private TextView row(LinearLayout body, String text, ThemeColors t) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(t.text);
+        tv.setTextSize(16);
+        tv.setBackgroundResource(R.drawable.focus_row);
+        tv.setFocusable(true);
+        tv.setClickable(true);
+        int pad = (int) (10 * getResources().getDisplayMetrics().density);
+        tv.setPadding(pad, pad, pad, pad);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = 4;
+        body.addView(tv, lp);
+        return tv;
+    }
+}

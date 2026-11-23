@@ -1,0 +1,16 @@
+package com.novatool.flipweather.ui;
+
+import android.os.Bundle;
+import android.widget.TextView;
+
+import com.novatool.flipweather.R;
+
+public class HelpActivity extends BaseFlipActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_help);
+        ((TextView) findViewById(R.id.title)).setText("Help");
+        ((TextView) findViewById(R.id.helpBody)).setText(HelpText.HELP);
+    }
+}

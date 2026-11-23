@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- No Google Play Services features required (E4830 has none). -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+
+    <application
+        android:name=".ChinookApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Chinook"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".ui.IntroActivity"
+            android:exported="true"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".ui.MainActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ui.LocationActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="stateHidden" />
+        <activity android:name=".ui.HourlyActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ui.RadarActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ui.HuntActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ui.SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ui.HelpActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ui.AlertsActivity" android:exported="false" android:screenOrientation="portrait" />
+
+        <receiver android:name=".data.AlertBootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".data.AlertAlarmReceiver" android:exported="false" />
+    </application>
+</manifest>

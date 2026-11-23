@@ -1,0 +1,88 @@
+package com.novatool.flipweather.data;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.novatool.flipweather.model.Place;
+import com.novatool.flipweather.model.ThemeColors;
+
+public final class Prefs {
+    private static SharedPreferences sp;
+
+    private Prefs() {}
+
+    public static void init(Context ctx) {
+        sp = ctx.getApplicationContext().getSharedPreferences("chinook", Context.MODE_PRIVATE);
+        if (!sp.getBoolean("defaults_v14", false)) {
+            sp.edit()
+                    .putString("theme", "chinook")
+                    .putString("provider", "open_meteo")
+                    .putBoolean("alerts_enabled", true)
+                    .putBoolean("celsius", false)
+                    .putBoolean("defaults_v14", true)
+                    .apply();
+        }
+    }
+
+    private static SharedPreferences sp() { return sp; }
+
+    public static boolean seenIntro() { return sp().getBoolean("seen_intro", false); }
+    public static void setSeenIntro(boolean v) { sp().edit().putBoolean("seen_intro", v).apply(); }
+
+    public static boolean alertsEnabled() { return sp().getBoolean("alerts_enabled", true); }
+    public static void setAlertsEnabled(boolean v) { sp().edit().putBoolean("alerts_enabled", v).apply(); }
+
+    public static boolean celsius() { return sp().getBoolean("celsius", false); }
+    public static void setCelsius(boolean v) { sp().edit().putBoolean("celsius", v).apply(); }
+
+    public static String providerId() { return sp().getString("provider", "open_meteo"); }
+    public static void setProviderId(String id) { sp().edit().putString("provider", id).apply(); }
+
+    public static ThemeColors getTheme() { return ThemeColors.chinook(); }
+
+    public static Place getPlace() {
+        if (!sp().contains("lat")) return null;
+        String label = sp().getString("place", "");
+        String zip = sp().getString("zip", "");
+        double lat = Double.longBitsToDouble(sp().getLong("lat", 0));
+        double lon = Double.longBitsToDouble(sp().getLong("lon", 0));
+        if (label.length() == 0 && zip.length() == 0) return null;
+        return new Place(zip, label, lat, lon);
+    }
+
+    public static void setPlace(Place place) {
+        SharedPreferences.Editor e = sp().edit();
+        e.putString("place", place.label);
+        e.putString("zip", place.zipOrId);
+        e.putLong("lat", Double.doubleToRawLongBits(place.lat));
+        e.putLong("lon", Double.doubleToRawLongBits(place.lon));
+        String line = place.zipOrId + "|" + place.label + "|" +
+                String.format(java.util.Locale.US, "%.5f|%.5f", place.lat, place.lon);
+        String raw = sp().getString("recent", "");
+        StringBuilder nb = new StringBuilder(line);
+        if (raw != null) {
+            for (String row : raw.split("\n")) {
+                if (row == null || row.trim().isEmpty()) continue;
+                if (row.equals(line)) continue;
+                if (row.startsWith(place.zipOrId + "|")) continue;
+                nb.append('\n').append(row);
+            }
+        }
+        String out = nb.toString();
+        String[] lines = out.split("\n");
+        if (lines.length > 8) {
+            StringBuilder trim = new StringBuilder();
+            for (int i = 0; i < 8; i++) {
+                if (i > 0) trim.append('\n');
+                trim.append(lines[i]);
+            }
+            out = trim.toString();
+        }
+        e.putString("recent", out);
+        e.apply();
+    }
+
+    public static String getRecentRaw() { return sp().getString("recent", ""); }
+    public static String lastAlertIds() { return sp().getString("last_alert_ids", ""); }
+    public static void setLastAlertIds(String ids) { sp().edit().putString("last_alert_ids", ids).apply(); }
+}

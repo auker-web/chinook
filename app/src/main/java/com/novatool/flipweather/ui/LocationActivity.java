@@ -1,0 +1,438 @@
+package com.novatool.flipweather.ui;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.text.method.DigitsKeyListener;
+import android.text.method.TextKeyListener;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.novatool.flipweather.R;
+import com.novatool.flipweather.data.DeviceLocation;
+import com.novatool.flipweather.data.LocationLookup;
+import com.novatool.flipweather.data.Prefs;
+import com.novatool.flipweather.model.Place;
+import com.novatool.flipweather.model.ThemeColors;
+import com.novatool.flipweather.util.Http;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Place picker for Flip / E4830.
+ * My Location uses {@link DeviceLocation} → {@code android.location.LocationManager} only
+ * (GPS / NETWORK / PASSIVE). No Google Fused Location / Play Services.
+ */
+public class LocationActivity extends BaseFlipActivity {
+    private static final int MODE_ZIP = 0;
+    private static final int MODE_CITY = 1;
+    private static final int REQ_LOC = 42;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private EditText input;
+    private TextView status, modeLabel, modeNote, resultsLabel, recentLabel;
+    private Button btnGo, btnMyLocation;
+    private LinearLayout results, recent;
+    private int mode = MODE_ZIP;
+    private boolean busy;
+    private int searchGen;
+    private final List<Place> liveHits = new ArrayList<>();
+    private int multitapDigit = -1;
+    private int multitapIndex;
+    private long multitapAt;
+
+    private final Runnable searchTask = new Runnable() {
+        @Override public void run() {
+            if (mode != MODE_CITY) return;
+            final String q = input.getText().toString().trim();
+            if (q.length() < 2) {
+                clearResults("Type at least 2 letters.");
+                return;
+            }
+            final int gen = ++searchGen;
+            status.setText("Searching…");
+            Http.IO.execute(() -> {
+                try {
+                    List<Place> hits = LocationLookup.searchCities(q, 6);
+                    ui.post(() -> {
+                        if (gen != searchGen || isFinishing() || mode != MODE_CITY) return;
+                        showResults(hits);
+                    });
+                } catch (Exception e) {
+                    ui.post(() -> {
+                        if (gen != searchGen || isFinishing()) return;
+                        clearResults("Search failed: " + Http.niceError(e));
+                    });
+                }
+            });
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_location);
+        input = findViewById(R.id.input);
+        status = findViewById(R.id.status);
+        modeLabel = findViewById(R.id.modeLabel);
+        modeNote = findViewById(R.id.modeNote);
+        resultsLabel = findViewById(R.id.resultsLabel);
+        recentLabel = findViewById(R.id.recentLabel);
+        btnGo = findViewById(R.id.btnGo);
+        btnMyLocation = findViewById(R.id.btnMyLocation);
+        results = findViewById(R.id.results);
+        recent = findViewById(R.id.recent);
+        ((TextView) findViewById(R.id.title)).setText("Location");
+
+        modeNote.setText("Press * for ZIP/City. My Location uses Android LocationManager (no Google Play).");
+        input.setShowSoftInputOnFocus(false);
+        applyMode();
+        Place existing = Prefs.getPlace();
+        if (existing != null && existing.zipOrId.matches("\\d{5}")) {
+            input.setText(existing.zipOrId);
+            input.setSelection(input.getText().length());
+        }
+        btnGo.setOnClickListener(v -> lookupZipOrFirst());
+        btnMyLocation.setOnClickListener(v -> startMyLocation());
+        input.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) {
+                if (mode != MODE_CITY) return;
+                ui.removeCallbacks(searchTask);
+                ui.postDelayed(searchTask, 350);
+            }
+        });
+        fillRecent();
+        TabBar.bind(this, TabBar.Tab.LOCATION);
+        TextView soft = findViewById(R.id.softKeys);
+        soft.setText("OK:Select/search  *:ZIP/City  Back:Delete");
+        input.post(input::requestFocus);
+    }
+
+    private void startMyLocation() {
+        if (Build.VERSION.SDK_INT >= 23) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                    && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                }, REQ_LOC);
+                status.setText("Allow location permission to continue.");
+                return;
+            }
+        }
+        requestLocationFix();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode != REQ_LOC) return;
+        boolean ok = false;
+        for (int g : grantResults) if (g == PackageManager.PERMISSION_GRANTED) ok = true;
+        if (ok) requestLocationFix();
+        else status.setText("Location permission denied. Enter a ZIP or city instead.");
+    }
+
+    /** E4830 path: LocationManager only via {@link DeviceLocation}. */
+    private void requestLocationFix() {
+        if (busy) return;
+        busy = true;
+        status.setText("Finding your location (GPS/Network)…");
+        DeviceLocation.requestFix(this, new DeviceLocation.Callback() {
+            @Override public void onFix(double lat, double lon) {
+                status.setText("Resolving place name…");
+                Http.IO.execute(() -> {
+                    Place place = LocationLookup.reverse(lat, lon);
+                    ui.post(() -> {
+                        if (isFinishing()) return;
+                        usePlace(place);
+                    });
+                });
+            }
+            @Override public void onError(String message) {
+                busy = false;
+                status.setText(message);
+            }
+        });
+    }
+
+    private void applyMode() {
+        ui.removeCallbacks(searchTask);
+        liveHits.clear();
+        results.removeAllViews();
+        resultsLabel.setVisibility(View.GONE);
+        multitapDigit = -1;
+        if (mode == MODE_ZIP) {
+            modeLabel.setText("ZIP code");
+            input.setHint("5-digit ZIP");
+            input.setInputType(InputType.TYPE_CLASS_NUMBER);
+            input.setKeyListener(DigitsKeyListener.getInstance("0123456789"));
+            input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(5) });
+            String t = input.getText().toString().replaceAll("\\D", "");
+            if (t.length() > 5) t = t.substring(0, 5);
+            input.setText(t);
+            input.setSelection(input.getText().length());
+            btnGo.setText("Look up ZIP");
+            status.setText("Enter a ZIP, then OK — or Use my location.");
+        } else {
+            modeLabel.setText("City search");
+            input.setHint("City name");
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+            input.setKeyListener(TextKeyListener.getInstance(false, TextKeyListener.Capitalize.WORDS));
+            input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
+            btnGo.setText("Select first match");
+            status.setText("Type city (multitap OK) — or Use my location.");
+            if (input.getText().length() >= 2) ui.postDelayed(searchTask, 100);
+        }
+        ThemeApplier.apply(this);
+    }
+
+    private boolean handleCityMultitap(int digit, boolean down) {
+        if (!down || mode != MODE_CITY || digit < 0) return false;
+        if (!input.hasFocus()) input.requestFocus();
+        long now = System.currentTimeMillis();
+        String chars = Keys.MULTITAP[digit];
+        Editable t = input.getText();
+        if (digit == multitapDigit && now - multitapAt < 900 && t.length() > 0) {
+            multitapIndex = (multitapIndex + 1) % chars.length();
+            t.replace(t.length() - 1, t.length(), String.valueOf(chars.charAt(multitapIndex)));
+        } else {
+            multitapDigit = digit;
+            multitapIndex = 0;
+            if (t.length() >= 40) return true;
+            t.append(chars.charAt(0));
+        }
+        multitapAt = now;
+        input.setSelection(t.length());
+        return true;
+    }
+
+    private void clearResults(String message) {
+        liveHits.clear();
+        results.removeAllViews();
+        resultsLabel.setVisibility(View.GONE);
+        status.setText(message == null ? "" : message);
+    }
+
+    private void showResults(List<Place> hits) {
+        liveHits.clear();
+        results.removeAllViews();
+        if (hits == null || hits.isEmpty()) {
+            resultsLabel.setVisibility(View.GONE);
+            status.setText("No matches. Keep typing or check spelling.");
+            return;
+        }
+        liveHits.addAll(hits);
+        resultsLabel.setVisibility(View.VISIBLE);
+        resultsLabel.setText("Matches — select one");
+        ThemeColors theme = Prefs.getTheme();
+        int pad = (int) (10 * getResources().getDisplayMetrics().density);
+        for (final Place place : hits) {
+            TextView row = new TextView(this);
+            row.setText(place.label);
+            row.setTextSize(18);
+            row.setTextColor(theme.text);
+            row.setBackgroundResource(R.drawable.focus_row);
+            row.setFocusable(true);
+            row.setClickable(true);
+            row.setMinHeight((int) (48 * getResources().getDisplayMetrics().density));
+            row.setPadding(pad, pad, pad, pad);
+            row.setOnClickListener(v -> usePlace(place));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = 4;
+            results.addView(row, lp);
+        }
+        status.setText(hits.size() + " match" + (hits.size() == 1 ? "" : "es") + ". OK selects focused row.");
+        ThemeApplier.apply(this);
+    }
+
+    private void fillRecent() {
+        recent.removeAllViews();
+        String raw = Prefs.getRecentRaw();
+        if (raw == null || raw.trim().length() == 0) {
+            recentLabel.setVisibility(View.GONE);
+            return;
+        }
+        recentLabel.setVisibility(View.VISIBLE);
+        ThemeColors theme = Prefs.getTheme();
+        int pad = (int) (10 * getResources().getDisplayMetrics().density);
+        int added = 0;
+        for (String line : raw.split("\n")) {
+            if (line == null || line.trim().isEmpty()) continue;
+            String[] parts = line.split("\\|", -1);
+            if (parts.length < 4) continue;
+            try {
+                final Place place = new Place(parts[0], parts[1],
+                        Double.parseDouble(parts[2].trim()), Double.parseDouble(parts[3].trim()));
+                TextView row = new TextView(this);
+                String title = place.label.length() > 0 ? place.label : place.zipOrId;
+                String sub = place.zipOrId.matches("\\d{5}") ? place.zipOrId : "";
+                row.setText(sub.length() > 0 ? (title + "\n" + sub) : title);
+                row.setTextSize(18);
+                row.setTextColor(theme.text);
+                row.setBackgroundResource(R.drawable.focus_row);
+                row.setFocusable(true);
+                row.setClickable(true);
+                row.setMinHeight((int) (48 * getResources().getDisplayMetrics().density));
+                row.setPadding(pad, pad, pad, pad);
+                row.setOnClickListener(v -> usePlace(place));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = 4;
+                recent.addView(row, lp);
+                added++;
+            } catch (Exception ignored) {}
+        }
+        if (added == 0) recentLabel.setVisibility(View.GONE);
+    }
+
+    private void usePlace(Place place) {
+        busy = false;
+        Prefs.setPlace(place);
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(i);
+        finish();
+    }
+
+    private void lookupZipOrFirst() {
+        if (mode == MODE_CITY) {
+            View focused = getCurrentFocus();
+            if (focused != null && focused.getParent() == results) {
+                focused.performClick();
+                return;
+            }
+            if (!liveHits.isEmpty()) { usePlace(liveHits.get(0)); return; }
+            status.setText("Keep typing until matches appear.");
+            return;
+        }
+        lookupZip();
+    }
+
+    private void lookupZip() {
+        if (busy) return;
+        String q = input.getText().toString().trim();
+        if (!q.matches("\\d{5}")) {
+            status.setText("Enter exactly 5 digits.");
+            input.requestFocus();
+            return;
+        }
+        busy = true;
+        status.setText("Looking up " + q + "…");
+        Http.IO.execute(() -> {
+            try {
+                Place place = LocationLookup.lookupZip(q);
+                ui.post(() -> {
+                    busy = false;
+                    if (isFinishing()) return;
+                    if (place == null) {
+                        status.setText("ZIP not found.");
+                        input.requestFocus();
+                        return;
+                    }
+                    usePlace(place);
+                });
+            } catch (Exception e) {
+                ui.post(() -> {
+                    busy = false;
+                    if (isFinishing()) return;
+                    status.setText("Lookup failed: " + Http.niceError(e));
+                    input.requestFocus();
+                });
+            }
+        });
+    }
+
+    private void backspace() {
+        Editable t = input.getText();
+        if (t.length() > 0) {
+            t.delete(t.length() - 1, t.length());
+            input.setSelection(t.length());
+        }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int code = event.getKeyCode();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        if (Keys.isStar(code)) {
+            if (down) {
+                mode = mode == MODE_ZIP ? MODE_CITY : MODE_ZIP;
+                applyMode();
+                input.requestFocus();
+            }
+            return true;
+        }
+        int digit = Keys.digitOf(code);
+        if (digit >= 0) {
+            if (mode == MODE_CITY) return handleCityMultitap(digit, down) || true;
+            if (mode == MODE_ZIP && !input.hasFocus()) {
+                if (down) {
+                    input.requestFocus();
+                    if (input.getText().length() < 5) input.append(String.valueOf(digit));
+                    input.setSelection(input.getText().length());
+                }
+                return true;
+            }
+        } else {
+            multitapDigit = -1;
+        }
+        if (Keys.isOk(code) || code == KeyEvent.KEYCODE_SOFT_LEFT) {
+            View focused = getCurrentFocus();
+            if (focused != null && (focused.getParent() == results || focused.getParent() == recent)) {
+                return super.dispatchKeyEvent(event);
+            }
+            if (down) lookupZipOrFirst();
+            return true;
+        }
+        if (Keys.isSoftRight(code)) {
+            if (down) finish();
+            return true;
+        }
+        if (Keys.isBack(code)) {
+            if (input.hasFocus() && input.getText().length() > 0) {
+                if (down && event.getRepeatCount() == 0) backspace();
+                if (down && event.getRepeatCount() > 2) input.setText("");
+                return true;
+            }
+            if (down) finish();
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    protected void onOk() {
+        View focused = getCurrentFocus();
+        if (focused != null && focused.isClickable()
+                && (focused.getParent() == results || focused.getParent() == recent)) {
+            focused.performClick();
+            return;
+        }
+        lookupZipOrFirst();
+    }
+
+    @Override protected void onSoftLeft() { lookupZipOrFirst(); }
+    @Override protected void onSoftRight() { finish(); }
+
+    @Override
+    protected void onDestroy() {
+        ui.removeCallbacks(searchTask);
+        super.onDestroy();
+    }
+}

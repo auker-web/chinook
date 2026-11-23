@@ -1,0 +1,20 @@
+package com.novatool.flipweather.data;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+public final class AlertAlarmReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        Prefs.init(context);
+        HttpIO.run(() -> AlertNotifier.checkNow(context.getApplicationContext()));
+    }
+
+    /** Tiny helper so we don't pull util.Http into receiver class loading oddly. */
+    private static final class HttpIO {
+        static void run(Runnable r) {
+            com.novatool.flipweather.util.Http.IO.execute(r);
+        }
+    }
+}

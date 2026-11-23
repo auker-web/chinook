@@ -1,0 +1,2 @@
+-keep class com.novatool.flipweather.** { *; }
+-dontwarn org.json.**
