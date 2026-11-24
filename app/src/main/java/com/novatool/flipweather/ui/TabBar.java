@@ -36,7 +36,7 @@ public final class TabBar {
         if (id == R.id.btnMenu) b.setText("Home");
         b.setTextColor(on ? 0xFFFFFFFF : t.dim);
         b.setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
-        b.setBackgroundColor(on ? 0xFF1E4A73 : 0x00000000);
+        b.setBackgroundResource(on ? R.drawable.tab_pill_on : R.drawable.tab_pill_off);
         b.setTextSize(12);
         // Keep D-Pad ↑↓ inside forecast lists — tabs use ←→ / taps
         b.setFocusable(false);

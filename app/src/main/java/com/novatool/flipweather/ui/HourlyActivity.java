@@ -1,5 +1,6 @@
 package com.novatool.flipweather.ui;
 
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -26,7 +27,7 @@ public class HourlyActivity extends BaseFlipActivity {
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hourly");
         findViewById(R.id.softKeys).setVisibility(View.VISIBLE);
-        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ select hour  ·  OK details  ·  ←→ tabs");
+        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ select  ·  OK full details  ·  ←→ tabs");
         TabBar.bind(this, TabBar.Tab.HOURLY);
         load();
     }
@@ -64,36 +65,109 @@ public class HourlyActivity extends BaseFlipActivity {
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
         boolean c = Prefs.celsius();
+        String u = c ? "°C" : "°F";
+
         for (int i = 0; i < b.hours.size(); i++) {
             final HourForecast h = b.hours.get(i);
-            LinearLayout row = FocusRows.row(this, () ->
+            final LinearLayout row = FocusRows.row(this, () ->
                     DetailDialog.show(this, h.label, ForecastDetail.forHour(h, place)));
-            TextView tv = new TextView(this);
-            tv.setText(h.label + "  " + Format.temp(h.tempF, c) + "°  " + h.summary
-                    + "\nRain " + h.precipChance + "%  ·  Wind " + Math.round(h.windMph) + " mph");
-            tv.setTextColor(t.text);
-            tv.setTextSize(15);
-            tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            // Left column: time + condition + stats
+            LinearLayout textCol = new LinearLayout(this);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            // Top line: time + big temp
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView time = new TextView(this);
+            time.setText(h.label);
+            time.setTextColor(t.accent);
+            time.setTextSize(16);
+            time.setTypeface(Typeface.DEFAULT_BOLD);
+            time.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView temp = new TextView(this);
+            temp.setText(Format.temp(h.tempF, c) + u);
+            temp.setTextColor(t.text);
+            temp.setTextSize(22);
+            temp.setTypeface(Typeface.DEFAULT_BOLD);
+            temp.setPadding(8, 0, 4, 0);
+
+            top.addView(time);
+            top.addView(temp);
+
+            TextView cond = new TextView(this);
+            cond.setText(h.summary);
+            cond.setTextColor(t.text);
+            cond.setTextSize(15);
+            cond.setPadding(0, 2, 0, 2);
+
+            TextView stats = new TextView(this);
+            stats.setText("Rain " + h.precipChance + "%   ·   Wind " + Math.round(h.windMph) + " mph");
+            stats.setTextColor(t.dim);
+            stats.setTextSize(13);
+
+            // Extra tip line — visible on the list so scrolling shows more without opening OK
+            TextView tip = new TextView(this);
+            tip.setText(hourTip(h));
+            tip.setTextColor(t.dim);
+            tip.setTextSize(12);
+            tip.setPadding(0, 4, 0, 0);
+            tip.setTag("tip");
+
+            textCol.addView(top);
+            textCol.addView(cond);
+            textCol.addView(stats);
+            textCol.addView(tip);
+
             TextView icon = new TextView(this);
             icon.setText(WeatherIcons.glyph(h.weatherCode));
-            icon.setTextSize(WeatherIcons.largeSize());
-            icon.setPadding(8, 0, 0, 0);
+            icon.setTextSize(34);
             icon.setGravity(Gravity.CENTER);
-            row.addView(tv);
+            icon.setPadding(10, 0, 0, 0);
+            icon.setMinWidth((int) (48 * getResources().getDisplayMetrics().density));
+
+            row.addView(textCol);
             row.addView(icon);
             body.addView(row);
+
+            // Emphasize focused hour: brighter tip
+            row.setOnFocusChangeListener((v, hasFocus) -> {
+                FocusRows.ensureVisible(v);
+                tip.setTextColor(hasFocus ? t.accent : t.dim);
+                tip.setTypeface(null, hasFocus ? Typeface.BOLD : Typeface.NORMAL);
+                cond.setTypeface(null, hasFocus ? Typeface.BOLD : Typeface.NORMAL);
+            });
+
             if (i < b.hours.size() - 1) {
                 View rule = new View(this);
                 rule.setBackgroundColor(0xFF2A4568);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, 1);
-                lp.topMargin = 2;
-                lp.bottomMargin = 2;
+                lp.topMargin = 4;
+                lp.bottomMargin = 4;
                 body.addView(rule, lp);
             }
         }
         View first = body.getChildAt(0);
         if (first != null) first.post(first::requestFocus);
+    }
+
+    /** One-line guidance always visible while browsing hours. */
+    private static String hourTip(HourForecast h) {
+        if (h.weatherCode >= 95) return "Storm risk — seek shelter if nearby.";
+        if (h.weatherCode >= 71 && h.weatherCode <= 86) return "Snow possible — slick surfaces.";
+        if (h.precipChance >= 60) return "Likely wet — bring rain gear.";
+        if (h.precipChance >= 30) return "Some chance of precip.";
+        if (h.windMph >= 20) return "Windy hour — secure loose items.";
+        if (h.weatherCode == 0 || h.weatherCode == 1) return "Clear and open skies.";
+        if (h.weatherCode == 2) return "Sun and cloud mix.";
+        if (h.weatherCode == 3) return "Cloudy / overcast.";
+        if (h.weatherCode == 45 || h.weatherCode == 48) return "Fog may cut visibility.";
+        return "Tap OK for the full write-up.";
     }
 
     private void add(LinearLayout body, String text, int color) {
