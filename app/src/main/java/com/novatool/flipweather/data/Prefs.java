@@ -85,4 +85,11 @@ public final class Prefs {
     public static String getRecentRaw() { return sp().getString("recent", ""); }
     public static String lastAlertIds() { return sp().getString("last_alert_ids", ""); }
     public static void setLastAlertIds(String ids) { sp().edit().putString("last_alert_ids", ids).apply(); }
+
+    public static boolean seenLocationAccuracyTip() {
+        return sp().getBoolean("seen_location_accuracy_tip", false);
+    }
+    public static void setSeenLocationAccuracyTip(boolean v) {
+        sp().edit().putBoolean("seen_location_accuracy_tip", v).apply();
+    }
 }

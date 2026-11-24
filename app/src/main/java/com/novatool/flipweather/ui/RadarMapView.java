@@ -23,7 +23,7 @@ import java.util.concurrent.Executors;
  * advances only the overlay — avoiding a full-map flash between frames.
  */
 public final class RadarMapView extends View {
-    private final ExecutorService pool = Executors.newFixedThreadPool(3);
+    private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Map<String, Bitmap> cache = Collections.synchronizedMap(new LinkedHashMap<String, Bitmap>(64, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Entry<String, Bitmap> eldest) {
@@ -33,7 +33,6 @@ public final class RadarMapView extends View {
             return true;
         }
     });
-    /** Last successfully drawn radar tile per cell — held while the next frame loads. */
     private final Map<String, Bitmap> lastRadar = new ConcurrentHashMap<>();
     private final Map<String, Long> failed = new ConcurrentHashMap<>();
     private final Set<String> inflight = ConcurrentHashMap.newKeySet();
@@ -47,23 +46,24 @@ public final class RadarMapView extends View {
     private final Paint missingPaint = new Paint();
     private final Paint radarPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect dst = new Rect();
-    private final BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
-    private boolean hasDrawn;
+    private final BitmapFactory.Options baseOpts = new BitmapFactory.Options();
+    private final BitmapFactory.Options radarOpts = new BitmapFactory.Options();
 
     public RadarMapView(Context context) {
         super(context);
         setFocusable(true);
         setFocusableInTouchMode(true);
         setWillNotDraw(false);
-        // Keep prior frame on screen while new tiles decode (reduces flash)
-        setLayerType(LAYER_TYPE_SOFTWARE, null);
         crossPaint.setStyle(Paint.Style.STROKE);
         crossPaint.setStrokeWidth(3f);
         crossPaint.setColor(0xFF1A3A5C);
         pinPaint.setStyle(Paint.Style.FILL);
         pinPaint.setColor(0xFFE85D5D);
         missingPaint.setColor(0xFFD6DDE6);
-        decodeOpts.inPreferredConfig = Bitmap.Config.RGB_565;
+        // Basemap JPEGs/opaque PNGs
+        baseOpts.inPreferredConfig = Bitmap.Config.RGB_565;
+        // RainViewer tiles are RGBA — RGB_565 often fails to decode on Flip
+        radarOpts.inPreferredConfig = Bitmap.Config.ARGB_8888;
         project();
     }
 
@@ -79,7 +79,6 @@ public final class RadarMapView extends View {
         invalidate();
     }
 
-    /** Warm the cache for an upcoming play frame without swapping the display yet. */
     public void prefetchFrame(String host, String path) {
         String h = normalizeHost(host);
         String p = path == null ? null : (path.startsWith("/") ? path : "/" + path);
@@ -155,17 +154,17 @@ public final class RadarMapView extends View {
     }
 
     @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (w > 0 && h > 0) invalidate();
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
-        // Only clear once; later frames composite over stable basemap tiles
-        if (!hasDrawn) {
-            canvas.drawColor(0xFFD6DDE6);
-            hasDrawn = true;
-        } else {
-            canvas.drawColor(0xFFD6DDE6);
-        }
+        canvas.drawColor(0xFFD6DDE6);
         int tile = 256;
         double px = centerX * tile, py = centerY * tile;
         int startX = (int) Math.floor((px - w / 2.0) / tile);
@@ -177,7 +176,7 @@ public final class RadarMapView extends View {
         for (int ty = startY; ty <= endY; ty++) {
             for (int tx = startX; tx <= endX; tx++) {
                 if (tx < 0 || ty < 0 || tx >= max || ty >= max) continue;
-                if (count++ >= 9) break;
+                if (count++ >= 12) break;
                 int left = (int) Math.round(tx * tile - px + w / 2.0);
                 int top = (int) Math.round(ty * tile - py + h / 2.0);
                 dst.set(left, top, left + tile, top + tile);
@@ -186,10 +185,7 @@ public final class RadarMapView extends View {
                 else canvas.drawRect(dst, missingPaint);
                 if (host != null && framePath != null) {
                     Bitmap rad = tileBitmap("radar", tx, ty, false);
-                    if (rad == null) {
-                        // Hold previous frame for this cell so play does not blank the map
-                        rad = lastRadar.get(cellKey(tx, ty));
-                    }
+                    if (rad == null) rad = lastRadar.get(cellKey(tx, ty));
                     if (rad != null && !rad.isRecycled()) {
                         canvas.drawBitmap(rad, null, dst, radarPaint);
                     }
@@ -207,7 +203,6 @@ public final class RadarMapView extends View {
     }
 
     private Bitmap tileBitmap(String kind, int x, int y, boolean prefetchOnly) {
-        // Basemap keys omit framePath so play never reloads street tiles.
         String key = "base".equals(kind)
                 ? ("base|" + zoom + "|" + x + "|" + y)
                 : ("radar|" + zoom + "|" + x + "|" + y + "|" + (framePath == null ? "" : framePath));
@@ -217,7 +212,7 @@ public final class RadarMapView extends View {
             return cached;
         }
         Long failAt = failed.get(key);
-        if (failAt != null && System.currentTimeMillis() - failAt < 45000) return null;
+        if (failAt != null && System.currentTimeMillis() - failAt < 30000) return null;
         if (!inflight.add(key)) return null;
         final String hostSnap = host;
         final String pathSnap = framePath;
@@ -225,14 +220,18 @@ public final class RadarMapView extends View {
         pool.execute(() -> {
             try {
                 byte[] bytes;
+                BitmapFactory.Options opts;
                 if ("base".equals(kind)) {
+                    opts = baseOpts;
                     bytes = null;
                     Exception last = null;
                     String[] urls = {
                             "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/"
                                     + z + "/" + y + "/" + x,
-                            "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png",
-                            "https://tile.opentopomap.org/" + z + "/" + x + "/" + y + ".png"
+                            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/"
+                                    + z + "/" + y + "/" + x,
+                            "https://tile.openstreetmap.de/" + z + "/" + x + "/" + y + ".png",
+                            "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png"
                     };
                     for (String u : urls) {
                         try {
@@ -245,11 +244,17 @@ public final class RadarMapView extends View {
                     }
                     if (bytes == null) throw last != null ? last : new Exception("basemap failed");
                 } else {
+                    opts = radarOpts;
                     if (hostSnap == null || pathSnap == null) return;
+                    // color=2 smoothed, options=1_1 (snow on)
                     String url = hostSnap + pathSnap + "/256/" + z + "/" + x + "/" + y + "/2/1_1.png";
                     bytes = Http.getBytes(url);
                 }
-                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
+                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
+                if (bmp == null) {
+                    // Retry without preferred config
+                    bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                }
                 if (bmp != null) {
                     failed.remove(key);
                     cache.put(key, bmp);

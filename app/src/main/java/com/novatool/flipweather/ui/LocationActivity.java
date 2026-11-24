@@ -1,6 +1,7 @@
 package com.novatool.flipweather.ui;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -101,7 +102,7 @@ public class LocationActivity extends BaseFlipActivity {
         recent = findViewById(R.id.recent);
         ((TextView) findViewById(R.id.title)).setText("Location");
 
-        modeNote.setText("Choose ZIP or City above. * also flips modes.");
+        updateModeHeader();
         input.setShowSoftInputOnFocus(false);
         applyMode();
         Place existing = Prefs.getPlace();
@@ -109,13 +110,23 @@ public class LocationActivity extends BaseFlipActivity {
             input.setText(existing.zipOrId);
             input.setSelection(input.getText().length());
         }
-        if (btnModeToggle != null) btnModeToggle.setOnClickListener(v -> toggleMode());
-        if (btnModeZip != null) btnModeZip.setOnClickListener(v -> setMode(MODE_ZIP));
-        if (btnModeCity != null) btnModeCity.setOnClickListener(v -> setMode(MODE_CITY));
+        // Switch never requires highlight — * / left soft key / this button always toggle
+        if (btnModeToggle != null) {
+            btnModeToggle.setFocusable(true);
+            btnModeToggle.setFocusableInTouchMode(true);
+            btnModeToggle.setOnClickListener(v -> toggleMode());
+        }
+        if (btnModeZip != null) {
+            btnModeZip.setFocusable(false);
+            btnModeZip.setOnClickListener(v -> setMode(MODE_ZIP));
+        }
+        if (btnModeCity != null) {
+            btnModeCity.setFocusable(false);
+            btnModeCity.setOnClickListener(v -> setMode(MODE_CITY));
+        }
         btnGo.setOnClickListener(v -> lookupZipOrFirst());
         btnMyLocation.setOnClickListener(v -> startMyLocation());
-        // Make mode buttons focusable for Flip D-Pad + OK
-        for (Button b : new Button[]{ btnModeZip, btnModeCity, btnGo, btnMyLocation }) {
+        for (Button b : new Button[]{ btnGo, btnMyLocation }) {
             if (b == null) continue;
             b.setFocusable(true);
             b.setFocusableInTouchMode(true);
@@ -133,8 +144,18 @@ public class LocationActivity extends BaseFlipActivity {
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("←→ tabs  ·  * ZIP↔City  ·  OK activates  ·  Back delete");
+        soft.setText("Left key or * : ZIP↔City  ·  OK search  ·  ←→ tabs");
         input.post(input::requestFocus);
+    }
+
+    private void updateModeHeader() {
+        if (modeLabel != null) {
+            modeLabel.setText(mode == MODE_ZIP ? "Mode: ZIP code" : "Mode: City search");
+        }
+        if (modeNote != null) {
+            modeNote.setText("Press * or the left soft key anytime to switch ZIP ↔ City.\n"
+                    + "You do not need to highlight a button first.");
+        }
     }
 
     @Override
@@ -174,6 +195,27 @@ public class LocationActivity extends BaseFlipActivity {
     }
 
     private void startMyLocation() {
+        if (!Prefs.seenLocationAccuracyTip()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Enable High Accuracy")
+                    .setMessage("For My Location to work on your Flip phone:\n\n"
+                            + "1. Open your phone Settings\n"
+                            + "2. Go to Location\n"
+                            + "3. Turn Location on\n"
+                            + "4. Choose High accuracy (GPS + Network)\n\n"
+                            + "Then return here and try Use my location again.")
+                    .setPositiveButton("OK", (d, w) -> {
+                        Prefs.setSeenLocationAccuracyTip(true);
+                        continueMyLocation();
+                    })
+                    .setCancelable(false)
+                    .show();
+            return;
+        }
+        continueMyLocation();
+    }
+
+    private void continueMyLocation() {
         if (Build.VERSION.SDK_INT >= 23) {
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
                     && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -193,7 +235,7 @@ public class LocationActivity extends BaseFlipActivity {
         if (requestCode != REQ_LOC) return;
         boolean ok = false;
         for (int g : grantResults) if (g == PackageManager.PERMISSION_GRANTED) ok = true;
-        if (ok) requestLocationFix();
+        if (ok) continueMyLocation();
         else status.setText("Location permission denied. Enter a ZIP or city instead.");
     }
 
@@ -237,24 +279,22 @@ public class LocationActivity extends BaseFlipActivity {
             input.setText(t);
             input.setSelection(input.getText().length());
             btnGo.setText("Look up ZIP");
-            if (btnModeToggle != null) btnModeToggle.setText("Switch to City search");
+            if (btnModeToggle != null) btnModeToggle.setText("Switch to City (* or left key)");
             status.setText("Enter a ZIP, then OK — or Use my location.");
         } else {
-            modeLabel.setText("City search");
             input.setHint("City name");
-            // Plain text — Flip multitap is handled in dispatchKeyEvent
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS
                     | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             input.setKeyListener(TextKeyListener.getInstance(false, TextKeyListener.Capitalize.WORDS));
             input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
-            // Ensure digits aren't stuck from ZIP DigitsKeyListener
             input.setRawInputType(InputType.TYPE_CLASS_TEXT);
             btnGo.setText("Select first match");
-            if (btnModeToggle != null) btnModeToggle.setText("Switch to ZIP code");
+            if (btnModeToggle != null) btnModeToggle.setText("Switch to ZIP (* or left key)");
             status.setText("Type city (multitap OK) — or Use my location.");
             if (input.getText().length() >= 2) ui.postDelayed(searchTask, 100);
         }
         refreshModeButtons();
+        updateModeHeader();
         ThemeApplier.apply(this);
         MenuButton.bind(this);
         TabBar.bind(this, TabBar.Tab.LOCATION);
@@ -276,7 +316,6 @@ public class LocationActivity extends BaseFlipActivity {
             btnModeCity.setTextColor(on ? 0xFFFFFFFF : t.dim);
             btnModeCity.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
-        modeLabel.setText(mode == MODE_ZIP ? "Search by ZIP" : "Search by City");
     }
 
     private boolean handleCityMultitap(int digit, boolean down) {
@@ -490,10 +529,15 @@ public class LocationActivity extends BaseFlipActivity {
         } else {
             multitapDigit = -1;
         }
-        if (Keys.isOk(code) || code == KeyEvent.KEYCODE_SOFT_LEFT) {
+        // Left soft key ALWAYS switches ZIP↔City (no highlight required)
+        if (Keys.isSoftLeft(code)) {
+            if (down) toggleMode();
+            return true;
+        }
+        if (Keys.isOk(code)) {
             View focused = getCurrentFocus();
-            // Activate focused button / row (ZIP, City, Go, My Location, matches)
-            if (focused != null && focused.isClickable() && focused != input) {
+            if (focused != null && focused.isClickable() && focused != input
+                    && focused != btnModeZip && focused != btnModeCity) {
                 if (down) focused.performClick();
                 return true;
             }
@@ -526,14 +570,7 @@ public class LocationActivity extends BaseFlipActivity {
         lookupZipOrFirst();
     }
 
-    @Override protected void onSoftLeft() {
-        View focused = getCurrentFocus();
-        if (focused != null && focused.isClickable() && focused != input) {
-            focused.performClick();
-            return;
-        }
-        lookupZipOrFirst();
-    }
+    @Override protected void onSoftLeft() { toggleMode(); }
     @Override protected void onSoftRight() { finish(); }
 
     @Override
