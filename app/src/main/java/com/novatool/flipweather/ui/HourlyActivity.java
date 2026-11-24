@@ -25,7 +25,7 @@ public class HourlyActivity extends BaseFlipActivity {
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hourly");
         findViewById(R.id.softKeys).setVisibility(View.VISIBLE);
-        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ scroll  ·  Tabs to switch  ·  Back exits");
+        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ scroll  ·  Menu (top right)  ·  Back exits");
         TabBar.bind(this, TabBar.Tab.HOURLY);
         load();
     }

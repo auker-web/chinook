@@ -18,6 +18,7 @@
     <item name="btnModeToggle" type="id" />
     <item name="btnMyLocation" type="id" />
     <item name="btnMenu" type="id" />
+    <item name="btnTitleMenu" type="id" />
     <item name="btnPlace" type="id" />
     <item name="btnHourly" type="id" />
     <item name="btnRadar" type="id" />

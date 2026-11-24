@@ -71,13 +71,29 @@ public class RadarActivity extends BaseFlipActivity {
         float dens = getResources().getDisplayMetrics().density;
         int p = Math.max(1, (int) (3 * dens));
 
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setBackgroundColor(t.bar);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(p * 2, p, p, p);
         status = new TextView(this);
-        status.setBackgroundColor(t.bar);
         status.setTextColor(t.text);
         status.setTextSize(13);
         status.setSingleLine(true);
-        status.setPadding(p * 2, p, p * 2, p);
-        root.addView(status, new LinearLayout.LayoutParams(
+        status.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(status);
+        android.widget.Button menuBtn = new android.widget.Button(this);
+        menuBtn.setId(R.id.btnTitleMenu);
+        menuBtn.setText("Menu");
+        menuBtn.setTextColor(t.accent);
+        menuBtn.setTextSize(14);
+        menuBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        menuBtn.setBackgroundColor(0x00000000);
+        menuBtn.setMinWidth((int) (64 * dens));
+        menuBtn.setPadding(p * 2, p, p * 2, p);
+        top.addView(menuBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(top, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         FrameLayout frameLayout = new FrameLayout(this);
@@ -103,7 +119,7 @@ public class RadarActivity extends BaseFlipActivity {
         soft.setTextSize(12);
         soft.setGravity(Gravity.CENTER);
         soft.setPadding(p, p * 2, p, p * 2);
-        soft.setText("D-Pad pan  ·  1/3 zoom  ·  0 play  ·  7/9 frame  ·  5 home");
+        soft.setText("D-Pad pan  ·  1/3 zoom  ·  0 play  ·  7/9 frame  ·  Menu");
         root.addView(soft, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 

@@ -144,10 +144,6 @@ public class MainActivity extends BaseFlipActivity {
         if (d == 5) { load(true); return true; }
         if (d == 3) { startActivity(new Intent(this, RadarActivity.class)); return true; }
         if (d == 6) { startActivity(new Intent(this, HuntActivity.class)); return true; }
-        if (Keys.isPound(keyCode)) {
-            startActivity(new Intent(this, SettingsActivity.class));
-            return true;
-        }
         ScrollView scroll = findViewById(R.id.forecastScroll);
         if (scroll != null) {
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {

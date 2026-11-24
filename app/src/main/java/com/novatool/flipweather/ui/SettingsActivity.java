@@ -19,9 +19,14 @@ public class SettingsActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Menu");
-        ((TextView) findViewById(R.id.softKeys)).setText("OK selects · Back exits");
+        ((TextView) findViewById(R.id.softKeys)).setText("OK selects  ·  Done / Back exits");
         TabBar.bind(this, TabBar.Tab.NONE);
         render();
+    }
+
+    @Override
+    protected void onSoftLeft() {
+        finish();
     }
 
     private void render() {
@@ -54,7 +59,7 @@ public class SettingsActivity extends BaseFlipActivity {
         });
 
         addHeader(body, "About", t);
-        row(body, "Chinook 1.0.7\nE4830: LocationManager only · HTTPS + User-Agent\n" + Http.USER_AGENT, t)
+        row(body, "Chinook 1.0.8\nE4830: LocationManager only · HTTPS + User-Agent\n" + Http.USER_AGENT, t)
                 .setClickable(false);
         TextView help = row(body, "Help", t);
         help.setOnClickListener(v -> startActivity(new Intent(this, HelpActivity.class)));

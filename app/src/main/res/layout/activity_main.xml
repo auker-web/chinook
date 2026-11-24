@@ -59,7 +59,7 @@
         android:background="@color/navy_bar"
         android:gravity="center"
         android:padding="8dp"
-        android:text="5 refresh  ·  ↓ scroll  ·  # menu"
+        android:text="5 refresh  ·  ↓ scroll  ·  Menu (top right)"
         android:textColor="@color/navy_dim"
         android:textSize="12sp" />
     <include layout="@layout/include_tabs" />
