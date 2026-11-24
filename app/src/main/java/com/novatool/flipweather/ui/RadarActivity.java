@@ -186,6 +186,7 @@ public class RadarActivity extends BaseFlipActivity {
             ui.post(() -> {
                 banner = "Radar unavailable: " + Http.niceError(e) + " (5=retry)";
                 updateStatus();
+                MobileDataTip.showOnFailure(RadarActivity.this);
             });
         }
     }

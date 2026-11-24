@@ -10,6 +10,8 @@ public abstract class BaseFlipActivity extends Activity {
         super.onResume();
         ThemeApplier.apply(this);
         MenuButton.bind(this);
+        // One-time tip when running on cellular (Wi‑Fi often works; mobile may be blocked)
+        MobileDataTip.maybeShow(this, false);
     }
 
     protected void onOk() {}

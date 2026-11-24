@@ -75,6 +75,7 @@ public class MainActivity extends BaseFlipActivity {
                     forecast.removeAllViews();
                     add(current, place.label, t.text, 20, true, 0);
                     add(current, "Error: " + Http.niceError(e), t.dim, 15, false, 0);
+                    MobileDataTip.showOnFailure(MainActivity.this);
                 });
             }
         });
