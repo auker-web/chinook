@@ -18,7 +18,7 @@ import java.util.concurrent.Executors;
 public final class Http {
     /** Identify Chinook on Flip / E4830 — required by NWS, Nominatim, MET Norway, OSM tiles. */
     public static final String USER_AGENT =
-            "Chinook/1.0.20 (Android; Kyocera Flip/E4830; keypad weather; contact=chinook@novatool.local)";
+            "Chinook/1.0.21 (Android; Kyocera Flip/E4830; keypad weather; contact=chinook@novatool.local)";
 
     public static final ExecutorService IO = Executors.newFixedThreadPool(3);
 

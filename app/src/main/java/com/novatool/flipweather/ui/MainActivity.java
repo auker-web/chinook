@@ -3,10 +3,16 @@ package com.novatool.flipweather.ui;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
@@ -38,7 +44,7 @@ public class MainActivity extends BaseFlipActivity {
         findViewById(R.id.alertBanner).setOnClickListener(v ->
                 startActivity(new Intent(this, AlertsActivity.class)));
         TextView soft = findViewById(R.id.softKeys);
-        if (soft != null) soft.setText("↑↓ select day  ·  OK details  ·  ←→ tabs  ·  5 refresh");
+        if (soft != null) soft.setText("↓ into 10-day  ·  OK details  ·  ←→ tabs  ·  5 refresh");
         load(false);
     }
 
@@ -112,7 +118,7 @@ public class MainActivity extends BaseFlipActivity {
                 + "  ·  Sun " + b.current.sunrise + "–" + b.current.sunset, t.dim, 14, false, 2);
 
         TextView header = findViewById(R.id.forecastHeader);
-        header.setText("10-DAY FORECAST  ↓  (OK for details)");
+        styleForecastHeader(header, t);
 
         for (int i = 0; i < b.days.size(); i++) {
             final DayForecast d = b.days.get(i);
@@ -199,8 +205,28 @@ public class MainActivity extends BaseFlipActivity {
                 forecast.addView(rule, lp);
             }
         }
-        View first = forecast.getChildAt(0);
-        if (first != null) first.post(first::requestFocus);
+        // Stay on current weather — do not auto-focus 10-day rows (that scrolls current away).
+        ScrollView scroll = findViewById(R.id.forecastScroll);
+        if (scroll != null) {
+            scroll.post(() -> scroll.scrollTo(0, 0));
+        }
+    }
+
+    /** Header with a large ↓ cue to scroll into the 10-day list. */
+    private void styleForecastHeader(TextView header, ThemeColors t) {
+        String line = "10-DAY FORECAST\n▼\nOK for details · ↑↓ to select";
+        SpannableString ss = new SpannableString(line);
+        int arrow = line.indexOf('▼');
+        if (arrow >= 0) {
+            int px = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 28f,
+                    getResources().getDisplayMetrics());
+            ss.setSpan(new AbsoluteSizeSpan(px), arrow, arrow + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(new ForegroundColorSpan(t.accent), arrow, arrow + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        header.setText(ss);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
+        header.setLineSpacing(0f, 1.15f);
+        header.setTextSize(14);
     }
 
     /** One-line guidance always visible while browsing days. */
