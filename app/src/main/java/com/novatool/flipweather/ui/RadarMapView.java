@@ -115,7 +115,7 @@ public final class RadarMapView extends View {
         super.onDraw(canvas);
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
-        canvas.drawColor(0xFF2A1C14);
+        canvas.drawColor(0xFF0B1C33);
         int tile = 256;
         double px = centerX * tile, py = centerY * tile;
         int startX = (int) Math.floor((px - w / 2.0) / tile);

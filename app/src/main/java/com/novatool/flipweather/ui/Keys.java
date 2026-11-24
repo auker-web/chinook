@@ -31,8 +31,17 @@ public final class Keys {
                 || code == KeyEvent.KEYCODE_ENDCALL;
     }
 
+    /** Star / * — E4830 firmware varies; also accept numpad multiply. */
     public static boolean isStar(int code) {
-        return code == KeyEvent.KEYCODE_STAR || code == KeyEvent.KEYCODE_NUMPAD_MULTIPLY;
+        return code == KeyEvent.KEYCODE_STAR
+                || code == KeyEvent.KEYCODE_NUMPAD_MULTIPLY;
+    }
+
+    public static boolean isStarEvent(KeyEvent event) {
+        if (event == null) return false;
+        if (isStar(event.getKeyCode())) return true;
+        int ch = event.getUnicodeChar();
+        return ch == '*' || ch == '×';
     }
 
     public static boolean isPound(int code) {

@@ -16,14 +16,32 @@ public final class LocationLookup {
     private LocationLookup() {}
 
     public static Place lookupZip(String zip) throws Exception {
-        JSONObject root = new JSONObject(Http.getString("https://api.zippopotam.us/us/" + zip));
-        JSONArray places = root.getJSONArray("places");
-        if (places.length() == 0) return null;
-        JSONObject p = places.getJSONObject(0);
-        String label = p.getString("place name") + ", " + p.getString("state abbreviation");
-        double lat = Double.parseDouble(p.getString("latitude"));
-        double lon = Double.parseDouble(p.getString("longitude"));
-        return new Place(zip, label, lat, lon);
+        try {
+            JSONObject root = new JSONObject(Http.getString("https://api.zippopotam.us/us/" + zip));
+            JSONArray places = root.getJSONArray("places");
+            if (places.length() > 0) {
+                JSONObject p = places.getJSONObject(0);
+                String label = p.getString("place name") + ", " + p.getString("state abbreviation");
+                double lat = Double.parseDouble(p.getString("latitude"));
+                double lon = Double.parseDouble(p.getString("longitude"));
+                return new Place(zip, label, lat, lon);
+            }
+        } catch (Exception ignored) {
+            // Fall through — Zippopotam often fails DNS on some carriers
+        }
+        // Nominatim postal-code fallback (HTTPS + User-Agent)
+        String q = URLEncoder.encode(zip, "UTF-8");
+        String url = "https://nominatim.openstreetmap.org/search?postalcode=" + q
+                + "&countrycodes=us&format=jsonv2&limit=1";
+        JSONArray arr = new JSONArray(Http.getString(url, "application/json"));
+        if (arr.length() == 0) return null;
+        JSONObject r = arr.getJSONObject(0);
+        String label = r.optString("display_name", zip);
+        if (label.contains(",")) {
+            String[] parts = label.split(",");
+            if (parts.length >= 2) label = parts[0].trim() + ", " + parts[1].trim();
+        }
+        return new Place(zip, label, r.getDouble("lat"), r.getDouble("lon"));
     }
 
     public static List<Place> searchCities(String query, int limit) throws Exception {

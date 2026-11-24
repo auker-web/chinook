@@ -121,6 +121,11 @@ public class MainActivity extends BaseFlipActivity {
     }
 
     @Override
+    protected SectionNav.Section dpadSection() {
+        return SectionNav.Section.CURRENT;
+    }
+
+    @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         int d = Keys.digitOf(keyCode);
         if (d == 5) { load(true); return true; }

@@ -22,9 +22,14 @@ public class HourlyActivity extends BaseFlipActivity {
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hourly");
         findViewById(R.id.softKeys).setVisibility(android.view.View.VISIBLE);
-        ((TextView) findViewById(R.id.softKeys)).setText("Back exits");
+        ((TextView) findViewById(R.id.softKeys)).setText("←→ Current / Hunt   Back exits");
         TabBar.bind(this, TabBar.Tab.HOURLY);
         load();
+    }
+
+    @Override
+    protected SectionNav.Section dpadSection() {
+        return SectionNav.Section.HOURLY;
     }
 
     private void load() {

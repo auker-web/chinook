@@ -29,7 +29,7 @@ public final class TabBar {
         boolean on = tab == active;
         b.setTextColor(on ? t.text : t.dim);
         b.setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
-        b.setBackgroundColor(on ? 0xFF5A3D2C : 0x00000000);
+        b.setBackgroundColor(on ? 0xFF1A3A5C : 0x00000000);
         b.setOnClickListener(v -> {
             if (tab == active) return;
             Intent i = new Intent(a, cls);

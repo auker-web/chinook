@@ -44,7 +44,7 @@ public class LocationActivity extends BaseFlipActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText input;
     private TextView status, modeLabel, modeNote, resultsLabel, recentLabel;
-    private Button btnGo, btnMyLocation;
+    private Button btnGo, btnMyLocation, btnModeToggle;
     private LinearLayout results, recent;
     private int mode = MODE_ZIP;
     private boolean busy;
@@ -92,12 +92,13 @@ public class LocationActivity extends BaseFlipActivity {
         resultsLabel = findViewById(R.id.resultsLabel);
         recentLabel = findViewById(R.id.recentLabel);
         btnGo = findViewById(R.id.btnGo);
+        btnModeToggle = findViewById(R.id.btnModeToggle);
         btnMyLocation = findViewById(R.id.btnMyLocation);
         results = findViewById(R.id.results);
         recent = findViewById(R.id.recent);
         ((TextView) findViewById(R.id.title)).setText("Location");
 
-        modeNote.setText("Press * for ZIP/City. My Location uses Android LocationManager (no Google Play).");
+        modeNote.setText("Tap “Switch to…” or press * to flip ZIP ↔ City.");
         input.setShowSoftInputOnFocus(false);
         applyMode();
         Place existing = Prefs.getPlace();
@@ -105,6 +106,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setText(existing.zipOrId);
             input.setSelection(input.getText().length());
         }
+        btnModeToggle.setOnClickListener(v -> toggleMode());
         btnGo.setOnClickListener(v -> lookupZipOrFirst());
         btnMyLocation.setOnClickListener(v -> startMyLocation());
         input.addTextChangedListener(new TextWatcher() {
@@ -119,8 +121,15 @@ public class LocationActivity extends BaseFlipActivity {
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("OK:Select/search  *:ZIP/City  Back:Delete");
+        soft.setText("OK:search  *:ZIP/City  ←→ Current/Hourly/Hunt  Back:Delete");
         input.post(input::requestFocus);
+    }
+
+    private void toggleMode() {
+        mode = mode == MODE_ZIP ? MODE_CITY : MODE_ZIP;
+        applyMode();
+        input.requestFocus();
+        status.setText(mode == MODE_ZIP ? "ZIP mode." : "City search mode.");
     }
 
     private void startMyLocation() {
@@ -187,6 +196,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setText(t);
             input.setSelection(input.getText().length());
             btnGo.setText("Look up ZIP");
+            if (btnModeToggle != null) btnModeToggle.setText("Switch to City search");
             status.setText("Enter a ZIP, then OK — or Use my location.");
         } else {
             modeLabel.setText("City search");
@@ -195,6 +205,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setKeyListener(TextKeyListener.getInstance(false, TextKeyListener.Capitalize.WORDS));
             input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
             btnGo.setText("Select first match");
+            if (btnModeToggle != null) btnModeToggle.setText("Switch to ZIP code");
             status.setText("Type city (multitap OK) — or Use my location.");
             if (input.getText().length() >= 2) ui.postDelayed(searchTask, 100);
         }
@@ -370,12 +381,8 @@ public class LocationActivity extends BaseFlipActivity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         int code = event.getKeyCode();
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-        if (Keys.isStar(code)) {
-            if (down) {
-                mode = mode == MODE_ZIP ? MODE_CITY : MODE_ZIP;
-                applyMode();
-                input.requestFocus();
-            }
+        if (Keys.isStarEvent(event) || Keys.isStar(code)) {
+            if (down) toggleMode();
             return true;
         }
         int digit = Keys.digitOf(code);

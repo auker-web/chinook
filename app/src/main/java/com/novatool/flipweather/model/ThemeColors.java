@@ -7,7 +7,13 @@ public final class ThemeColors {
         this.bg = bg; this.bar = bar; this.text = text; this.dim = dim; this.accent = accent;
     }
 
+    /** Default navy theme for Flip / E4830. */
+    public static ThemeColors navy() {
+        return new ThemeColors(0xFF0B1C33, 0xFF132A4A, 0xFFFFFFFF, 0xFF9BB0C9, 0xFF5BA3E0);
+    }
+
+    /** @deprecated use {@link #navy()} */
     public static ThemeColors chinook() {
-        return new ThemeColors(0xFF2A1C14, 0xFF3D2A1F, 0xFFFFF8F0, 0xFFD4B8A0, 0xFFF2A65A);
+        return navy();
     }
 }

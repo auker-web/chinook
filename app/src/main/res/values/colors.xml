@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="navy_bg">#FF2A1C14</color>
-    <color name="navy_bar">#FF3D2A1F</color>
-    <color name="navy_text">#FFFFF8F0</color>
-    <color name="navy_dim">#FFD4B8A0</color>
-    <color name="navy_accent">#FFF2A65A</color>
-    <color name="alert_red">#FFE86B5A</color>
+    <!-- Default navy Flip theme -->
+    <color name="navy_bg">#FF0B1C33</color>
+    <color name="navy_bar">#FF132A4A</color>
+    <color name="navy_text">#FFFFFFFF</color>
+    <color name="navy_dim">#FF9BB0C9</color>
+    <color name="navy_accent">#FF5BA3E0</color>
+    <color name="alert_red">#FFE85D5D</color>
 </resources>

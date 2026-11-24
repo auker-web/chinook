@@ -20,9 +20,14 @@ public class HuntActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hunt / Fish");
-        ((TextView) findViewById(R.id.softKeys)).setText("Guidance only · Back exits");
+        ((TextView) findViewById(R.id.softKeys)).setText("←→ Hourly / Current   Guidance only");
         TabBar.bind(this, TabBar.Tab.HUNT);
         load();
+    }
+
+    @Override
+    protected SectionNav.Section dpadSection() {
+        return SectionNav.Section.HUNT;
     }
 
     private void load() {

@@ -13,13 +13,13 @@ public final class Prefs {
 
     public static void init(Context ctx) {
         sp = ctx.getApplicationContext().getSharedPreferences("chinook", Context.MODE_PRIVATE);
-        if (!sp.getBoolean("defaults_v14", false)) {
+        if (!sp.getBoolean("defaults_v15", false)) {
             sp.edit()
-                    .putString("theme", "chinook")
+                    .putString("theme", "navy")
                     .putString("provider", "open_meteo")
                     .putBoolean("alerts_enabled", true)
                     .putBoolean("celsius", false)
-                    .putBoolean("defaults_v14", true)
+                    .putBoolean("defaults_v15", true)
                     .apply();
         }
     }
@@ -38,7 +38,7 @@ public final class Prefs {
     public static String providerId() { return sp().getString("provider", "open_meteo"); }
     public static void setProviderId(String id) { sp().edit().putString("provider", id).apply(); }
 
-    public static ThemeColors getTheme() { return ThemeColors.chinook(); }
+    public static ThemeColors getTheme() { return ThemeColors.navy(); }
 
     public static Place getPlace() {
         if (!sp().contains("lat")) return null;
