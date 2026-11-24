@@ -116,18 +116,79 @@ public class MainActivity extends BaseFlipActivity {
 
         for (int i = 0; i < b.days.size(); i++) {
             final DayForecast d = b.days.get(i);
-            String precip = d.precipChance + "%";
-            if (d.precipIn >= 0.05) {
-                precip += " " + String.format(java.util.Locale.US, "%.2fin", d.precipIn);
-            }
-            LinearLayout row = FocusRows.row(this, () ->
+            final LinearLayout row = FocusRows.row(this, () ->
                     DetailDialog.show(this, d.label, ForecastDetail.forDay(d, place)));
-            fillDayRow(row, d.label,
-                    "H " + Format.temp(d.highF, c) + "  L " + Format.temp(d.lowF, c)
-                            + "  ·  " + d.summary
-                            + "\nRain " + precip + "  ·  Wind " + Math.round(d.windMph) + " mph",
-                    WeatherIcons.glyph(d.weatherCode), t);
+
+            LinearLayout textCol = new LinearLayout(this);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            // Top: day label + big H/L
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView day = new TextView(this);
+            day.setText(d.label);
+            day.setTextColor(t.accent);
+            day.setTextSize(16);
+            day.setTypeface(Typeface.DEFAULT_BOLD);
+            day.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView temps = new TextView(this);
+            temps.setText(Format.temp(d.highF, c) + "° / " + Format.temp(d.lowF, c) + "°");
+            temps.setTextColor(t.text);
+            temps.setTextSize(20);
+            temps.setTypeface(Typeface.DEFAULT_BOLD);
+            temps.setPadding(8, 0, 4, 0);
+
+            top.addView(day);
+            top.addView(temps);
+
+            TextView cond = new TextView(this);
+            cond.setText(d.summary);
+            cond.setTextColor(t.text);
+            cond.setTextSize(15);
+            cond.setPadding(0, 2, 0, 2);
+
+            String precip = "Rain " + d.precipChance + "%";
+            if (d.precipIn >= 0.05) {
+                precip += " (" + String.format(java.util.Locale.US, "%.2fin", d.precipIn) + ")";
+            }
+            TextView stats = new TextView(this);
+            stats.setText(precip + "   ·   Wind " + Math.round(d.windMph) + " mph");
+            stats.setTextColor(t.dim);
+            stats.setTextSize(13);
+
+            TextView tip = new TextView(this);
+            tip.setText(dayTip(d));
+            tip.setTextColor(t.dim);
+            tip.setTextSize(12);
+            tip.setPadding(0, 4, 0, 0);
+
+            textCol.addView(top);
+            textCol.addView(cond);
+            textCol.addView(stats);
+            textCol.addView(tip);
+
+            TextView icon = new TextView(this);
+            icon.setText(WeatherIcons.glyph(d.weatherCode));
+            icon.setTextSize(34);
+            icon.setGravity(Gravity.CENTER);
+            icon.setPadding(10, 0, 0, 0);
+            icon.setMinWidth((int) (48 * getResources().getDisplayMetrics().density));
+
+            row.addView(textCol);
+            row.addView(icon);
             forecast.addView(row);
+
+            row.setOnFocusChangeListener((v, hasFocus) -> {
+                FocusRows.ensureVisible(v);
+                tip.setTextColor(hasFocus ? t.accent : t.dim);
+                tip.setTypeface(null, hasFocus ? Typeface.BOLD : Typeface.NORMAL);
+                cond.setTypeface(null, hasFocus ? Typeface.BOLD : Typeface.NORMAL);
+            });
+
             if (i < b.days.size() - 1) {
                 View rule = new View(this);
                 rule.setBackgroundColor(0xFF2A4568);
@@ -138,6 +199,24 @@ public class MainActivity extends BaseFlipActivity {
                 forecast.addView(rule, lp);
             }
         }
+        View first = forecast.getChildAt(0);
+        if (first != null) first.post(first::requestFocus);
+    }
+
+    /** One-line guidance always visible while browsing days. */
+    private static String dayTip(DayForecast d) {
+        if (d.weatherCode >= 95) return "Storm risk — plan indoor backup.";
+        if (d.weatherCode >= 71 && d.weatherCode <= 86) return "Snow possible — slick surfaces.";
+        if (d.precipChance >= 60) return "Wet day likely — pack rain gear.";
+        if (d.precipChance >= 30) return "Some chance of precip.";
+        if (d.windMph >= 20) return "Breezy day — secure loose items.";
+        if (d.highF >= 90) return "Hot afternoon — hydrate early.";
+        if (d.lowF <= 32) return "Freeze risk overnight.";
+        if (d.weatherCode == 0 || d.weatherCode == 1) return "Clear and open skies.";
+        if (d.weatherCode == 2) return "Sun and cloud mix.";
+        if (d.weatherCode == 3) return "Cloudy / overcast.";
+        if (d.weatherCode == 45 || d.weatherCode == 48) return "Fog may cut visibility.";
+        return "Tap OK for the full write-up.";
     }
 
     private void addHero(LinearLayout body, String place, String emoji, ThemeColors t) {
@@ -158,30 +237,6 @@ public class MainActivity extends BaseFlipActivity {
         row.addView(left);
         row.addView(right);
         body.addView(row);
-    }
-
-    private void fillDayRow(LinearLayout row, String title, String detail, String emoji, ThemeColors t) {
-        LinearLayout textCol = new LinearLayout(this);
-        textCol.setOrientation(LinearLayout.VERTICAL);
-        textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView t1 = new TextView(this);
-        t1.setText(title);
-        t1.setTextColor(t.text);
-        t1.setTextSize(15);
-        t1.setTypeface(Typeface.DEFAULT_BOLD);
-        TextView t2 = new TextView(this);
-        t2.setText(detail);
-        t2.setTextColor(t.dim);
-        t2.setTextSize(14);
-        textCol.addView(t1);
-        textCol.addView(t2);
-        TextView icon = new TextView(this);
-        icon.setText(emoji);
-        icon.setTextSize(WeatherIcons.largeSize());
-        icon.setGravity(Gravity.CENTER);
-        icon.setPadding(10, 0, 0, 0);
-        row.addView(textCol);
-        row.addView(icon);
     }
 
     private TextView add(LinearLayout body, String text, int color, float size, boolean bold, int padV) {
