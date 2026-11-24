@@ -59,8 +59,10 @@ public class HuntActivity extends BaseFlipActivity {
         ThemeColors t = Prefs.getTheme();
         for (DayForecast d : b.days) {
             add(body, d.label + " · Moon " + d.moon
-                    + "\nHunt " + Solunar.mark(d.huntScore) + "  " + d.bestHunt
-                    + "\nFish " + Solunar.mark(d.fishScore) + "  " + d.bestFish
+                    + "\nHunt " + Solunar.mark(d.huntScore) + " "
+                    + Solunar.rating(d.huntScore) + " — best " + d.bestHunt
+                    + "\nFish " + Solunar.mark(d.fishScore) + " "
+                    + Solunar.rating(d.fishScore) + " — best " + d.bestFish
                     + "\n" + d.summary + " · Wind " + Math.round(d.windMph)
                     + " mph · Rain " + d.precipChance + "%", t.text);
         }

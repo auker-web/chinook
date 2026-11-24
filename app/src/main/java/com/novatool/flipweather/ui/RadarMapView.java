@@ -33,7 +33,7 @@ public final class RadarMapView extends View {
 
     private double lat = 41.88, lon = -87.63;
     private double centerX, centerY;
-    int zoom = 6;
+    int zoom = 7;
     private String host, framePath;
     private final Paint crossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pinPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -79,7 +79,8 @@ public final class RadarMapView extends View {
     public int getZoom() { return zoom; }
 
     public void nudgeZoom(int delta) {
-        zoom = Math.max(3, Math.min(7, zoom + delta));
+        // Wider range for Flip — was capped at 7 (too far out)
+        zoom = Math.max(2, Math.min(11, zoom + delta));
         project();
         invalidate();
     }
@@ -157,16 +158,40 @@ public final class RadarMapView extends View {
             try {
                 String url;
                 if ("base".equals(kind)) {
-                    url = "https://basemaps.cartocdn.com/rastertiles/voyager/" + zoom + "/" + x + "/" + y + ".png";
+                    // Free basemaps — no API key. Carto returns "API KEY REQUIRED" on many carriers.
+                    byte[] bytes = null;
+                    Exception last = null;
+                    String[] urls = {
+                            // ArcGIS World Street Map (z/y/x)
+                            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/"
+                                    + zoom + "/" + y + "/" + x,
+                            "https://tile.openstreetmap.org/" + zoom + "/" + x + "/" + y + ".png",
+                            "https://tile.opentopomap.org/" + zoom + "/" + x + "/" + y + ".png"
+                    };
+                    for (String u : urls) {
+                        try {
+                            bytes = Http.getBytes(u);
+                            if (bytes != null && bytes.length > 100) break;
+                        } catch (Exception e) {
+                            last = e;
+                            bytes = null;
+                        }
+                    }
+                    if (bytes == null) throw last != null ? last : new Exception("basemap failed");
+                    Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
+                    if (bmp != null) {
+                        failed.remove(key);
+                        cache.put(key, bmp);
+                    } else failed.put(key, System.currentTimeMillis());
                 } else {
                     url = host + framePath + "/256/" + zoom + "/" + x + "/" + y + "/2/1_1.png";
+                    byte[] bytes = Http.getBytes(url);
+                    Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
+                    if (bmp != null) {
+                        failed.remove(key);
+                        cache.put(key, bmp);
+                    } else failed.put(key, System.currentTimeMillis());
                 }
-                byte[] bytes = Http.getBytes(url);
-                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
-                if (bmp != null) {
-                    failed.remove(key);
-                    cache.put(key, bmp);
-                } else failed.put(key, System.currentTimeMillis());
             } catch (Exception e) {
                 failed.put(key, System.currentTimeMillis());
             } finally {

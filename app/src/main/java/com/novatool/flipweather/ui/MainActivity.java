@@ -32,11 +32,7 @@ public class MainActivity extends BaseFlipActivity {
         }
         setContentView(R.layout.activity_main);
         ((TextView) findViewById(R.id.title)).setText("Chinook");
-        findViewById(R.id.btnMenu).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        findViewById(R.id.btnPlace).setOnClickListener(v -> startActivity(new Intent(this, LocationActivity.class)));
-        findViewById(R.id.btnHourly).setOnClickListener(v -> startActivity(new Intent(this, HourlyActivity.class)));
-        findViewById(R.id.btnRadar).setOnClickListener(v -> startActivity(new Intent(this, RadarActivity.class)));
-        findViewById(R.id.btnHunt).setOnClickListener(v -> startActivity(new Intent(this, HuntActivity.class)));
+        TabBar.bind(this, TabBar.Tab.HOME);
         findViewById(R.id.alertBanner).setOnClickListener(v -> startActivity(new Intent(this, AlertsActivity.class)));
         load(false);
     }

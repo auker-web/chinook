@@ -6,10 +6,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.novatool.flipweather.R;
 import com.novatool.flipweather.data.Prefs;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
@@ -77,7 +79,7 @@ public class RadarActivity extends BaseFlipActivity {
         frameLayout.addView(map, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         TextView credit = new TextView(this);
-        credit.setText("© Carto · RainViewer");
+        credit.setText("© OSM/Esri · RainViewer");
         credit.setTextSize(8);
         credit.setTextColor(0xFF000000);
         credit.setBackgroundColor(0xAAFFFFFF);
@@ -89,7 +91,7 @@ public class RadarActivity extends BaseFlipActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView soft = new TextView(this);
-        soft.setId(com.novatool.flipweather.R.id.softKeys);
+        soft.setId(R.id.softKeys);
         soft.setBackgroundColor(t.bar);
         soft.setTextColor(t.dim);
         soft.setTextSize(12);
@@ -99,7 +101,10 @@ public class RadarActivity extends BaseFlipActivity {
         root.addView(soft, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        LayoutInflater.from(this).inflate(R.layout.include_tabs, root, true);
+
         setContentView(root);
+        TabBar.bind(this, TabBar.Tab.RADAR);
         Place place = Prefs.getPlace();
         if (place != null) map.setLocation(place.lat, place.lon);
         updateStatus();

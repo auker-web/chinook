@@ -25,18 +25,30 @@ public final class Solunar {
         if (code >= 61) penalty++;
         if (code >= 80) penalty++;
         if (precipChance >= 60) penalty++;
-        if (windMph >= 20) penalty++;
+        if (precipChance >= 80) penalty++;
+        if (windMph >= 15) penalty++;
+        if (windMph >= 25) penalty++;
 
         boolean major = phase < 0.1 || phase > 0.9 || (phase > 0.45 && phase < 0.55);
-        int hunt = Math.max(0, (major ? 2 : 1) - penalty);
-        int fish = Math.max(0, 2 - Math.min(2, penalty));
+        // 0–3 scale → Bad / Fair / Good / Excellent
+        int hunt = Math.max(0, Math.min(3, (major ? 3 : 2) - penalty));
+        int fish = Math.max(0, Math.min(3, 3 - Math.min(3, penalty)));
         String bestHunt = hunt >= 2 ? "6a–8a / 5p–7p" : "6a–8a";
         String bestFish = fish >= 2 ? "6a–8a & 10a–2p" : "5p–7p";
         return new Solunar(hunt, fish, bestHunt, bestFish, moon);
     }
 
+    /** Excellent / Good / Fair / Bad */
+    public static String rating(int score) {
+        if (score >= 3) return "Excellent";
+        if (score == 2) return "Good";
+        if (score == 1) return "Fair";
+        return "Bad";
+    }
+
     public static String mark(int score) {
-        if (score >= 2) return "●";
+        if (score >= 3) return "●●";
+        if (score == 2) return "●";
         if (score == 1) return "◐";
         return "○";
     }

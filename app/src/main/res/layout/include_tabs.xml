@@ -9,7 +9,7 @@
         android:layout_height="44dp"
         android:background="@color/navy_bar"
         android:orientation="horizontal">
-        <Button android:id="@+id/btnMenu" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Menu" android:textAllCaps="false" android:textColor="@color/navy_dim" android:textSize="13sp" />
+        <Button android:id="@+id/btnMenu" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Home" android:textAllCaps="false" android:textColor="@color/navy_dim" android:textSize="13sp" />
         <Button android:id="@+id/btnPlace" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Place" android:textAllCaps="false" android:textColor="@color/navy_dim" android:textSize="13sp" />
         <Button android:id="@+id/btnHourly" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Hourly" android:textAllCaps="false" android:textColor="@color/navy_dim" android:textSize="13sp" />
         <Button android:id="@+id/btnRadar" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Radar" android:textAllCaps="false" android:textColor="@color/navy_dim" android:textSize="13sp" />
