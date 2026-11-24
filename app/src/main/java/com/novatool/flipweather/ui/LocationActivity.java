@@ -144,7 +144,7 @@ public class LocationActivity extends BaseFlipActivity {
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("Left key or * : ZIP↔City  ·  OK search  ·  ←→ tabs");
+        soft.setText("Upper left: ZIP↔City  ·  OK search  ·  ←→ tabs");
         input.post(input::requestFocus);
     }
 
@@ -153,8 +153,7 @@ public class LocationActivity extends BaseFlipActivity {
             modeLabel.setText(mode == MODE_ZIP ? "Mode: ZIP code" : "Mode: City search");
         }
         if (modeNote != null) {
-            modeNote.setText("Press * or the left soft key anytime to switch ZIP ↔ City.\n"
-                    + "You do not need to highlight a button first.");
+            modeNote.setText("Switch with upper left key.");
         }
     }
 
@@ -279,7 +278,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setText(t);
             input.setSelection(input.getText().length());
             btnGo.setText("Look up ZIP");
-            if (btnModeToggle != null) btnModeToggle.setText("Switch to City (* or left key)");
+            if (btnModeToggle != null) btnModeToggle.setText("Switch to City");
             status.setText("Enter a ZIP, then OK — or Use my location.");
         } else {
             input.setHint("City name");
@@ -289,7 +288,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
             input.setRawInputType(InputType.TYPE_CLASS_TEXT);
             btnGo.setText("Select first match");
-            if (btnModeToggle != null) btnModeToggle.setText("Switch to ZIP (* or left key)");
+            if (btnModeToggle != null) btnModeToggle.setText("Switch to ZIP");
             status.setText("Type city (multitap OK) — or Use my location.");
             if (input.getText().length() >= 2) ui.postDelayed(searchTask, 100);
         }

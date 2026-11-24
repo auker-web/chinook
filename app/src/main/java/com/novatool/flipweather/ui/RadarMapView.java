@@ -46,9 +46,6 @@ public final class RadarMapView extends View {
     private final Paint missingPaint = new Paint();
     private final Paint radarPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect dst = new Rect();
-    private final BitmapFactory.Options baseOpts = new BitmapFactory.Options();
-    private final BitmapFactory.Options radarOpts = new BitmapFactory.Options();
-
     public RadarMapView(Context context) {
         super(context);
         setFocusable(true);
@@ -60,10 +57,6 @@ public final class RadarMapView extends View {
         pinPaint.setStyle(Paint.Style.FILL);
         pinPaint.setColor(0xFFE85D5D);
         missingPaint.setColor(0xFFD6DDE6);
-        // Basemap JPEGs/opaque PNGs
-        baseOpts.inPreferredConfig = Bitmap.Config.RGB_565;
-        // RainViewer tiles are RGBA — RGB_565 often fails to decode on Flip
-        radarOpts.inPreferredConfig = Bitmap.Config.ARGB_8888;
         project();
     }
 
@@ -220,9 +213,10 @@ public final class RadarMapView extends View {
         pool.execute(() -> {
             try {
                 byte[] bytes;
-                BitmapFactory.Options opts;
+                // Options must be local — BitmapFactory.Options is not thread-safe
+                BitmapFactory.Options opts = new BitmapFactory.Options();
                 if ("base".equals(kind)) {
-                    opts = baseOpts;
+                    opts.inPreferredConfig = Bitmap.Config.RGB_565;
                     bytes = null;
                     Exception last = null;
                     String[] urls = {
@@ -244,15 +238,14 @@ public final class RadarMapView extends View {
                     }
                     if (bytes == null) throw last != null ? last : new Exception("basemap failed");
                 } else {
-                    opts = radarOpts;
+                    // RainViewer tiles are RGBA
+                    opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
                     if (hostSnap == null || pathSnap == null) return;
-                    // color=2 smoothed, options=1_1 (snow on)
                     String url = hostSnap + pathSnap + "/256/" + z + "/" + x + "/" + y + "/2/1_1.png";
                     bytes = Http.getBytes(url);
                 }
                 Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
                 if (bmp == null) {
-                    // Retry without preferred config
                     bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                 }
                 if (bmp != null) {
