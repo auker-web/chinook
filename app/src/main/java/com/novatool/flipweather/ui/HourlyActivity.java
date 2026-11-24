@@ -1,10 +1,10 @@
 package com.novatool.flipweather.ui;
 
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
@@ -14,6 +14,7 @@ import com.novatool.flipweather.model.ForecastBundle;
 import com.novatool.flipweather.model.HourForecast;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
+import com.novatool.flipweather.util.ForecastDetail;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
 import com.novatool.flipweather.util.WeatherIcons;
@@ -25,7 +26,7 @@ public class HourlyActivity extends BaseFlipActivity {
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hourly");
         findViewById(R.id.softKeys).setVisibility(View.VISIBLE);
-        ((TextView) findViewById(R.id.softKeys)).setText("←→ tabs  ·  ↑↓ scroll  ·  Menu");
+        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ select hour  ·  OK details  ·  ←→ tabs");
         TabBar.bind(this, TabBar.Tab.HOURLY);
         load();
     }
@@ -48,7 +49,7 @@ public class HourlyActivity extends BaseFlipActivity {
         Http.IO.execute(() -> {
             try {
                 ForecastBundle b = WeatherRepository.get(place, false);
-                runOnUiThread(() -> render(b));
+                runOnUiThread(() -> render(b, place));
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     body.removeAllViews();
@@ -58,16 +59,29 @@ public class HourlyActivity extends BaseFlipActivity {
         });
     }
 
-    private void render(ForecastBundle b) {
+    private void render(ForecastBundle b, Place place) {
         LinearLayout body = findViewById(R.id.body);
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
         boolean c = Prefs.celsius();
         for (int i = 0; i < b.hours.size(); i++) {
-            HourForecast h = b.hours.get(i);
-            addHourRow(body, h.label + "  " + Format.temp(h.tempF, c) + "°  " + h.summary
-                            + "\nRain " + h.precipChance + "%  ·  Wind " + Math.round(h.windMph) + " mph",
-                    WeatherIcons.glyph(h.weatherCode), t);
+            final HourForecast h = b.hours.get(i);
+            LinearLayout row = FocusRows.row(this, () ->
+                    DetailDialog.show(this, h.label, ForecastDetail.forHour(h, place)));
+            TextView tv = new TextView(this);
+            tv.setText(h.label + "  " + Format.temp(h.tempF, c) + "°  " + h.summary
+                    + "\nRain " + h.precipChance + "%  ·  Wind " + Math.round(h.windMph) + " mph");
+            tv.setTextColor(t.text);
+            tv.setTextSize(15);
+            tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            TextView icon = new TextView(this);
+            icon.setText(WeatherIcons.glyph(h.weatherCode));
+            icon.setTextSize(WeatherIcons.largeSize());
+            icon.setPadding(8, 0, 0, 0);
+            icon.setGravity(Gravity.CENTER);
+            row.addView(tv);
+            row.addView(icon);
+            body.addView(row);
             if (i < b.hours.size() - 1) {
                 View rule = new View(this);
                 rule.setBackgroundColor(0xFF2A4568);
@@ -78,25 +92,8 @@ public class HourlyActivity extends BaseFlipActivity {
                 body.addView(rule, lp);
             }
         }
-    }
-
-    private void addHourRow(LinearLayout body, String text, String emoji, ThemeColors t) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setPadding(0, 6, 0, 6);
-        TextView tv = new TextView(this);
-        tv.setText(text);
-        tv.setTextColor(t.text);
-        tv.setTextSize(15);
-        tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView icon = new TextView(this);
-        icon.setText(emoji);
-        icon.setTextSize(WeatherIcons.largeSize());
-        icon.setPadding(8, 0, 0, 0);
-        row.addView(tv);
-        row.addView(icon);
-        body.addView(row);
+        View first = body.getChildAt(0);
+        if (first != null) first.post(first::requestFocus);
     }
 
     private void add(LinearLayout body, String text, int color) {
@@ -113,18 +110,14 @@ public class HourlyActivity extends BaseFlipActivity {
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
             return super.onKeyDown(keyCode, event);
         }
-        View scrollChild = findViewById(R.id.body);
-        if (scrollChild != null && scrollChild.getParent() instanceof ScrollView) {
-            ScrollView scroll = (ScrollView) scrollChild.getParent();
-            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                scroll.smoothScrollBy(0, Math.max(48, scroll.getHeight() / 3));
-                return true;
-            }
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                scroll.smoothScrollBy(0, -Math.max(48, scroll.getHeight() / 3));
-                return true;
-            }
-        }
+        LinearLayout body = findViewById(R.id.body);
+        if (FocusRows.moveFocus(body, keyCode)) return true;
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected void onOk() {
+        View f = getCurrentFocus();
+        if (f != null && f.isClickable()) f.performClick();
     }
 }

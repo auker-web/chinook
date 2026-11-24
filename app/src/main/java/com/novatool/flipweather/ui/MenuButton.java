@@ -21,6 +21,8 @@ public final class MenuButton {
         boolean on = a instanceof SettingsActivity;
         b.setVisibility(View.VISIBLE);
         b.setText("Menu");
+        b.setFocusable(false);
+        b.setFocusableInTouchMode(false);
         if (on) {
             // Selected / active highlight (matches tab style)
             b.setTextColor(0xFFFFFFFF);

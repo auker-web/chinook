@@ -6,7 +6,6 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
@@ -16,6 +15,7 @@ import com.novatool.flipweather.model.DayForecast;
 import com.novatool.flipweather.model.ForecastBundle;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
+import com.novatool.flipweather.util.ForecastDetail;
 import com.novatool.flipweather.util.Http;
 import com.novatool.flipweather.util.Solunar;
 import com.novatool.flipweather.util.WeatherIcons;
@@ -26,7 +26,7 @@ public class HuntActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hunt / Fish");
-        ((TextView) findViewById(R.id.softKeys)).setText("→ Radar  ·  ←→ tabs  ·  ↑↓ scroll  ·  Menu");
+        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ select day  ·  OK details  ·  → Radar");
         TabBar.bind(this, TabBar.Tab.HUNT);
         load();
     }
@@ -49,7 +49,7 @@ public class HuntActivity extends BaseFlipActivity {
         Http.IO.execute(() -> {
             try {
                 ForecastBundle b = WeatherRepository.get(place, false);
-                runOnUiThread(() -> render(b));
+                runOnUiThread(() -> render(b, place));
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     body.removeAllViews();
@@ -59,21 +59,17 @@ public class HuntActivity extends BaseFlipActivity {
         });
     }
 
-    private void render(ForecastBundle b) {
+    private void render(ForecastBundle b, Place place) {
         LinearLayout body = findViewById(R.id.body);
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
         for (int i = 0; i < b.days.size(); i++) {
-            DayForecast d = b.days.get(i);
+            final DayForecast d = b.days.get(i);
             String label = Solunar.rating(d.huntScore);
             String mark = Solunar.mark(d.huntScore);
-            String mood = WeatherIcons.moodEmoji(d.huntScore);
-            String weather = WeatherIcons.glyph(d.weatherCode);
 
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, 6, 0, 6);
+            LinearLayout row = FocusRows.row(this, () ->
+                    DetailDialog.show(this, d.label, ForecastDetail.forHunt(d, place)));
 
             LinearLayout textCol = new LinearLayout(this);
             textCol.setOrientation(LinearLayout.VERTICAL);
@@ -102,12 +98,12 @@ public class HuntActivity extends BaseFlipActivity {
             icons.setPadding(8, 0, 0, 0);
 
             TextView moodTv = new TextView(this);
-            moodTv.setText(mood);
+            moodTv.setText(WeatherIcons.moodEmoji(d.huntScore));
             moodTv.setTextSize(32);
             moodTv.setGravity(Gravity.CENTER);
 
             TextView wxTv = new TextView(this);
-            wxTv.setText(weather);
+            wxTv.setText(WeatherIcons.glyph(d.weatherCode));
             wxTv.setTextSize(28);
             wxTv.setGravity(Gravity.CENTER);
             wxTv.setPadding(0, 4, 0, 0);
@@ -129,6 +125,8 @@ public class HuntActivity extends BaseFlipActivity {
                 body.addView(rule, lp);
             }
         }
+        View first = body.getChildAt(0);
+        if (first != null) first.post(first::requestFocus);
     }
 
     private void addPlain(LinearLayout body, String text, int color) {
@@ -142,22 +140,17 @@ public class HuntActivity extends BaseFlipActivity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        // Let ←→ hit SectionNav in base; only scroll on ↑↓
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
             return super.onKeyDown(keyCode, event);
         }
-        View scrollChild = findViewById(R.id.body);
-        if (scrollChild != null && scrollChild.getParent() instanceof ScrollView) {
-            ScrollView scroll = (ScrollView) scrollChild.getParent();
-            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                scroll.smoothScrollBy(0, Math.max(48, scroll.getHeight() / 3));
-                return true;
-            }
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                scroll.smoothScrollBy(0, -Math.max(48, scroll.getHeight() / 3));
-                return true;
-            }
-        }
+        LinearLayout body = findViewById(R.id.body);
+        if (FocusRows.moveFocus(body, keyCode)) return true;
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected void onOk() {
+        View f = getCurrentFocus();
+        if (f != null && f.isClickable()) f.performClick();
     }
 }

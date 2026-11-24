@@ -38,6 +38,9 @@ public final class TabBar {
         b.setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
         b.setBackgroundColor(on ? 0xFF1E4A73 : 0x00000000);
         b.setTextSize(12);
+        // Keep D-Pad ↑↓ inside forecast lists — tabs use ←→ / taps
+        b.setFocusable(false);
+        b.setFocusableInTouchMode(false);
         b.setOnClickListener(v -> {
             if (tab == active) return;
             Intent i = new Intent(a, cls);

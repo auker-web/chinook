@@ -1,0 +1,146 @@
+package com.novatool.flipweather.util;
+
+import com.novatool.flipweather.data.Prefs;
+import com.novatool.flipweather.model.DayForecast;
+import com.novatool.flipweather.model.HourForecast;
+import com.novatool.flipweather.model.Place;
+
+/** Builds longer plain-text forecasts for detail dialogs. */
+public final class ForecastDetail {
+    private ForecastDetail() {}
+
+    public static String forDay(DayForecast d, Place place) {
+        boolean c = Prefs.celsius();
+        String u = c ? "°C" : "°F";
+        StringBuilder sb = new StringBuilder();
+        if (place != null && place.label != null && place.label.length() > 0) {
+            sb.append(place.label).append('\n');
+        }
+        sb.append(d.label).append('\n');
+        sb.append(WeatherIcons.glyph(d.weatherCode)).append(' ').append(d.summary).append("\n\n");
+        sb.append(narrative(d.weatherCode)).append("\n\n");
+        sb.append("High ").append(Format.temp(d.highF, c)).append(u);
+        sb.append("  ·  Low ").append(Format.temp(d.lowF, c)).append(u).append('\n');
+        sb.append("Precipitation chance: ").append(d.precipChance).append('%');
+        if (d.precipIn >= 0.01) {
+            sb.append(" (").append(String.format(java.util.Locale.US, "%.2f", d.precipIn))
+                    .append(" in expected)");
+        }
+        sb.append('\n');
+        sb.append("Wind: about ").append(Math.round(d.windMph)).append(" mph\n\n");
+        sb.append(precipAdvice(d.precipChance)).append('\n');
+        sb.append(windAdvice(d.windMph)).append('\n');
+        sb.append(tempAdvice(d.highF, d.lowF));
+        return sb.toString();
+    }
+
+    public static String forHour(HourForecast h, Place place) {
+        boolean c = Prefs.celsius();
+        String u = c ? "°C" : "°F";
+        StringBuilder sb = new StringBuilder();
+        if (place != null && place.label != null && place.label.length() > 0) {
+            sb.append(place.label).append('\n');
+        }
+        sb.append(h.label).append('\n');
+        sb.append(WeatherIcons.glyph(h.weatherCode)).append(' ').append(h.summary).append("\n\n");
+        sb.append(narrative(h.weatherCode)).append("\n\n");
+        sb.append("Temperature: ").append(Format.temp(h.tempF, c)).append(u).append('\n');
+        sb.append("Precipitation chance: ").append(h.precipChance).append("%\n");
+        sb.append("Wind: about ").append(Math.round(h.windMph)).append(" mph\n\n");
+        sb.append(precipAdvice(h.precipChance)).append('\n');
+        sb.append(windAdvice(h.windMph));
+        return sb.toString();
+    }
+
+    public static String forHunt(DayForecast d, Place place) {
+        boolean c = Prefs.celsius();
+        String u = c ? "°C" : "°F";
+        String rating = Solunar.rating(d.huntScore);
+        StringBuilder sb = new StringBuilder();
+        if (place != null && place.label != null && place.label.length() > 0) {
+            sb.append(place.label).append('\n');
+        }
+        sb.append(d.label).append("  ·  Moon ").append(d.moon).append('\n');
+        sb.append(WeatherIcons.moodEmoji(d.huntScore)).append(' ')
+                .append(WeatherIcons.glyph(d.weatherCode)).append(' ')
+                .append(d.summary).append("\n\n");
+        sb.append("Overall outdoors chance: ").append(rating)
+                .append(" (").append(Solunar.mark(d.huntScore)).append(")\n\n");
+        sb.append("HUNT\n");
+        sb.append("Rating: ").append(rating).append('\n');
+        sb.append("Best windows: ").append(d.bestHunt).append('\n');
+        sb.append(huntAdvice(d.huntScore)).append("\n\n");
+        sb.append("FISH\n");
+        sb.append("Rating: ").append(rating).append('\n');
+        sb.append("Best windows: ").append(d.bestFish).append('\n');
+        sb.append(fishAdvice(d.fishScore)).append("\n\n");
+        sb.append("WEATHER\n");
+        sb.append(narrative(d.weatherCode)).append('\n');
+        sb.append("High ").append(Format.temp(d.highF, c)).append(u);
+        sb.append("  ·  Low ").append(Format.temp(d.lowF, c)).append(u).append('\n');
+        sb.append("Rain chance ").append(d.precipChance).append("%");
+        if (d.precipIn >= 0.01) {
+            sb.append(", ~").append(String.format(java.util.Locale.US, "%.2f", d.precipIn)).append(" in");
+        }
+        sb.append('\n');
+        sb.append("Wind ~").append(Math.round(d.windMph)).append(" mph\n");
+        sb.append("Moon phase: ").append(d.moon).append('\n');
+        sb.append("\nGuidance only — check local regs and conditions.");
+        return sb.toString();
+    }
+
+    private static String narrative(int code) {
+        if (code == 0) return "Skies look clear. Expect strong sun when overhead and good visibility.";
+        if (code == 1) return "Mostly clear with only thin cloud at times. Pleasant for being outdoors.";
+        if (code == 2) return "A mix of sun and cloud. Periods of brighter breaks between cloudier spells.";
+        if (code == 3) return "Cloud cover looks solid. Light will stay muted and the day may feel cooler.";
+        if (code == 45 || code == 48) return "Fog or low cloud may cut visibility, especially early. Allow extra time if traveling.";
+        if (code >= 51 && code <= 57) return "Light drizzle is likely. Surfaces may be slick; a light rain jacket is smart.";
+        if (code == 61 || code == 63) return "Rain is in the forecast. Plan indoor options or bring solid rain gear.";
+        if (code == 65) return "Heavy rain is possible. Flooded spots and poor visibility are concerns—limit travel if you can.";
+        if (code == 66 || code == 67) return "Freezing rain risk. Ice can form on roads and walkways—use extreme caution.";
+        if (code >= 71 && code <= 77) return "Snow is expected. Travel may slow; dress warm and watch for slick surfaces.";
+        if (code >= 80 && code <= 82) return "Showers on and off. Dry spells are possible between bursts of rain.";
+        if (code >= 85 && code <= 86) return "Snow showers may come in bursts. Visibility can drop quickly when they hit.";
+        if (code >= 95) return "Thunderstorms possible. Seek sturdy shelter if storms approach; avoid open ridges and water.";
+        return "Conditions look changeable. Check again closer to your plans.";
+    }
+
+    private static String precipAdvice(int chance) {
+        if (chance >= 70) return "High chance of wet weather — pack rain protection.";
+        if (chance >= 40) return "A decent chance of precip — keep a jacket handy.";
+        if (chance >= 20) return "Only a slight chance of precip.";
+        return "Precip looks unlikely.";
+    }
+
+    private static String windAdvice(double mph) {
+        if (mph >= 25) return "Windy: gusty conditions may make outdoor tasks harder.";
+        if (mph >= 15) return "A noticeable breeze — secure loose items outdoors.";
+        if (mph >= 8) return "A light breeze.";
+        return "Winds look light.";
+    }
+
+    private static String tempAdvice(double highF, double lowF) {
+        boolean c = Prefs.celsius();
+        String u = c ? "°C" : "°F";
+        StringBuilder sb = new StringBuilder("Dress for a swing from ");
+        sb.append(Format.temp(lowF, c)).append(u).append(" overnight/early to ");
+        sb.append(Format.temp(highF, c)).append(u).append(" in the afternoon.");
+        if (highF - lowF >= 25) sb.append(" That is a wide daily range—layers help.");
+        return sb.toString();
+    }
+
+    private static String huntAdvice(int score) {
+        if (score >= 3) return "Excellent day for hunting activity if legal seasons and safety allow.";
+        if (score == 2) return "Good conditions overall—focus on the listed best windows.";
+        if (score == 1) return "Fair only. Weather or moon timing may cut into success—keep expectations modest.";
+        return "Poor outlook. Consider waiting for a better day if you can.";
+    }
+
+    private static String fishAdvice(int score) {
+        if (score >= 3) return "Excellent fishing outlook for the listed windows.";
+        if (score == 2) return "Good fishing potential, especially near the best times shown.";
+        if (score == 1) return "Fair fishing—try slower presentations and the milder parts of the day.";
+        return "Tough fishing day likely. Pressure changes or wind/rain may shut things down.";
+    }
+}

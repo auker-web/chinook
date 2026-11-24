@@ -7,7 +7,6 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
@@ -19,6 +18,7 @@ import com.novatool.flipweather.model.ForecastBundle;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
 import com.novatool.flipweather.model.WeatherAlert;
+import com.novatool.flipweather.util.ForecastDetail;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
 import com.novatool.flipweather.util.WeatherIcons;
@@ -37,6 +37,8 @@ public class MainActivity extends BaseFlipActivity {
         TabBar.bind(this, TabBar.Tab.HOME);
         findViewById(R.id.alertBanner).setOnClickListener(v ->
                 startActivity(new Intent(this, AlertsActivity.class)));
+        TextView soft = findViewById(R.id.softKeys);
+        if (soft != null) soft.setText("↑↓ select day  ·  OK details  ·  ←→ tabs  ·  5 refresh");
         load(false);
     }
 
@@ -99,7 +101,6 @@ public class MainActivity extends BaseFlipActivity {
             banner.setVisibility(View.GONE);
         }
 
-        // Current: text left, large weather emoji right
         addHero(current, place.label, WeatherIcons.glyph(b.current.weatherCode), t);
         add(current, "TODAY · " + b.providerName, t.accent, 12, true, 2);
         add(current, Format.temp(b.current.tempF, c) + u + "  " + b.current.summary, t.text, 22, true, 4);
@@ -111,19 +112,22 @@ public class MainActivity extends BaseFlipActivity {
                 + "  ·  Sun " + b.current.sunrise + "–" + b.current.sunset, t.dim, 14, false, 2);
 
         TextView header = findViewById(R.id.forecastHeader);
-        header.setText("10-DAY FORECAST  ↓");
+        header.setText("10-DAY FORECAST  ↓  (OK for details)");
 
         for (int i = 0; i < b.days.size(); i++) {
-            DayForecast d = b.days.get(i);
+            final DayForecast d = b.days.get(i);
             String precip = d.precipChance + "%";
             if (d.precipIn >= 0.05) {
                 precip += " " + String.format(java.util.Locale.US, "%.2fin", d.precipIn);
             }
-            addDayRow(forecast, d.label,
+            LinearLayout row = FocusRows.row(this, () ->
+                    DetailDialog.show(this, d.label, ForecastDetail.forDay(d, place)));
+            fillDayRow(row, d.label,
                     "H " + Format.temp(d.highF, c) + "  L " + Format.temp(d.lowF, c)
                             + "  ·  " + d.summary
                             + "\nRain " + precip + "  ·  Wind " + Math.round(d.windMph) + " mph",
                     WeatherIcons.glyph(d.weatherCode), t);
+            forecast.addView(row);
             if (i < b.days.size() - 1) {
                 View rule = new View(this);
                 rule.setBackgroundColor(0xFF2A4568);
@@ -156,11 +160,7 @@ public class MainActivity extends BaseFlipActivity {
         body.addView(row);
     }
 
-    private void addDayRow(LinearLayout body, String title, String detail, String emoji, ThemeColors t) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, 8, 0, 8);
+    private void fillDayRow(LinearLayout row, String title, String detail, String emoji, ThemeColors t) {
         LinearLayout textCol = new LinearLayout(this);
         textCol.setOrientation(LinearLayout.VERTICAL);
         textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -182,7 +182,6 @@ public class MainActivity extends BaseFlipActivity {
         icon.setPadding(10, 0, 0, 0);
         row.addView(textCol);
         row.addView(icon);
-        body.addView(row);
     }
 
     private TextView add(LinearLayout body, String text, int color, float size, boolean bold, int padV) {
@@ -202,18 +201,23 @@ public class MainActivity extends BaseFlipActivity {
         if (d == 5) { load(true); return true; }
         if (d == 3) { startActivity(new Intent(this, RadarActivity.class)); return true; }
         if (d == 6) { startActivity(new Intent(this, HuntActivity.class)); return true; }
-        ScrollView scroll = findViewById(R.id.forecastScroll);
-        if (scroll != null) {
-            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                scroll.smoothScrollBy(0, Math.max(48, scroll.getHeight() / 3));
-                return true;
-            }
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                scroll.smoothScrollBy(0, -Math.max(48, scroll.getHeight() / 3));
-                return true;
-            }
-        }
+        LinearLayout forecast = findViewById(R.id.forecastBody);
+        if (FocusRows.moveFocus(forecast, keyCode)) return true;
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected void onOk() {
+        View f = getCurrentFocus();
+        if (f != null && f.isClickable()) {
+            f.performClick();
+            return;
+        }
+        LinearLayout forecast = findViewById(R.id.forecastBody);
+        if (forecast != null && FocusRows.moveFocus(forecast, KeyEvent.KEYCODE_DPAD_DOWN)) {
+            View focused = forecast.findFocus();
+            if (focused != null && focused.isClickable()) focused.performClick();
+        }
     }
 
     @Override protected void onFlipBack() { moveTaskToBack(true); }
