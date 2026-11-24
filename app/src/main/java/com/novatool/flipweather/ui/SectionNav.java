@@ -6,7 +6,7 @@ import android.view.KeyEvent;
 
 /**
  * D-Pad left/right cycles all main tabs (including Radar).
- * On Radar, ←→ leave the map; use ↑↓ and 4/6 to pan.
+ * On Radar, ←→ leave the map; pan with 2/8/4/6.
  */
 public final class SectionNav {
     private SectionNav() {}

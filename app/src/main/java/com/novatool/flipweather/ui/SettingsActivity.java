@@ -66,7 +66,7 @@ public class SettingsActivity extends BaseFlipActivity {
         });
 
         addHeader(body, "About", t);
-        row(body, "Chinook 1.0.10\nE4830: LocationManager only · HTTPS + User-Agent\n" + Http.USER_AGENT, t)
+        row(body, "Chinook 1.0.11\nE4830: LocationManager only · HTTPS + User-Agent\n" + Http.USER_AGENT, t)
                 .setClickable(false);
         TextView help = row(body, "Help", t);
         help.setOnClickListener(v -> startActivity(new Intent(this, HelpActivity.class)));
