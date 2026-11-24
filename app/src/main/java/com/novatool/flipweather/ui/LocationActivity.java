@@ -121,7 +121,7 @@ public class LocationActivity extends BaseFlipActivity {
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("OK:search  *:ZIP/City  ←→ Current/Hourly/Hunt  Back:Delete");
+        soft.setText("OK search  ·  * ZIP/City  ·  Tabs switch  ·  Back delete");
         input.post(input::requestFocus);
     }
 

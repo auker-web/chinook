@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
@@ -33,7 +34,8 @@ public class MainActivity extends BaseFlipActivity {
         setContentView(R.layout.activity_main);
         ((TextView) findViewById(R.id.title)).setText("Chinook");
         TabBar.bind(this, TabBar.Tab.HOME);
-        findViewById(R.id.alertBanner).setOnClickListener(v -> startActivity(new Intent(this, AlertsActivity.class)));
+        findViewById(R.id.alertBanner).setOnClickListener(v ->
+                startActivity(new Intent(this, AlertsActivity.class)));
         load(false);
     }
 
@@ -46,11 +48,13 @@ public class MainActivity extends BaseFlipActivity {
     private void load(boolean force) {
         final Place place = Prefs.getPlace();
         if (place == null) return;
-        final LinearLayout body = findViewById(R.id.body);
-        body.removeAllViews();
+        LinearLayout current = findViewById(R.id.currentBody);
+        LinearLayout forecast = findViewById(R.id.forecastBody);
+        current.removeAllViews();
+        forecast.removeAllViews();
         ThemeColors t = Prefs.getTheme();
-        add(body, place.label, t.text, 22, true);
-        add(body, "Loading…", t.dim, 16, false);
+        add(current, place.label, t.text, 20, true, 0);
+        add(current, "Loading…", t.dim, 15, false, 0);
         Http.IO.execute(() -> {
             try {
                 ForecastBundle b = WeatherRepository.get(place, force);
@@ -58,20 +62,23 @@ public class MainActivity extends BaseFlipActivity {
                 runOnUiThread(() -> render(b, place));
             } catch (Exception e) {
                 runOnUiThread(() -> {
-                    body.removeAllViews();
-                    add(body, place.label, t.text, 22, true);
-                    add(body, "Error: " + Http.niceError(e), t.dim, 16, false);
+                    current.removeAllViews();
+                    forecast.removeAllViews();
+                    add(current, place.label, t.text, 20, true, 0);
+                    add(current, "Error: " + Http.niceError(e), t.dim, 15, false, 0);
                 });
             }
         });
     }
 
     private void render(ForecastBundle b, Place place) {
-        LinearLayout body = findViewById(R.id.body);
-        body.removeAllViews();
+        LinearLayout current = findViewById(R.id.currentBody);
+        LinearLayout forecast = findViewById(R.id.forecastBody);
+        current.removeAllViews();
+        forecast.removeAllViews();
         ThemeColors t = Prefs.getTheme();
         boolean c = Prefs.celsius();
-        String u = c ? "C" : "F";
+        String u = c ? "°C" : "°F";
 
         TextView banner = findViewById(R.id.alertBanner);
         if (Prefs.alertsEnabled() && !b.alerts.isEmpty()) {
@@ -83,42 +90,52 @@ public class MainActivity extends BaseFlipActivity {
             banner.setVisibility(View.GONE);
         }
 
-        add(body, place.label, t.text, 22, true);
-        add(body, "TODAY · " + b.providerName, t.accent, 13, true);
-        add(body, WeatherIcons.glyph(b.current.weatherCode) + "  "
-                + Format.temp(b.current.tempF, c) + u + " " + b.current.summary, t.text, 22, true);
-        add(body, "Feels " + Format.temp(b.current.feelsF, c)
-                + "\nHumidity " + b.current.humidity + "%"
-                + "\nWind " + b.current.windDir + " " + Math.round(b.current.windMph) + " mph, gust "
-                + Math.round(b.current.gustMph)
-                + "\nToday H " + Format.temp(b.current.highF, c) + " L " + Format.temp(b.current.lowF, c)
-                + "\nSun " + b.current.sunrise + " - " + b.current.sunset, t.dim, 16, false);
+        add(current, place.label, t.text, 18, true, 2);
+        add(current, "TODAY · " + b.providerName, t.accent, 12, true, 2);
+        add(current, WeatherIcons.glyph(b.current.weatherCode) + "  "
+                + Format.temp(b.current.tempF, c) + u + "  " + b.current.summary, t.text, 22, true, 4);
+        add(current, "Feels " + Format.temp(b.current.feelsF, c) + u
+                + "  ·  Hum " + b.current.humidity + "%"
+                + "\nWind " + b.current.windDir + " " + Math.round(b.current.windMph)
+                + " mph (gust " + Math.round(b.current.gustMph) + ")"
+                + "\nH " + Format.temp(b.current.highF, c) + "  L " + Format.temp(b.current.lowF, c)
+                + "  ·  Sun " + b.current.sunrise + "–" + b.current.sunset, t.dim, 14, false, 2);
 
-        add(body, "10-DAY FORECAST", t.accent, 13, true);
-        for (DayForecast d : b.days) {
+        TextView header = findViewById(R.id.forecastHeader);
+        header.setText("10-DAY FORECAST  ↓");
+
+        for (int i = 0; i < b.days.size(); i++) {
+            DayForecast d = b.days.get(i);
             String precip = d.precipChance + "%";
             if (d.precipIn >= 0.05) {
                 precip += " " + String.format(java.util.Locale.US, "%.2fin", d.precipIn);
             }
-            add(body, WeatherIcons.glyph(d.weatherCode) + " " + d.label
-                    + "\nH " + Format.temp(d.highF, c) + " L " + Format.temp(d.lowF, c)
-                    + " " + d.summary + "  " + precip + " wind " + Math.round(d.windMph), t.text, 16, false);
+            add(forecast, WeatherIcons.glyph(d.weatherCode) + "  " + d.label
+                            + "\nH " + Format.temp(d.highF, c) + "  L " + Format.temp(d.lowF, c)
+                            + "  ·  " + d.summary
+                            + "\nRain " + precip + "  ·  Wind " + Math.round(d.windMph) + " mph",
+                    t.text, 15, false, 10);
+            if (i < b.days.size() - 1) {
+                View rule = new View(this);
+                rule.setBackgroundColor(0xFF2A4568);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                lp.topMargin = 2;
+                lp.bottomMargin = 2;
+                forecast.addView(rule, lp);
+            }
         }
     }
 
-    private void add(LinearLayout body, String text, int color, float size, boolean bold) {
+    private TextView add(LinearLayout body, String text, int color, float size, boolean bold, int padV) {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextColor(color);
         tv.setTextSize(size);
         if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setPadding(0, 8, 0, 4);
+        tv.setPadding(0, padV, 0, padV);
         body.addView(tv);
-    }
-
-    @Override
-    protected SectionNav.Section dpadSection() {
-        return SectionNav.Section.CURRENT;
+        return tv;
     }
 
     @Override
@@ -127,7 +144,21 @@ public class MainActivity extends BaseFlipActivity {
         if (d == 5) { load(true); return true; }
         if (d == 3) { startActivity(new Intent(this, RadarActivity.class)); return true; }
         if (d == 6) { startActivity(new Intent(this, HuntActivity.class)); return true; }
-        if (Keys.isPound(keyCode)) { startActivity(new Intent(this, SettingsActivity.class)); return true; }
+        if (Keys.isPound(keyCode)) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
+        ScrollView scroll = findViewById(R.id.forecastScroll);
+        if (scroll != null) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                scroll.smoothScrollBy(0, Math.max(48, scroll.getHeight() / 3));
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                scroll.smoothScrollBy(0, -Math.max(48, scroll.getHeight() / 3));
+                return true;
+            }
+        }
         return super.onKeyDown(keyCode, event);
     }
 

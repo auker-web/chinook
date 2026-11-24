@@ -5,7 +5,10 @@
     android:layout_height="wrap_content"
     android:background="@color/navy_bar"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:paddingLeft="12dp"
+    android:paddingRight="12dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
     <TextView
         android:id="@+id/title"
         android:layout_width="match_parent"
@@ -13,5 +16,11 @@
         android:text="Chinook"
         android:textColor="@color/navy_text"
         android:textSize="20sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:letterSpacing="0.02" />
+    <View
+        android:layout_width="36dp"
+        android:layout_height="2dp"
+        android:layout_marginTop="6dp"
+        android:background="@color/navy_accent" />
 </LinearLayout>

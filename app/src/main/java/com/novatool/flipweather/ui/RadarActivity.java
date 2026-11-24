@@ -41,7 +41,13 @@ public class RadarActivity extends BaseFlipActivity {
             if (!playing || paths.isEmpty()) return;
             frame = (frame + 1) % paths.size();
             showFrame();
-            ui.postDelayed(this, frame == paths.size() - 1 ? 1500 : 600);
+            // Prefetch the next couple of frames so play stays on the basemap
+            int next = (frame + 1) % paths.size();
+            int next2 = (frame + 2) % paths.size();
+            map.prefetchFrame(host, paths.get(next));
+            map.prefetchFrame(host, paths.get(next2));
+            // Slightly slower cadence — tiles need time; hold-last avoids flash
+            ui.postDelayed(this, frame == paths.size() - 1 ? 1400 : 850);
         }
     };
 
@@ -97,7 +103,7 @@ public class RadarActivity extends BaseFlipActivity {
         soft.setTextSize(12);
         soft.setGravity(Gravity.CENTER);
         soft.setPadding(p, p * 2, p, p * 2);
-        soft.setText("D-Pad pan  1/3 zoom  0 play  7/9 frame  5 home  # menu");
+        soft.setText("D-Pad pan  ·  1/3 zoom  ·  0 play  ·  7/9 frame  ·  5 home");
         root.addView(soft, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -154,6 +160,10 @@ public class RadarActivity extends BaseFlipActivity {
                 banner = null;
                 frame = paths.size() - 1;
                 showFrame();
+                // Warm nearby frames for smooth play
+                for (int i = Math.max(0, frame - 2); i < paths.size(); i++) {
+                    map.prefetchFrame(host, paths.get(i));
+                }
                 map.requestFocus();
             });
         } catch (Exception e) {

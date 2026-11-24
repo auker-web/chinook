@@ -30,15 +30,14 @@ public final class Solunar {
         if (windMph >= 25) penalty++;
 
         boolean major = phase < 0.1 || phase > 0.9 || (phase > 0.45 && phase < 0.55);
-        // 0–3 scale → Bad / Fair / Good / Excellent
-        int hunt = Math.max(0, Math.min(3, (major ? 3 : 2) - penalty));
-        int fish = Math.max(0, Math.min(3, 3 - Math.min(3, penalty)));
-        String bestHunt = hunt >= 2 ? "6a–8a / 5p–7p" : "6a–8a";
-        String bestFish = fish >= 2 ? "6a–8a & 10a–2p" : "5p–7p";
-        return new Solunar(hunt, fish, bestHunt, bestFish, moon);
+        // One shared chance-of-success score so Hunt and Fish always share the same label.
+        int chance = Math.max(0, Math.min(3, (major ? 3 : 2) - penalty));
+        String bestHunt = chance >= 2 ? "6a–8a / 5p–7p" : "6a–8a";
+        String bestFish = chance >= 2 ? "6a–8a & 10a–2p" : "5p–7p";
+        return new Solunar(chance, chance, bestHunt, bestFish, moon);
     }
 
-    /** Excellent / Good / Fair / Bad */
+    /** Excellent / Good / Fair / Bad — same label for the same score. */
     public static String rating(int score) {
         if (score >= 3) return "Excellent";
         if (score == 2) return "Good";

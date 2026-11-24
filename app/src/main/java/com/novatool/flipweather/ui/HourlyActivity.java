@@ -1,7 +1,10 @@
 package com.novatool.flipweather.ui;
 
 import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
@@ -21,15 +24,10 @@ public class HourlyActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hourly");
-        findViewById(R.id.softKeys).setVisibility(android.view.View.VISIBLE);
-        ((TextView) findViewById(R.id.softKeys)).setText("←→ Current / Hunt   Back exits");
+        findViewById(R.id.softKeys).setVisibility(View.VISIBLE);
+        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ scroll  ·  Tabs to switch  ·  Back exits");
         TabBar.bind(this, TabBar.Tab.HOURLY);
         load();
-    }
-
-    @Override
-    protected SectionNav.Section dpadSection() {
-        return SectionNav.Section.HOURLY;
     }
 
     private void load() {
@@ -60,10 +58,20 @@ public class HourlyActivity extends BaseFlipActivity {
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
         boolean c = Prefs.celsius();
-        for (HourForecast h : b.hours) {
+        for (int i = 0; i < b.hours.size(); i++) {
+            HourForecast h = b.hours.get(i);
             add(body, h.label + "  " + WeatherIcons.glyph(h.weatherCode) + " "
                     + Format.temp(h.tempF, c) + "°  " + h.summary
-                    + "\nRain " + h.precipChance + "%  Wind " + Math.round(h.windMph) + " mph", t.text);
+                    + "\nRain " + h.precipChance + "%  ·  Wind " + Math.round(h.windMph) + " mph", t.text);
+            if (i < b.hours.size() - 1) {
+                View rule = new View(this);
+                rule.setBackgroundColor(0xFF2A4568);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                lp.topMargin = 2;
+                lp.bottomMargin = 2;
+                body.addView(rule, lp);
+            }
         }
     }
 
@@ -71,8 +79,25 @@ public class HourlyActivity extends BaseFlipActivity {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextColor(color);
-        tv.setTextSize(16);
+        tv.setTextSize(15);
         tv.setPadding(0, 8, 0, 8);
         body.addView(tv);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        View scrollChild = findViewById(R.id.body);
+        if (scrollChild != null && scrollChild.getParent() instanceof ScrollView) {
+            ScrollView scroll = (ScrollView) scrollChild.getParent();
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                scroll.smoothScrollBy(0, Math.max(48, scroll.getHeight() / 3));
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                scroll.smoothScrollBy(0, -Math.max(48, scroll.getHeight() / 3));
+                return true;
+            }
+        }
+        return super.onKeyDown(keyCode, event);
     }
 }

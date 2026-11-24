@@ -10,8 +10,9 @@ import com.novatool.flipweather.data.Prefs;
 import com.novatool.flipweather.model.ThemeColors;
 
 /**
- * Bottom tabs. Active tab always highlighted (including after D-Pad section jumps).
- * Home = Current ({@link MainActivity}). Settings remains on # / Menu soft key.
+ * Bottom tabs. Active tab is always highlighted.
+ * Home = Current ({@link MainActivity}). Settings stays on #.
+ * Screens switch via tabs only — D-Pad is for pan/scroll, not section jumps.
  */
 public final class TabBar {
     public enum Tab { HOME, LOCATION, HOURLY, RADAR, HUNT, NONE }
@@ -34,8 +35,8 @@ public final class TabBar {
         if (id == R.id.btnMenu) b.setText("Home");
         b.setTextColor(on ? 0xFFFFFFFF : t.dim);
         b.setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
-        b.setBackgroundColor(on ? 0xFF1A3A5C : 0x00000000);
-        b.setTextSize(13);
+        b.setBackgroundColor(on ? 0xFF1E4A73 : 0x00000000);
+        b.setTextSize(12);
         b.setOnClickListener(v -> {
             if (tab == active) return;
             Intent i = new Intent(a, cls);
