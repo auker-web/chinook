@@ -67,7 +67,7 @@ public class HuntActivity extends BaseFlipActivity {
             DayForecast d = b.days.get(i);
             String label = Solunar.rating(d.huntScore);
             String mark = Solunar.mark(d.huntScore);
-            String mood = WeatherIcons.mood(d.huntScore);
+            String mood = WeatherIcons.moodEmoji(d.huntScore);
             String weather = WeatherIcons.glyph(d.weatherCode);
 
             LinearLayout row = new LinearLayout(this);

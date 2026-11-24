@@ -41,7 +41,9 @@ public final class Keys {
         if (event == null) return false;
         if (isStar(event.getKeyCode())) return true;
         int ch = event.getUnicodeChar();
-        return ch == '*' || ch == '×';
+        if (ch == '*' || ch == '×' || ch == 0x2217) return true;
+        char label = event.getDisplayLabel();
+        return label == '*' || label == '×';
     }
 
     public static boolean isPound(int code) {

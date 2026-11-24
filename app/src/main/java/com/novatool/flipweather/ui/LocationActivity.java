@@ -53,6 +53,7 @@ public class LocationActivity extends BaseFlipActivity {
     private int multitapDigit = -1;
     private int multitapIndex;
     private long multitapAt;
+    private long lastStarToggleAt;
 
     private final Runnable searchTask = new Runnable() {
         @Override public void run() {
@@ -132,13 +133,23 @@ public class LocationActivity extends BaseFlipActivity {
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("←→ tabs  ·  ZIP/City buttons  ·  OK activates  ·  Back delete");
+        soft.setText("←→ tabs  ·  * ZIP↔City  ·  OK activates  ·  Back delete");
         input.post(input::requestFocus);
     }
 
     @Override
     protected SectionNav.Section dpadSection() {
         return SectionNav.Section.LOCATION;
+    }
+
+    private static boolean isStarPress(KeyEvent event) {
+        if (event == null) return false;
+        int code = event.getKeyCode();
+        if (Keys.isStar(code) || Keys.isStarEvent(event)) return true;
+        int ch = event.getUnicodeChar();
+        if (ch == '*' || ch == '×' || ch == 0x2217) return true;
+        char label = event.getDisplayLabel();
+        return label == '*' || label == '×';
     }
 
     private void toggleMode() {
@@ -443,9 +454,22 @@ public class LocationActivity extends BaseFlipActivity {
             if (SectionNav.handleDpad(this, SectionNav.Section.LOCATION, code)) return true;
         }
 
-        if (Keys.isStarEvent(event) || Keys.isStar(code)
-                || (down && event.getUnicodeChar() == '*')) {
-            if (down) toggleMode();
+        // * must flip both ways. In City (text) mode some Flip firmwares send
+        // '*' as a character with a non-STAR keycode — catch all variants.
+        if (isStarPress(event)) {
+            if (down) {
+                long now = System.currentTimeMillis();
+                // One physical press can deliver STAR + unicode *; debounce
+                if (now - lastStarToggleAt > 400) {
+                    lastStarToggleAt = now;
+                    toggleMode();
+                    // Don't leave a typed '*' in the city field
+                    Editable ed = input.getText();
+                    if (ed != null && ed.length() > 0 && ed.charAt(ed.length() - 1) == '*') {
+                        ed.delete(ed.length() - 1, ed.length());
+                    }
+                }
+            }
             return true;
         }
         int digit = Keys.digitOf(code);

@@ -8,6 +8,7 @@ import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
 import com.novatool.flipweather.util.Solunar;
+import com.novatool.flipweather.util.WeatherIcons;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -41,12 +42,14 @@ public final class MetNoProvider implements WeatherProvider {
         int humidity = (int) Math.round(Format.num(first.opt("relative_humidity")));
         String windDir = Format.windDir(Format.num(first.opt("wind_from_direction")));
 
-        LinkedHashMap<String, double[]> byDay = new LinkedHashMap<>(); // high, low, wind
+        LinkedHashMap<String, double[]> byDay = new LinkedHashMap<>(); // high, low, wind, code
+        LinkedHashMap<String, String> daySymbol = new LinkedHashMap<>();
         for (int i = 0; i < series.length(); i++) {
             JSONObject row = series.getJSONObject(i);
             String time = row.getString("time");
             String day = time.length() >= 10 ? time.substring(0, 10) : time;
-            JSONObject d = row.getJSONObject("data").getJSONObject("instant").getJSONObject("details");
+            JSONObject data = row.getJSONObject("data");
+            JSONObject d = data.getJSONObject("instant").getJSONObject("details");
             double tF = Format.num(d.opt("air_temperature")) * 9 / 5 + 32;
             double w = Format.num(d.opt("wind_speed")) * 2.23694;
             double[] a = byDay.get(day);
@@ -57,6 +60,8 @@ public final class MetNoProvider implements WeatherProvider {
                 a[1] = Math.min(a[1], tF);
                 a[2] = Math.max(a[2], w);
             }
+            String sym = symbolOf(data);
+            if (sym != null && !daySymbol.containsKey(day)) daySymbol.put(day, sym);
         }
 
         ArrayList<DayForecast> days = new ArrayList<>();
@@ -64,9 +69,11 @@ public final class MetNoProvider implements WeatherProvider {
         for (Map.Entry<String, double[]> e : byDay.entrySet()) {
             if (days.size() >= 10) break;
             double[] a = e.getValue();
-            Solunar sol = Solunar.forDay(idx, place.lat, 3, a[2], 20);
+            int wc = WeatherIcons.fromMetNoSymbol(daySymbol.get(e.getKey()));
+            String summary = Format.summary(wc);
+            Solunar sol = Solunar.forDay(idx, place.lat, wc, a[2], 20);
             String label = idx == 0 ? "Today" : dayLabel(e.getKey());
-            days.add(new DayForecast(label, a[0], a[1], "Forecast", 3, 20, 0, a[2],
+            days.add(new DayForecast(label, a[0], a[1], summary, wc, 20, 0, a[2],
                     sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon));
             idx++;
         }
@@ -74,19 +81,34 @@ public final class MetNoProvider implements WeatherProvider {
         ArrayList<HourForecast> hours = new ArrayList<>();
         for (int i = 0; i < series.length() && hours.size() < 24; i++) {
             JSONObject row = series.getJSONObject(i);
-            JSONObject d = row.getJSONObject("data").getJSONObject("instant").getJSONObject("details");
+            JSONObject data = row.getJSONObject("data");
+            JSONObject d = data.getJSONObject("instant").getJSONObject("details");
             double tF = Format.num(d.opt("air_temperature")) * 9 / 5 + 32;
             double w = Format.num(d.opt("wind_speed")) * 2.23694;
-            hours.add(new HourForecast(hourLabel(row.getString("time")), tF, "Forecast", 3, 0, w));
+            int wc = WeatherIcons.fromMetNoSymbol(symbolOf(data));
+            hours.add(new HourForecast(hourLabel(row.getString("time")), tF, Format.summary(wc), wc, 0, w));
         }
 
+        int nowCode = hours.isEmpty() ? 3 : hours.get(0).weatherCode;
         CurrentWeather current = new CurrentWeather(
-                tempF, tempF, humidity, windMph, windMph, windDir, "Current", 3,
+                tempF, tempF, humidity, windMph, windMph, windDir, Format.summary(nowCode), nowCode,
                 days.isEmpty() ? tempF : days.get(0).highF,
                 days.isEmpty() ? tempF : days.get(0).lowF,
                 "—", "—"
         );
         return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName());
+    }
+
+    private static String symbolOf(JSONObject data) {
+        try {
+            if (data.has("next_1_hours")) {
+                return data.getJSONObject("next_1_hours").getJSONObject("summary").optString("symbol_code", null);
+            }
+            if (data.has("next_6_hours")) {
+                return data.getJSONObject("next_6_hours").getJSONObject("summary").optString("symbol_code", null);
+            }
+        } catch (Exception ignored) {}
+        return null;
     }
 
     private static String dayLabel(String iso) {

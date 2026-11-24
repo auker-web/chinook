@@ -8,6 +8,7 @@ import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
 import com.novatool.flipweather.util.Solunar;
+import com.novatool.flipweather.util.WeatherIcons;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -60,19 +61,23 @@ public final class NwsProvider implements WeatherProvider {
             if (lowLabel.contains("today") || lowLabel.contains("afternoon")) label = "Today";
             double windMph = wind(p);
             int precip = precip(p);
-            Solunar sol = Solunar.forDay(days.size(), place.lat, 3, windMph, precip);
-            days.add(new DayForecast(label, high, low, p.optString("shortForecast", "Weather"),
-                    3, precip, 0, windMph, sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon));
+            String summary = p.optString("shortForecast", "Weather");
+            int wc = WeatherIcons.fromText(summary);
+            Solunar sol = Solunar.forDay(days.size(), place.lat, wc, windMph, precip);
+            days.add(new DayForecast(label, high, low, summary,
+                    wc, precip, 0, windMph, sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon));
         }
 
         JSONObject now = hPeriods.length() > 0 ? hPeriods.getJSONObject(0) : new JSONObject();
         double nowTemp = toF(now);
+        String nowSummary = now.optString("shortForecast", "Weather");
+        int nowCode = WeatherIcons.fromText(nowSummary);
         CurrentWeather current = new CurrentWeather(
                 nowTemp, nowTemp,
                 now.optJSONObject("relativeHumidity") != null
                         ? now.getJSONObject("relativeHumidity").optInt("value", 0) : 0,
                 wind(now), wind(now), now.optString("windDirection", ""),
-                now.optString("shortForecast", "Weather"), 3,
+                nowSummary, nowCode,
                 days.isEmpty() ? nowTemp : days.get(0).highF,
                 days.isEmpty() ? nowTemp : days.get(0).lowF,
                 "—", "—"
@@ -81,8 +86,9 @@ public final class NwsProvider implements WeatherProvider {
         ArrayList<HourForecast> hours = new ArrayList<>();
         for (int h = 0; h < hPeriods.length() && hours.size() < 24; h++) {
             JSONObject p = hPeriods.getJSONObject(h);
+            String hs = p.optString("shortForecast", "");
             hours.add(new HourForecast(hourLabel(p.optString("startTime", "")),
-                    toF(p), p.optString("shortForecast", ""), 3, precip(p), wind(p)));
+                    toF(p), hs, WeatherIcons.fromText(hs), precip(p), wind(p)));
         }
         return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName());
     }

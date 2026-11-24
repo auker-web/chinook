@@ -5,13 +5,13 @@ import android.content.Intent;
 import android.view.KeyEvent;
 
 /**
- * D-Pad left/right cycles main tabs and highlights via each screen's {@link TabBar.bind}.
- * Radar is omitted — its D-Pad pans the map.
+ * D-Pad left/right cycles all main tabs (including Radar).
+ * On Radar, ←→ leave the map; use ↑↓ and 4/6 to pan.
  */
 public final class SectionNav {
     private SectionNav() {}
 
-    public enum Section { HOME, LOCATION, HOURLY, HUNT }
+    public enum Section { HOME, LOCATION, HOURLY, RADAR, HUNT }
 
     public static boolean handleDpad(Activity from, Section current, int keyCode) {
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
@@ -29,7 +29,8 @@ public final class SectionNav {
         switch (s) {
             case HOME: return Section.LOCATION;
             case LOCATION: return Section.HOURLY;
-            case HOURLY: return Section.HUNT;
+            case HOURLY: return Section.RADAR;
+            case RADAR: return Section.HUNT;
             default: return Section.HOME;
         }
     }
@@ -39,7 +40,8 @@ public final class SectionNav {
             case HOME: return Section.HUNT;
             case LOCATION: return Section.HOME;
             case HOURLY: return Section.LOCATION;
-            default: return Section.HOURLY;
+            case RADAR: return Section.HOURLY;
+            default: return Section.RADAR;
         }
     }
 
@@ -48,6 +50,7 @@ public final class SectionNav {
         switch (target) {
             case LOCATION: cls = LocationActivity.class; break;
             case HOURLY: cls = HourlyActivity.class; break;
+            case RADAR: cls = RadarActivity.class; break;
             case HUNT: cls = HuntActivity.class; break;
             default: cls = MainActivity.class; break;
         }

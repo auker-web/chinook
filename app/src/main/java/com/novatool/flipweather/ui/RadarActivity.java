@@ -119,7 +119,7 @@ public class RadarActivity extends BaseFlipActivity {
         soft.setTextSize(12);
         soft.setGravity(Gravity.CENTER);
         soft.setPadding(p, p * 2, p, p * 2);
-        soft.setText("D-Pad pan  ·  1/3 zoom  ·  0 play  ·  7/9 frame  ·  Menu");
+        soft.setText("←→ tabs  ·  ↑↓/4/6 pan  ·  1/3 zoom  ·  0 play  ·  Menu");
         root.addView(soft, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -247,10 +247,19 @@ public class RadarActivity extends BaseFlipActivity {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) { map.pan(0, -1); return true; }
-        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) { map.pan(0, 1); return true; }
-        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) { map.pan(-1, 0); return true; }
-        if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) { map.pan(1, 0); return true; }
+        // ←→ switch tabs (incl. leaving Radar); ↑↓ and 4/6 pan the map
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            return super.onKeyDown(keyCode, event);
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP || digit == 8) { map.pan(0, -1); return true; }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || digit == 2) { map.pan(0, 1); return true; }
+        if (digit == 4) { map.pan(-1, 0); return true; }
+        if (digit == 6) { map.pan(1, 0); return true; }
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected SectionNav.Section dpadSection() {
+        return SectionNav.Section.RADAR;
     }
 }
