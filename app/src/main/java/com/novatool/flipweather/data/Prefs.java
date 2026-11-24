@@ -92,18 +92,4 @@ public final class Prefs {
     public static void setSeenLocationAccuracyTip(boolean v) {
         sp().edit().putBoolean("seen_location_accuracy_tip", v).apply();
     }
-
-    public static boolean seenMobileDataTip() {
-        return sp().getBoolean("seen_mobile_data_tip", false);
-    }
-    public static void setSeenMobileDataTip(boolean v) {
-        sp().edit().putBoolean("seen_mobile_data_tip", v).apply();
-    }
-
-    public static boolean mobileDataFailHintShown() {
-        return sp().getBoolean("mobile_data_fail_hint", false);
-    }
-    public static void setMobileDataFailHintShown(boolean v) {
-        sp().edit().putBoolean("mobile_data_fail_hint", v).apply();
-    }
 }
