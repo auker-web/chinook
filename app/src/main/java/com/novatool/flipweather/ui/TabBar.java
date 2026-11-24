@@ -21,11 +21,12 @@ public final class TabBar {
 
     public static void bind(Activity a, Tab active) {
         ThemeColors t = Prefs.getTheme();
+        // Visual order: Home · Place · Hourly · Hunt · Radar (far right)
         wire(a, R.id.btnMenu, Tab.HOME, active, t, MainActivity.class);
         wire(a, R.id.btnPlace, Tab.LOCATION, active, t, LocationActivity.class);
         wire(a, R.id.btnHourly, Tab.HOURLY, active, t, HourlyActivity.class);
-        wire(a, R.id.btnRadar, Tab.RADAR, active, t, RadarActivity.class);
         wire(a, R.id.btnHunt, Tab.HUNT, active, t, HuntActivity.class);
+        wire(a, R.id.btnRadar, Tab.RADAR, active, t, RadarActivity.class);
     }
 
     private static void wire(Activity a, int id, Tab tab, Tab active, ThemeColors t, Class<?> cls) {

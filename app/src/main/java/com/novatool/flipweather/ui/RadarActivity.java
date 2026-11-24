@@ -119,7 +119,7 @@ public class RadarActivity extends BaseFlipActivity {
         soft.setTextSize(12);
         soft.setGravity(Gravity.CENTER);
         soft.setPadding(p, p * 2, p, p * 2);
-        soft.setText("←→ tabs  ·  2/8/4/6 pan  ·  1/3 zoom  ·  0 play  ·  Menu");
+        soft.setText("D-Pad pan  ·  Clear exits  ·  1/3 zoom  ·  0 play  ·  Menu");
         root.addView(soft, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -247,16 +247,17 @@ public class RadarActivity extends BaseFlipActivity {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
         }
-        // Pan: phone keypad 2↑ 8↓ 4← 6→  (D-Pad ←→ is for tabs)
-        if (digit == 2) { map.pan(0, -1); return true; }
-        if (digit == 8) { map.pan(0, 1); return true; }
-        if (digit == 4) { map.pan(-1, 0); return true; }
-        if (digit == 6) { map.pan(1, 0); return true; }
+        // D-Pad pans; Clear / Back exits (see onFlipBack). Optional keypad pan: 2/8/4/6
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP || digit == 2) { map.pan(0, -1); return true; }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || digit == 8) { map.pan(0, 1); return true; }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || digit == 4) { map.pan(-1, 0); return true; }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || digit == 6) { map.pan(1, 0); return true; }
         return super.onKeyDown(keyCode, event);
     }
 
+    /** No SectionNav on Radar — D-Pad is for pan; Clear exits. */
     @Override
     protected SectionNav.Section dpadSection() {
-        return SectionNav.Section.RADAR;
+        return null;
     }
 }

@@ -63,7 +63,7 @@
         android:background="@color/navy_bar"
         android:gravity="center"
         android:padding="8dp"
-        android:text="←→ tabs  ·  ↑↓ scroll  ·  5 refresh  ·  Menu"
+        android:text="←→ tabs  ·  ↑↓ scroll  ·  5 refresh  ·  Radar far right"
         android:textColor="@color/navy_dim"
         android:textSize="12sp" />
     <include layout="@layout/include_tabs" />

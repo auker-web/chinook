@@ -24,7 +24,8 @@ final class HelpText {
                     + "NWS watches/warnings plus air quality when US AQI is Unhealthy (151+) or worse.\n"
                     + "\n"
                     + "Radar\n"
-                    + "←→ tabs. 2/8/4/6 pan. 1/3 zoom. 0 play/pause. 7/9 frames. 5 recenter. Menu or #.\n"
+                    + "Open Radar from the far-right tab or ←→ from Hunt. D-Pad pans; Clear exits.\n"
+                    + "1/3 zoom. 0 play/pause. 7/9 frames. 5 recenter. Menu or #.\n"
                     + "\n"
                     + "Shortcuts\n"
                     + "3 Radar · 5 Refresh · 6 Hunt · Menu (top right) or #";
