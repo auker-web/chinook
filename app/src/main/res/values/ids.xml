@@ -16,6 +16,8 @@
     <item name="recent" type="id" />
     <item name="btnGo" type="id" />
     <item name="btnModeToggle" type="id" />
+    <item name="btnModeZip" type="id" />
+    <item name="btnModeCity" type="id" />
     <item name="btnMyLocation" type="id" />
     <item name="btnMenu" type="id" />
     <item name="btnTitleMenu" type="id" />

@@ -44,7 +44,7 @@ public class LocationActivity extends BaseFlipActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText input;
     private TextView status, modeLabel, modeNote, resultsLabel, recentLabel;
-    private Button btnGo, btnMyLocation, btnModeToggle;
+    private Button btnGo, btnMyLocation, btnModeToggle, btnModeZip, btnModeCity;
     private LinearLayout results, recent;
     private int mode = MODE_ZIP;
     private boolean busy;
@@ -93,12 +93,14 @@ public class LocationActivity extends BaseFlipActivity {
         recentLabel = findViewById(R.id.recentLabel);
         btnGo = findViewById(R.id.btnGo);
         btnModeToggle = findViewById(R.id.btnModeToggle);
+        btnModeZip = findViewById(R.id.btnModeZip);
+        btnModeCity = findViewById(R.id.btnModeCity);
         btnMyLocation = findViewById(R.id.btnMyLocation);
         results = findViewById(R.id.results);
         recent = findViewById(R.id.recent);
         ((TextView) findViewById(R.id.title)).setText("Location");
 
-        modeNote.setText("Tap “Switch to…” or press * to flip ZIP ↔ City.");
+        modeNote.setText("Choose ZIP or City above. * also flips modes.");
         input.setShowSoftInputOnFocus(false);
         applyMode();
         Place existing = Prefs.getPlace();
@@ -106,9 +108,18 @@ public class LocationActivity extends BaseFlipActivity {
             input.setText(existing.zipOrId);
             input.setSelection(input.getText().length());
         }
-        btnModeToggle.setOnClickListener(v -> toggleMode());
+        if (btnModeToggle != null) btnModeToggle.setOnClickListener(v -> toggleMode());
+        if (btnModeZip != null) btnModeZip.setOnClickListener(v -> setMode(MODE_ZIP));
+        if (btnModeCity != null) btnModeCity.setOnClickListener(v -> setMode(MODE_CITY));
         btnGo.setOnClickListener(v -> lookupZipOrFirst());
         btnMyLocation.setOnClickListener(v -> startMyLocation());
+        // Make mode buttons focusable for Flip D-Pad + OK
+        for (Button b : new Button[]{ btnModeZip, btnModeCity, btnGo, btnMyLocation }) {
+            if (b == null) continue;
+            b.setFocusable(true);
+            b.setFocusableInTouchMode(true);
+            b.setClickable(true);
+        }
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -121,15 +132,34 @@ public class LocationActivity extends BaseFlipActivity {
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("OK search  ·  * ZIP/City  ·  Tabs switch  ·  Back delete");
+        soft.setText("←→ tabs  ·  ZIP/City buttons  ·  OK activates  ·  Back delete");
         input.post(input::requestFocus);
     }
 
+    @Override
+    protected SectionNav.Section dpadSection() {
+        return SectionNav.Section.LOCATION;
+    }
+
     private void toggleMode() {
-        mode = mode == MODE_ZIP ? MODE_CITY : MODE_ZIP;
+        setMode(mode == MODE_ZIP ? MODE_CITY : MODE_ZIP);
+    }
+
+    private void setMode(int newMode) {
+        if (mode == newMode) {
+            refreshModeButtons();
+            status.setText(mode == MODE_ZIP ? "Already on ZIP." : "Already on City search.");
+            return;
+        }
+        mode = newMode;
+        if (mode == MODE_CITY) {
+            // Clear pure ZIP digits so city multitap starts clean
+            String t = input.getText().toString();
+            if (t.matches("\\d{1,5}")) input.setText("");
+        }
         applyMode();
         input.requestFocus();
-        status.setText(mode == MODE_ZIP ? "ZIP mode." : "City search mode.");
+        status.setText(mode == MODE_ZIP ? "ZIP mode — enter 5 digits." : "City mode — type a city name.");
     }
 
     private void startMyLocation() {
@@ -201,15 +231,41 @@ public class LocationActivity extends BaseFlipActivity {
         } else {
             modeLabel.setText("City search");
             input.setHint("City name");
-            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+            // Plain text — Flip multitap is handled in dispatchKeyEvent
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS
+                    | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             input.setKeyListener(TextKeyListener.getInstance(false, TextKeyListener.Capitalize.WORDS));
             input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
+            // Ensure digits aren't stuck from ZIP DigitsKeyListener
+            input.setRawInputType(InputType.TYPE_CLASS_TEXT);
             btnGo.setText("Select first match");
             if (btnModeToggle != null) btnModeToggle.setText("Switch to ZIP code");
             status.setText("Type city (multitap OK) — or Use my location.");
             if (input.getText().length() >= 2) ui.postDelayed(searchTask, 100);
         }
+        refreshModeButtons();
         ThemeApplier.apply(this);
+        MenuButton.bind(this);
+        TabBar.bind(this, TabBar.Tab.LOCATION);
+    }
+
+    private void refreshModeButtons() {
+        ThemeColors t = Prefs.getTheme();
+        if (btnModeZip != null) {
+            boolean on = mode == MODE_ZIP;
+            btnModeZip.setText(on ? "● ZIP" : "ZIP");
+            btnModeZip.setBackgroundColor(on ? 0xFF1E4A73 : 0xFF132A4A);
+            btnModeZip.setTextColor(on ? 0xFFFFFFFF : t.dim);
+            btnModeZip.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
+        if (btnModeCity != null) {
+            boolean on = mode == MODE_CITY;
+            btnModeCity.setText(on ? "● City" : "City");
+            btnModeCity.setBackgroundColor(on ? 0xFF1E4A73 : 0xFF132A4A);
+            btnModeCity.setTextColor(on ? 0xFFFFFFFF : t.dim);
+            btnModeCity.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
+        modeLabel.setText(mode == MODE_ZIP ? "Search by ZIP" : "Search by City");
     }
 
     private boolean handleCityMultitap(int digit, boolean down) {
@@ -381,16 +437,27 @@ public class LocationActivity extends BaseFlipActivity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         int code = event.getKeyCode();
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-        if (Keys.isStarEvent(event) || Keys.isStar(code)) {
+
+        // Side D-Pad switches tabs (Home / Place / Hourly / Hunt)
+        if (down && (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            if (SectionNav.handleDpad(this, SectionNav.Section.LOCATION, code)) return true;
+        }
+
+        if (Keys.isStarEvent(event) || Keys.isStar(code)
+                || (down && event.getUnicodeChar() == '*')) {
             if (down) toggleMode();
             return true;
         }
         int digit = Keys.digitOf(code);
         if (digit >= 0) {
-            if (mode == MODE_CITY) return handleCityMultitap(digit, down) || true;
-            if (mode == MODE_ZIP && !input.hasFocus()) {
+            if (mode == MODE_CITY) {
+                handleCityMultitap(digit, down);
+                return true;
+            }
+            if (mode == MODE_ZIP) {
+                // Always accept ZIP digits even if a button has focus
                 if (down) {
-                    input.requestFocus();
+                    if (!input.hasFocus()) input.requestFocus();
                     if (input.getText().length() < 5) input.append(String.valueOf(digit));
                     input.setSelection(input.getText().length());
                 }
@@ -401,8 +468,10 @@ public class LocationActivity extends BaseFlipActivity {
         }
         if (Keys.isOk(code) || code == KeyEvent.KEYCODE_SOFT_LEFT) {
             View focused = getCurrentFocus();
-            if (focused != null && (focused.getParent() == results || focused.getParent() == recent)) {
-                return super.dispatchKeyEvent(event);
+            // Activate focused button / row (ZIP, City, Go, My Location, matches)
+            if (focused != null && focused.isClickable() && focused != input) {
+                if (down) focused.performClick();
+                return true;
             }
             if (down) lookupZipOrFirst();
             return true;
@@ -426,15 +495,21 @@ public class LocationActivity extends BaseFlipActivity {
     @Override
     protected void onOk() {
         View focused = getCurrentFocus();
-        if (focused != null && focused.isClickable()
-                && (focused.getParent() == results || focused.getParent() == recent)) {
+        if (focused != null && focused.isClickable() && focused != input) {
             focused.performClick();
             return;
         }
         lookupZipOrFirst();
     }
 
-    @Override protected void onSoftLeft() { lookupZipOrFirst(); }
+    @Override protected void onSoftLeft() {
+        View focused = getCurrentFocus();
+        if (focused != null && focused.isClickable() && focused != input) {
+            focused.performClick();
+            return;
+        }
+        lookupZipOrFirst();
+    }
     @Override protected void onSoftRight() { finish(); }
 
     @Override

@@ -25,9 +25,14 @@ public class HourlyActivity extends BaseFlipActivity {
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hourly");
         findViewById(R.id.softKeys).setVisibility(View.VISIBLE);
-        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ scroll  ·  Menu (top right)  ·  Back exits");
+        ((TextView) findViewById(R.id.softKeys)).setText("←→ tabs  ·  ↑↓ scroll  ·  Menu");
         TabBar.bind(this, TabBar.Tab.HOURLY);
         load();
+    }
+
+    @Override
+    protected SectionNav.Section dpadSection() {
+        return SectionNav.Section.HOURLY;
     }
 
     private void load() {
@@ -60,9 +65,9 @@ public class HourlyActivity extends BaseFlipActivity {
         boolean c = Prefs.celsius();
         for (int i = 0; i < b.hours.size(); i++) {
             HourForecast h = b.hours.get(i);
-            add(body, h.label + "  " + WeatherIcons.glyph(h.weatherCode) + " "
-                    + Format.temp(h.tempF, c) + "°  " + h.summary
-                    + "\nRain " + h.precipChance + "%  ·  Wind " + Math.round(h.windMph) + " mph", t.text);
+            addHourRow(body, h.label + "  " + Format.temp(h.tempF, c) + "°  " + h.summary
+                            + "\nRain " + h.precipChance + "%  ·  Wind " + Math.round(h.windMph) + " mph",
+                    WeatherIcons.glyph(h.weatherCode), t);
             if (i < b.hours.size() - 1) {
                 View rule = new View(this);
                 rule.setBackgroundColor(0xFF2A4568);
@@ -73,6 +78,25 @@ public class HourlyActivity extends BaseFlipActivity {
                 body.addView(rule, lp);
             }
         }
+    }
+
+    private void addHourRow(LinearLayout body, String text, String emoji, ThemeColors t) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, 6, 0, 6);
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(t.text);
+        tv.setTextSize(15);
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView icon = new TextView(this);
+        icon.setText(emoji);
+        icon.setTextSize(WeatherIcons.largeSize());
+        icon.setPadding(8, 0, 0, 0);
+        row.addView(tv);
+        row.addView(icon);
+        body.addView(row);
     }
 
     private void add(LinearLayout body, String text, int color) {
@@ -86,6 +110,9 @@ public class HourlyActivity extends BaseFlipActivity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            return super.onKeyDown(keyCode, event);
+        }
         View scrollChild = findViewById(R.id.body);
         if (scrollChild != null && scrollChild.getParent() instanceof ScrollView) {
             ScrollView scroll = (ScrollView) scrollChild.getParent();

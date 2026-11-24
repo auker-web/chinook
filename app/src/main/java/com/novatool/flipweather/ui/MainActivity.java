@@ -3,6 +3,7 @@ package com.novatool.flipweather.ui;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -42,7 +43,15 @@ public class MainActivity extends BaseFlipActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (Prefs.getPlace() != null) load(false);
+        if (Prefs.getPlace() != null) {
+            TabBar.bind(this, TabBar.Tab.HOME);
+            load(false);
+        }
+    }
+
+    @Override
+    protected SectionNav.Section dpadSection() {
+        return SectionNav.Section.HOME;
     }
 
     private void load(boolean force) {
@@ -90,10 +99,10 @@ public class MainActivity extends BaseFlipActivity {
             banner.setVisibility(View.GONE);
         }
 
-        add(current, place.label, t.text, 18, true, 2);
+        // Current: text left, large weather emoji right
+        addHero(current, place.label, WeatherIcons.glyph(b.current.weatherCode), t);
         add(current, "TODAY · " + b.providerName, t.accent, 12, true, 2);
-        add(current, WeatherIcons.glyph(b.current.weatherCode) + "  "
-                + Format.temp(b.current.tempF, c) + u + "  " + b.current.summary, t.text, 22, true, 4);
+        add(current, Format.temp(b.current.tempF, c) + u + "  " + b.current.summary, t.text, 22, true, 4);
         add(current, "Feels " + Format.temp(b.current.feelsF, c) + u
                 + "  ·  Hum " + b.current.humidity + "%"
                 + "\nWind " + b.current.windDir + " " + Math.round(b.current.windMph)
@@ -110,21 +119,70 @@ public class MainActivity extends BaseFlipActivity {
             if (d.precipIn >= 0.05) {
                 precip += " " + String.format(java.util.Locale.US, "%.2fin", d.precipIn);
             }
-            add(forecast, WeatherIcons.glyph(d.weatherCode) + "  " + d.label
-                            + "\nH " + Format.temp(d.highF, c) + "  L " + Format.temp(d.lowF, c)
+            addDayRow(forecast, d.label,
+                    "H " + Format.temp(d.highF, c) + "  L " + Format.temp(d.lowF, c)
                             + "  ·  " + d.summary
                             + "\nRain " + precip + "  ·  Wind " + Math.round(d.windMph) + " mph",
-                    t.text, 15, false, 10);
+                    WeatherIcons.glyph(d.weatherCode), t);
             if (i < b.days.size() - 1) {
                 View rule = new View(this);
                 rule.setBackgroundColor(0xFF2A4568);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, 1);
-                lp.topMargin = 2;
-                lp.bottomMargin = 2;
+                lp.topMargin = 4;
+                lp.bottomMargin = 4;
                 forecast.addView(rule, lp);
             }
         }
+    }
+
+    private void addHero(LinearLayout body, String place, String emoji, ThemeColors t) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView left = new TextView(this);
+        left.setText(place);
+        left.setTextColor(t.text);
+        left.setTextSize(18);
+        left.setTypeface(Typeface.DEFAULT_BOLD);
+        left.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView right = new TextView(this);
+        right.setText(emoji);
+        right.setTextSize(36);
+        right.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        right.setPadding(8, 0, 0, 0);
+        row.addView(left);
+        row.addView(right);
+        body.addView(row);
+    }
+
+    private void addDayRow(LinearLayout body, String title, String detail, String emoji, ThemeColors t) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, 8, 0, 8);
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView t1 = new TextView(this);
+        t1.setText(title);
+        t1.setTextColor(t.text);
+        t1.setTextSize(15);
+        t1.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView t2 = new TextView(this);
+        t2.setText(detail);
+        t2.setTextColor(t.dim);
+        t2.setTextSize(14);
+        textCol.addView(t1);
+        textCol.addView(t2);
+        TextView icon = new TextView(this);
+        icon.setText(emoji);
+        icon.setTextSize(WeatherIcons.largeSize());
+        icon.setGravity(Gravity.CENTER);
+        icon.setPadding(10, 0, 0, 0);
+        row.addView(textCol);
+        row.addView(icon);
+        body.addView(row);
     }
 
     private TextView add(LinearLayout body, String text, int color, float size, boolean bold, int padV) {

@@ -15,30 +15,7 @@
         android:textColor="@android:color/white"
         android:textSize="14sp"
         android:visibility="gone" />
-    <!-- Current conditions stay above the fold -->
-    <LinearLayout
-        android:id="@+id/currentBody"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="4dp" />
-    <!-- Always-visible cue that more forecast is below -->
-    <TextView
-        android:id="@+id/forecastHeader"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/navy_bar"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:text="10-DAY FORECAST  ↓"
-        android:textColor="@color/navy_accent"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+    <!-- One scroll: current scrolls away; 10-day header starts on-screen with ↓ -->
     <ScrollView
         android:id="@+id/forecastScroll"
         android:layout_width="match_parent"
@@ -46,11 +23,38 @@
         android:layout_weight="1"
         android:fillViewport="true">
         <LinearLayout
-            android:id="@+id/forecastBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="12dp" />
+            android:orientation="vertical">
+            <LinearLayout
+                android:id="@+id/currentBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="4dp" />
+            <TextView
+                android:id="@+id/forecastHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/navy_bar"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="10-DAY FORECAST  ↓"
+                android:textColor="@color/navy_accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+            <LinearLayout
+                android:id="@+id/forecastBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp" />
+        </LinearLayout>
     </ScrollView>
     <TextView
         android:id="@+id/softKeys"
@@ -59,7 +63,7 @@
         android:background="@color/navy_bar"
         android:gravity="center"
         android:padding="8dp"
-        android:text="5 refresh  ·  ↓ scroll  ·  Menu (top right)"
+        android:text="←→ tabs  ·  ↑↓ scroll  ·  5 refresh  ·  Menu"
         android:textColor="@color/navy_dim"
         android:textSize="12sp" />
     <include layout="@layout/include_tabs" />

@@ -11,8 +11,8 @@ android {
         applicationId "com.novatool.chinook"
         minSdk 24
         targetSdk 30
-        versionCode 9
-        versionName "1.0.8"
+        versionCode 10
+        versionName "1.0.9"
     }
 
     compileOptions {
