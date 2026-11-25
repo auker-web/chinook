@@ -144,8 +144,24 @@ public class LocationActivity extends BaseFlipActivity {
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("Upper left: ZIP↔City  ·  OK search  ·  ←→ tabs");
-        input.post(input::requestFocus);
+        soft.setText("←→ tabs anytime  ·  * ZIP/City  ·  OK search");
+        // Default focus on a button — ZIP field steals ←→ on some Flip firmwares.
+        // Digits still jump into the field (see dispatchKeyEvent).
+        if (btnMyLocation != null) {
+            btnMyLocation.post(btnMyLocation::requestFocus);
+        } else if (btnGo != null) {
+            btnGo.post(btnGo::requestFocus);
+        }
+        // Belt-and-suspenders: EditText must not keep left/right for the caret.
+        input.setOnKeyListener((v, keyCode, event) -> {
+            if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
+                return false;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                SectionNav.handleDpad(this, SectionNav.Section.LOCATION, keyCode);
+            }
+            return true;
+        });
     }
 
     private void updateModeHeader() {

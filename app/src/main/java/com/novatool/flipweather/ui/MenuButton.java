@@ -20,7 +20,8 @@ public final class MenuButton {
         ThemeColors t = Prefs.getTheme();
         boolean on = a instanceof SettingsActivity;
         b.setVisibility(View.VISIBLE);
-        b.setText("Menu");
+        // # is the hardware shortcut — show it so older users know the key.
+        b.setText("Menu #");
         b.setFocusable(false);
         b.setFocusableInTouchMode(false);
         if (on) {

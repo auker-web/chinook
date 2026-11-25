@@ -29,13 +29,13 @@
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:background="@android:color/transparent"
-            android:minWidth="64dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:text="Menu"
+            android:minWidth="72dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:text="Menu #"
             android:textAllCaps="false"
             android:textColor="@color/navy_accent"
-            android:textSize="15sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
     <View

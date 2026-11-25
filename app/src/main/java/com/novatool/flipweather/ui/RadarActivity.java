@@ -82,11 +82,23 @@ public class RadarActivity extends BaseFlipActivity {
         status.setSingleLine(true);
         status.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(status);
+        // Obvious exit for Flip users who don't know Clear — does not change pan/zoom keys.
+        android.widget.Button exitBtn = new android.widget.Button(this);
+        exitBtn.setText("Exit");
+        exitBtn.setTextColor(0xFFFFFFFF);
+        exitBtn.setTextSize(14);
+        exitBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        exitBtn.setBackgroundColor(0xFF1E4A73);
+        exitBtn.setMinWidth((int) (56 * dens));
+        exitBtn.setPadding(p * 2, p, p * 2, p);
+        exitBtn.setOnClickListener(v -> exitToHome());
+        top.addView(exitBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         android.widget.Button menuBtn = new android.widget.Button(this);
         menuBtn.setId(R.id.btnTitleMenu);
-        menuBtn.setText("Menu");
+        menuBtn.setText("Menu #");
         menuBtn.setTextColor(t.accent);
-        menuBtn.setTextSize(14);
+        menuBtn.setTextSize(13);
         menuBtn.setTypeface(null, android.graphics.Typeface.BOLD);
         menuBtn.setBackgroundColor(0x00000000);
         menuBtn.setMinWidth((int) (64 * dens));
@@ -119,7 +131,7 @@ public class RadarActivity extends BaseFlipActivity {
         soft.setTextSize(12);
         soft.setGravity(Gravity.CENTER);
         soft.setPadding(p, p * 2, p, p * 2);
-        soft.setText("D-Pad pan  ·  Clear exits  ·  1/3 zoom  ·  0 play  ·  Menu");
+        soft.setText("Exit / Clear → Home  ·  D-Pad pans  ·  # Menu");
         root.addView(soft, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -217,8 +229,16 @@ public class RadarActivity extends BaseFlipActivity {
 
     @Override protected void onOk() { map.nudgeZoom(1); updateStatus(); }
     @Override protected void onSoftLeft() { startActivity(new Intent(this, SettingsActivity.class)); }
-    @Override protected void onSoftRight() { finish(); }
-    @Override protected void onFlipBack() { finish(); }
+    @Override protected void onSoftRight() { exitToHome(); }
+    @Override protected void onFlipBack() { exitToHome(); }
+
+    /** Leave radar for Home — clearer than finish() back-stack for Flip users. */
+    private void exitToHome() {
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startActivity(i);
+        finish();
+    }
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
@@ -247,7 +267,7 @@ public class RadarActivity extends BaseFlipActivity {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
         }
-        // D-Pad pans; Clear / Back exits (see onFlipBack). Optional keypad pan: 2/8/4/6
+        // D-Pad pans; Clear / Back / Exit → Home. Optional keypad pan: 2/8/4/6
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP || digit == 2) { map.pan(0, -1); return true; }
         if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || digit == 8) { map.pan(0, 1); return true; }
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || digit == 4) { map.pan(-1, 0); return true; }
@@ -255,7 +275,7 @@ public class RadarActivity extends BaseFlipActivity {
         return super.onKeyDown(keyCode, event);
     }
 
-    /** No SectionNav on Radar — D-Pad is for pan; Clear exits. */
+    /** No SectionNav on Radar — D-Pad is for pan; Exit / Clear leave. */
     @Override
     protected SectionNav.Section dpadSection() {
         return null;

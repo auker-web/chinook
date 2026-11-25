@@ -44,7 +44,7 @@ public class MainActivity extends BaseFlipActivity {
         findViewById(R.id.alertBanner).setOnClickListener(v ->
                 startActivity(new Intent(this, AlertsActivity.class)));
         TextView soft = findViewById(R.id.softKeys);
-        if (soft != null) soft.setText("↓ into 10-day  ·  OK details  ·  ←→ tabs  ·  5 refresh");
+        if (soft != null) soft.setText("←→ tabs  ·  ↓ 10-day  ·  OK details  ·  # Menu");
         load(false);
     }
 

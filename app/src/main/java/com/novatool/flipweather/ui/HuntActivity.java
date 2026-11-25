@@ -26,7 +26,7 @@ public class HuntActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hunt / Fish");
-        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ select day  ·  OK details  ·  → Radar");
+        ((TextView) findViewById(R.id.softKeys)).setText("←→ tabs  ·  ↑↓ select  ·  OK details  ·  # Menu");
         TabBar.bind(this, TabBar.Tab.HUNT);
         load();
     }
