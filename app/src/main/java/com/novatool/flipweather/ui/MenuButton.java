@@ -5,37 +5,47 @@ import android.content.Intent;
 import android.graphics.Typeface;
 import android.view.View;
 import android.widget.Button;
+import android.widget.TextView;
 
 import com.novatool.flipweather.R;
 import com.novatool.flipweather.data.Prefs;
 import com.novatool.flipweather.model.ThemeColors;
 
-/** Wires the always-visible title-bar Menu button. */
+/**
+ * Title-bar Menu control: the black “Press # / for Menu” tip box.
+ * The old separate Menu button is removed; # still opens Menu via BaseFlipActivity.
+ */
 public final class MenuButton {
     private MenuButton() {}
 
     public static void bind(Activity a) {
-        Button b = a.findViewById(R.id.btnTitleMenu);
-        if (b == null) return;
+        // Hide legacy button if present in older inflated layouts
+        Button legacy = a.findViewById(R.id.btnTitleMenu);
+        if (legacy != null) legacy.setVisibility(View.GONE);
+
+        TextView tip = a.findViewById(R.id.menuHint);
+        if (tip == null) return;
         ThemeColors t = Prefs.getTheme();
         boolean on = a instanceof SettingsActivity;
-        b.setVisibility(View.VISIBLE);
-        b.setText("Menu");
-        b.setFocusable(false);
-        b.setFocusableInTouchMode(false);
-        // Tip box beside Menu (Press # / for Menu) is in the title bar layout.
+        tip.setVisibility(View.VISIBLE);
+        tip.setFocusable(false);
+        tip.setClickable(true);
+        tip.setTypeface(Typeface.DEFAULT_BOLD);
+        tip.setTextSize(13);
+        tip.setMinHeight((int) (44 * a.getResources().getDisplayMetrics().density));
         if (on) {
-            // Selected / active highlight (matches tab style)
-            b.setTextColor(0xFFFFFFFF);
-            b.setTypeface(null, Typeface.BOLD);
-            b.setBackgroundColor(0xFF1E4A73);
-            b.setOnClickListener(v -> a.finish());
+            tip.setText("Close\nMenu");
+            tip.setBackgroundColor(0xFF1E4A73);
+            tip.setTextColor(0xFFFFFFFF);
+            tip.setOnClickListener(v -> a.finish());
         } else {
-            b.setTextColor(t.accent);
-            b.setTypeface(null, Typeface.BOLD);
-            b.setBackgroundColor(0x00000000);
-            b.setOnClickListener(v ->
+            tip.setText("Press #\nfor Menu");
+            tip.setBackgroundColor(0xFF000000);
+            tip.setTextColor(0xFFFFFFFF);
+            tip.setOnClickListener(v ->
                     a.startActivity(new Intent(a, SettingsActivity.class)));
         }
+        // Keep accent available for theming status only
+        tip.setTag(t.accent);
     }
 }

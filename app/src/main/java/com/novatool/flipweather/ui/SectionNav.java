@@ -5,16 +5,15 @@ import android.content.Intent;
 import android.view.KeyEvent;
 
 /**
- * D-Pad left/right cycles Home → Place → Hourly → Hunt → Radar.
- * Once on Radar, D-Pad pans the map; Clear / Back exits Radar.
+ * D-Pad left/right cycles Home → Days → Place → Hourly → Hunt → Radar.
+ * On Radar, D-Pad pans; Clear / Back exits.
  */
 public final class SectionNav {
     private SectionNav() {}
 
-    public enum Section { HOME, LOCATION, HOURLY, HUNT, RADAR }
+    public enum Section { HOME, DAYS, LOCATION, HOURLY, HUNT, RADAR }
 
     public static boolean handleDpad(Activity from, Section current, int keyCode) {
-        // Radar keeps D-Pad for panning — enter via tab cycle from Hunt/Home; exit with Clear
         if (current == Section.RADAR) return false;
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
             go(from, previous(current));
@@ -29,7 +28,8 @@ public final class SectionNav {
 
     private static Section next(Section s) {
         switch (s) {
-            case HOME: return Section.LOCATION;
+            case HOME: return Section.DAYS;
+            case DAYS: return Section.LOCATION;
             case LOCATION: return Section.HOURLY;
             case HOURLY: return Section.HUNT;
             case HUNT: return Section.RADAR;
@@ -40,7 +40,8 @@ public final class SectionNav {
     private static Section previous(Section s) {
         switch (s) {
             case HOME: return Section.RADAR;
-            case LOCATION: return Section.HOME;
+            case DAYS: return Section.HOME;
+            case LOCATION: return Section.DAYS;
             case HOURLY: return Section.LOCATION;
             case HUNT: return Section.HOURLY;
             default: return Section.HUNT;
@@ -50,6 +51,7 @@ public final class SectionNav {
     private static void go(Activity from, Section target) {
         Class<?> cls;
         switch (target) {
+            case DAYS: cls = ForecastActivity.class; break;
             case LOCATION: cls = LocationActivity.class; break;
             case HOURLY: cls = HourlyActivity.class; break;
             case HUNT: cls = HuntActivity.class; break;

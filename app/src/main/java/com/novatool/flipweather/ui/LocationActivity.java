@@ -175,7 +175,7 @@ public class LocationActivity extends BaseFlipActivity {
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("←→ tabs  ·  * ZIP/City  ·  results appear as you type");
+        soft.setText("←→ tabs  ·  upper left switches ZIP/City  ·  type to search");
         // Default focus at top: Use my location
         btnMyLocation.post(btnMyLocation::requestFocus);
         // Belt-and-suspenders: EditText must not keep left/right for the caret.
@@ -195,7 +195,7 @@ public class LocationActivity extends BaseFlipActivity {
             modeLabel.setText(mode == MODE_ZIP ? "Or search by ZIP" : "Or search by city");
         }
         if (modeNote != null) {
-            modeNote.setText("Results appear as you type. Press * to switch ZIP ↔ City.");
+            modeNote.setText("Results appear as you type. Press upper left key to switch ZIP ↔ City.");
         }
     }
 
@@ -318,7 +318,7 @@ public class LocationActivity extends BaseFlipActivity {
             if (t.length() > 5) t = t.substring(0, 5);
             input.setText(t);
             input.setSelection(input.getText().length());
-            if (btnModeToggle != null) btnModeToggle.setText("Switch to City (*)");
+            if (btnModeToggle != null) btnModeToggle.setText("Press upper left key to switch");
             status.setText("Type a ZIP — matches appear below.");
             if (t.length() == 5) ui.postDelayed(searchTask, 100);
         } else {
@@ -328,7 +328,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setKeyListener(TextKeyListener.getInstance(false, TextKeyListener.Capitalize.WORDS));
             input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
             input.setRawInputType(InputType.TYPE_CLASS_TEXT);
-            if (btnModeToggle != null) btnModeToggle.setText("Switch to ZIP (*)");
+            if (btnModeToggle != null) btnModeToggle.setText("Press upper left key to switch");
             status.setText("Type a city — matches appear below.");
             if (input.getText().length() >= 2) ui.postDelayed(searchTask, 100);
         }
@@ -343,15 +343,15 @@ public class LocationActivity extends BaseFlipActivity {
         ThemeColors t = Prefs.getTheme();
         if (btnModeZip != null) {
             boolean on = mode == MODE_ZIP;
-            btnModeZip.setText(on ? "● ZIP" : "ZIP");
-            btnModeZip.setBackgroundColor(on ? 0xFF1E4A73 : 0xFF132A4A);
+            btnModeZip.setText("ZIP");
+            btnModeZip.setBackgroundResource(on ? R.drawable.tab_pill_on : R.drawable.tab_pill_off);
             btnModeZip.setTextColor(on ? 0xFFFFFFFF : t.dim);
             btnModeZip.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
         if (btnModeCity != null) {
             boolean on = mode == MODE_CITY;
-            btnModeCity.setText(on ? "● City" : "City");
-            btnModeCity.setBackgroundColor(on ? 0xFF1E4A73 : 0xFF132A4A);
+            btnModeCity.setText("City");
+            btnModeCity.setBackgroundResource(on ? R.drawable.tab_pill_on : R.drawable.tab_pill_off);
             btnModeCity.setTextColor(on ? 0xFFFFFFFF : t.dim);
             btnModeCity.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
@@ -419,12 +419,24 @@ public class LocationActivity extends BaseFlipActivity {
 
     private void fillRecent() {
         recent.removeAllViews();
+        Button clearBtn = findViewById(R.id.btnClearRecent);
         String raw = Prefs.getRecentRaw();
         if (raw == null || raw.trim().length() == 0) {
             recentLabel.setVisibility(View.GONE);
+            if (clearBtn != null) clearBtn.setVisibility(View.GONE);
             return;
         }
         recentLabel.setVisibility(View.VISIBLE);
+        if (clearBtn != null) {
+            clearBtn.setVisibility(View.VISIBLE);
+            clearBtn.setFocusable(true);
+            clearBtn.setFocusableInTouchMode(true);
+            clearBtn.setOnClickListener(v -> {
+                Prefs.clearRecent();
+                fillRecent();
+                status.setText("Recent locations cleared.");
+            });
+        }
         ThemeColors theme = Prefs.getTheme();
         int pad = (int) (10 * getResources().getDisplayMetrics().density);
         int added = 0;
@@ -454,7 +466,10 @@ public class LocationActivity extends BaseFlipActivity {
                 added++;
             } catch (Exception ignored) {}
         }
-        if (added == 0) recentLabel.setVisibility(View.GONE);
+        if (added == 0) {
+            recentLabel.setVisibility(View.GONE);
+            if (clearBtn != null) clearBtn.setVisibility(View.GONE);
+        }
     }
 
     private void usePlace(Place place) {

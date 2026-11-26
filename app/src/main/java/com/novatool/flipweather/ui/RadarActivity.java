@@ -71,6 +71,7 @@ public class RadarActivity extends BaseFlipActivity {
         float dens = getResources().getDisplayMetrics().density;
         int p = Math.max(1, (int) (3 * dens));
 
+        // Status + Press # tip only (no Exit / Menu buttons — tip box is the Menu control)
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setBackgroundColor(t.bar);
@@ -82,31 +83,13 @@ public class RadarActivity extends BaseFlipActivity {
         status.setSingleLine(true);
         status.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(status);
-        // Obvious exit for Flip users who don't know Clear — does not change pan/zoom keys.
-        android.widget.Button exitBtn = new android.widget.Button(this);
-        exitBtn.setText("Exit");
-        exitBtn.setTextColor(0xFFFFFFFF);
-        exitBtn.setTextSize(14);
-        exitBtn.setTypeface(null, android.graphics.Typeface.BOLD);
-        exitBtn.setBackgroundColor(0xFF1E4A73);
-        exitBtn.setMinWidth((int) (56 * dens));
-        exitBtn.setPadding(p * 2, p, p * 2, p);
-        exitBtn.setOnClickListener(v -> exitToHome());
-        top.addView(exitBtn, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         TextView menuTip = HintStrip.tipBox(this, "Press #", "for Menu");
+        menuTip.setId(R.id.menuHint);
+        menuTip.setTextSize(13);
+        menuTip.setMinHeight((int) (44 * dens));
+        menuTip.setOnClickListener(v ->
+                startActivity(new Intent(this, SettingsActivity.class)));
         top.addView(menuTip, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        android.widget.Button menuBtn = new android.widget.Button(this);
-        menuBtn.setId(R.id.btnTitleMenu);
-        menuBtn.setText("Menu");
-        menuBtn.setTextColor(t.accent);
-        menuBtn.setTextSize(13);
-        menuBtn.setTypeface(null, android.graphics.Typeface.BOLD);
-        menuBtn.setBackgroundColor(0x00000000);
-        menuBtn.setMinWidth((int) (56 * dens));
-        menuBtn.setPadding(p * 2, p, p * 2, p);
-        top.addView(menuBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         root.addView(top, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -127,16 +110,19 @@ public class RadarActivity extends BaseFlipActivity {
         root.addView(frameLayout, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // High-contrast exit strip — older Flip users often miss Clear otherwise
-        root.addView(HintStrip.bar(this, "Press Back or Clear to exit"));
+        // Exit tip → fades into RainViewer color legend (Universal Blue + snow)
+        final TextView exitStrip = HintStrip.bar(this, "Press Back or Clear to exit");
+        exitStrip.setTextSize(14);
+        root.addView(exitStrip);
 
         TextView soft = new TextView(this);
         soft.setId(R.id.softKeys);
-        soft.setBackgroundColor(t.bar);
-        soft.setTextColor(t.dim);
-        soft.setTextSize(12);
+        soft.setBackgroundColor(0xFF000000);
+        soft.setTextColor(0xFFFFFFFF);
+        soft.setTextSize(14);
+        soft.setTypeface(null, android.graphics.Typeface.BOLD);
         soft.setGravity(Gravity.CENTER);
-        soft.setPadding(p, p * 2, p, p * 2);
+        soft.setPadding(p * 2, p * 3, p * 2, p * 3);
         soft.setText("D-Pad pans  ·  1/3 zoom  ·  0 play");
         root.addView(soft, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -145,10 +131,58 @@ public class RadarActivity extends BaseFlipActivity {
 
         setContentView(root);
         TabBar.bind(this, TabBar.Tab.RADAR);
+        MenuButton.bind(this);
         Place place = Prefs.getPlace();
         if (place != null) map.setLocation(place.lat, place.lon);
         updateStatus();
         map.post(map::requestFocus);
+
+        // After a few seconds, fade exit tip into a simple precip legend
+        ui.postDelayed(() -> fadeExitToLegend(exitStrip), 3500);
+
+        maybeShowRadarHelp();
+    }
+
+    private void fadeExitToLegend(TextView strip) {
+        if (isFinishing() || strip == null) return;
+        android.view.animation.AlphaAnimation out = new android.view.animation.AlphaAnimation(1f, 0f);
+        out.setDuration(600);
+        out.setFillAfter(true);
+        out.setAnimationListener(new android.view.animation.Animation.AnimationListener() {
+            @Override public void onAnimationStart(android.view.animation.Animation animation) {}
+            @Override public void onAnimationRepeat(android.view.animation.Animation animation) {}
+            @Override public void onAnimationEnd(android.view.animation.Animation animation) {
+                strip.setText("Rain: blue → green → yellow → red (heavier)\n"
+                        + "Snow: light blue / white  ·  Mix: mixed colors\n"
+                        + "Back or Clear exits");
+                strip.setTextSize(12);
+                android.view.animation.AlphaAnimation in = new android.view.animation.AlphaAnimation(0f, 1f);
+                in.setDuration(600);
+                in.setFillAfter(true);
+                strip.startAnimation(in);
+            }
+        });
+        strip.startAnimation(out);
+    }
+
+    /** First two opens: short how-to dialog (RainViewer + Flip keys). */
+    private void maybeShowRadarHelp() {
+        int n = Prefs.radarHelpShownCount();
+        if (n >= 2) return;
+        Prefs.setRadarHelpShownCount(n + 1);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Using Radar")
+                .setMessage("D-Pad pans the map.\n"
+                        + "1 and 3 zoom out / in.\n"
+                        + "0 plays or pauses the loop.\n"
+                        + "7 / 9 step frames.\n"
+                        + "5 recenters on your place.\n\n"
+                        + "Press Back or Clear to leave Radar and return Home.\n"
+                        + "Press # for Menu.\n\n"
+                        + "Colors (RainViewer): blue→red = heavier rain; "
+                        + "light blue/white = snow when shown.")
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     @Override

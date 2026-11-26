@@ -53,7 +53,7 @@ public class MainActivity extends BaseFlipActivity {
         findViewById(R.id.alertBanner).setOnClickListener(v ->
                 startActivity(new Intent(this, AlertsActivity.class)));
         TextView soft = findViewById(R.id.softKeys);
-        if (soft != null) soft.setText("←→ tabs  ·  ↓ 10-day  ·  OK details  ·  # Menu");
+        if (soft != null) soft.setText("←→ tabs  ·  Days = forecast  ·  # Menu");
         // Paint cached weather immediately, then refresh + silent locate.
         load(true);
         maybeAutoLocate();
@@ -227,142 +227,18 @@ public class MainActivity extends BaseFlipActivity {
                 + "\nH " + Format.temp(b.current.highF, c) + "  L " + Format.temp(b.current.lowF, c)
                 + "  ·  Sun " + b.current.sunrise + "–" + b.current.sunset, t.dim, 14, false, 2);
 
-        // High-contrast cue so the multi-day list is obvious below current conditions
+        // Point users to the dedicated Days tab (easier than scrolling under current)
         int dayCount = b.days.size();
         TextView scrollHint = findViewById(R.id.scrollHint);
         if (scrollHint != null) {
-            scrollHint.setText("Scroll down for " + dayCount + "-day forecast\nPress ↓");
+            scrollHint.setText("→ Days tab for " + dayCount + "-day forecast\nPress → or open Days");
             scrollHint.setVisibility(View.VISIBLE);
+            scrollHint.setOnClickListener(v ->
+                    startActivity(new android.content.Intent(this, ForecastActivity.class)));
         }
-
         TextView header = findViewById(R.id.forecastHeader);
-        styleForecastHeader(header, t, dayCount);
-
-        for (int i = 0; i < b.days.size(); i++) {
-            final DayForecast d = b.days.get(i);
-            final LinearLayout row = FocusRows.row(this, () ->
-                    DetailDialog.show(this, d.label, ForecastDetail.forDay(d, place)));
-
-            LinearLayout textCol = new LinearLayout(this);
-            textCol.setOrientation(LinearLayout.VERTICAL);
-            textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-            // Top: day label + big H/L
-            LinearLayout top = new LinearLayout(this);
-            top.setOrientation(LinearLayout.HORIZONTAL);
-            top.setGravity(Gravity.CENTER_VERTICAL);
-
-            TextView day = new TextView(this);
-            day.setText(d.label);
-            day.setTextColor(t.accent);
-            day.setTextSize(16);
-            day.setTypeface(Typeface.DEFAULT_BOLD);
-            day.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView temps = new TextView(this);
-            temps.setText(Format.temp(d.highF, c) + "° / " + Format.temp(d.lowF, c) + "°");
-            temps.setTextColor(t.text);
-            temps.setTextSize(20);
-            temps.setTypeface(Typeface.DEFAULT_BOLD);
-            temps.setPadding(8, 0, 4, 0);
-
-            top.addView(day);
-            top.addView(temps);
-
-            TextView cond = new TextView(this);
-            cond.setText(d.summary);
-            cond.setTextColor(t.text);
-            cond.setTextSize(15);
-            cond.setPadding(0, 2, 0, 2);
-
-            String precip = "Rain " + d.precipChance + "%";
-            if (d.precipIn >= 0.05) {
-                precip += " (" + String.format(java.util.Locale.US, "%.2fin", d.precipIn) + ")";
-            }
-            TextView stats = new TextView(this);
-            stats.setText(precip + "   ·   Wind " + Math.round(d.windMph) + " mph");
-            stats.setTextColor(t.dim);
-            stats.setTextSize(13);
-
-            TextView tip = new TextView(this);
-            tip.setText(dayTip(d));
-            tip.setTextColor(t.dim);
-            tip.setTextSize(12);
-            tip.setPadding(0, 4, 0, 0);
-
-            textCol.addView(top);
-            textCol.addView(cond);
-            textCol.addView(stats);
-            textCol.addView(tip);
-
-            TextView icon = new TextView(this);
-            icon.setText(WeatherIcons.glyph(d.weatherCode));
-            icon.setTextSize(34);
-            icon.setGravity(Gravity.CENTER);
-            icon.setPadding(10, 0, 0, 0);
-            icon.setMinWidth((int) (48 * getResources().getDisplayMetrics().density));
-
-            row.addView(textCol);
-            row.addView(icon);
-            forecast.addView(row);
-
-            row.setOnFocusChangeListener((v, hasFocus) -> {
-                FocusRows.ensureVisible(v);
-                tip.setTextColor(hasFocus ? t.accent : t.dim);
-                tip.setTypeface(null, hasFocus ? Typeface.BOLD : Typeface.NORMAL);
-                cond.setTypeface(null, hasFocus ? Typeface.BOLD : Typeface.NORMAL);
-            });
-
-            if (i < b.days.size() - 1) {
-                View rule = new View(this);
-                rule.setBackgroundColor(0xFF2A4568);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, 1);
-                lp.topMargin = 4;
-                lp.bottomMargin = 4;
-                forecast.addView(rule, lp);
-            }
-        }
-        // Stay on current weather — do not auto-focus 10-day rows (that scrolls current away).
-        ScrollView scroll = findViewById(R.id.forecastScroll);
-        if (scroll != null) {
-            scroll.post(() -> scroll.scrollTo(0, 0));
-        }
-    }
-
-    /** Header with a large ↓ cue to scroll into the multi-day list. */
-    private void styleForecastHeader(TextView header, ThemeColors t, int dayCount) {
-        if (header == null) return;
-        String title = dayCount > 0 ? (dayCount + "-DAY FORECAST") : "FORECAST";
-        String line = title + "\n▼\nScroll down · OK for details";
-        SpannableString ss = new SpannableString(line);
-        int arrow = line.indexOf('▼');
-        if (arrow >= 0) {
-            int px = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 28f,
-                    getResources().getDisplayMetrics());
-            ss.setSpan(new AbsoluteSizeSpan(px), arrow, arrow + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            ss.setSpan(new ForegroundColorSpan(t.accent), arrow, arrow + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        header.setText(ss);
-        header.setGravity(Gravity.CENTER_HORIZONTAL);
-        header.setLineSpacing(0f, 1.15f);
-        header.setTextSize(14);
-    }
-
-    /** One-line guidance always visible while browsing days. */
-    private static String dayTip(DayForecast d) {
-        if (d.weatherCode >= 95) return "Storm risk — plan indoor backup.";
-        if (d.weatherCode >= 71 && d.weatherCode <= 86) return "Snow possible — slick surfaces.";
-        if (d.precipChance >= 60) return "Wet day likely — pack rain gear.";
-        if (d.precipChance >= 30) return "Some chance of precip.";
-        if (d.windMph >= 20) return "Breezy day — secure loose items.";
-        if (d.highF >= 90) return "Hot afternoon — hydrate early.";
-        if (d.lowF <= 32) return "Freeze risk overnight.";
-        if (d.weatherCode == 0 || d.weatherCode == 1) return "Clear and open skies.";
-        if (d.weatherCode == 2) return "Sun and cloud mix.";
-        if (d.weatherCode == 3) return "Cloudy / overcast.";
-        if (d.weatherCode == 45 || d.weatherCode == 48) return "Fog may cut visibility.";
-        return "Tap OK for the full write-up.";
+        if (header != null) header.setVisibility(View.GONE);
+        if (forecast != null) forecast.removeAllViews();
     }
 
     private void addHero(LinearLayout body, String place, String emoji, ThemeColors t) {

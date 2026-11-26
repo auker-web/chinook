@@ -129,6 +129,13 @@ public final class Prefs {
     }
 
     public static String getRecentRaw() { return sp().getString("recent", ""); }
+    public static void clearRecent() { sp().edit().remove("recent").apply(); }
+
+    /** Radar first-run help dialog — show twice then stop. */
+    public static int radarHelpShownCount() { return sp().getInt("radar_help_shown", 0); }
+    public static void setRadarHelpShownCount(int n) {
+        sp().edit().putInt("radar_help_shown", n).apply();
+    }
     public static String lastAlertIds() { return sp().getString("last_alert_ids", ""); }
     public static void setLastAlertIds(String ids) { sp().edit().putString("last_alert_ids", ids).apply(); }
 

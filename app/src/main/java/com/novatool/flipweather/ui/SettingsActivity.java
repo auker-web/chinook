@@ -14,12 +14,14 @@ import com.novatool.flipweather.data.WeatherProviders;
 import com.novatool.flipweather.model.ThemeColors;
 
 public class SettingsActivity extends BaseFlipActivity {
+    private TextView helpRow;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Menu");
-        ((TextView) findViewById(R.id.softKeys)).setText("OK selects  ·  Back or Menu # closes");
+        ((TextView) findViewById(R.id.softKeys)).setText("OK selects  ·  Back or # closes");
         TabBar.bind(this, TabBar.Tab.NONE);
         render();
     }
@@ -40,6 +42,11 @@ public class SettingsActivity extends BaseFlipActivity {
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
 
+        // Help first — auto-focused when Menu opens
+        helpRow = row(body, "Help\nHow to use Chinook, alerts, and forecast sources", t);
+        helpRow.setOnClickListener(v -> startActivity(new Intent(this, HelpActivity.class)));
+        helpRow.post(helpRow::requestFocus);
+
         addHeader(body, "Forecast source", t);
         for (final WeatherProvider p : WeatherProviders.all()) {
             boolean on = p.id().equals(Prefs.providerId());
@@ -50,12 +57,19 @@ public class SettingsActivity extends BaseFlipActivity {
             });
         }
 
-        addHeader(body, "Options", t);
-        TextView celsius = row(body, Prefs.celsius() ? "● Celsius" : "○ Celsius (use Fahrenheit)", t);
-        celsius.setOnClickListener(v -> {
-            Prefs.setCelsius(!Prefs.celsius());
+        addHeader(body, "Temperature units", t);
+        TextView fRow = row(body, (Prefs.celsius() ? "○ " : "● ") + "Fahrenheit (°F)", t);
+        fRow.setOnClickListener(v -> {
+            Prefs.setCelsius(false);
             render();
         });
+        TextView cRow = row(body, (Prefs.celsius() ? "● " : "○ ") + "Celsius (°C)", t);
+        cRow.setOnClickListener(v -> {
+            Prefs.setCelsius(true);
+            render();
+        });
+
+        addHeader(body, "Options", t);
         TextView alerts = row(body, Prefs.alertsEnabled() ? "● Severe alerts on" : "○ Severe alerts off", t);
         alerts.setOnClickListener(v -> {
             Prefs.setAlertsEnabled(!Prefs.alertsEnabled());
@@ -63,6 +77,8 @@ public class SettingsActivity extends BaseFlipActivity {
             else AlertNotifier.cancel(this);
             render();
         });
+        TextView alertsScreen = row(body, "Open Alerts\nWatches, warnings, and air quality", t);
+        alertsScreen.setOnClickListener(v -> startActivity(new Intent(this, AlertsActivity.class)));
 
         addHeader(body, "Appearance", t);
         for (final ThemeColors th : ThemeColors.all()) {
@@ -75,12 +91,6 @@ public class SettingsActivity extends BaseFlipActivity {
                 render();
             });
         }
-
-        addHeader(body, "Help & support", t);
-        TextView help = row(body, "Help\nHow to use Chinook on your flip phone", t);
-        help.setOnClickListener(v -> startActivity(new Intent(this, HelpActivity.class)));
-        TextView alertsScreen = row(body, "Alerts\nView active watches, warnings, and air quality", t);
-        alertsScreen.setOnClickListener(v -> startActivity(new Intent(this, AlertsActivity.class)));
 
         addHeader(body, "About", t);
         String ver = versionName();
@@ -95,7 +105,7 @@ public class SettingsActivity extends BaseFlipActivity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             return pi.versionName;
         } catch (Exception e) {
-            return "1.0.23";
+            return "1.0.26";
         }
     }
 

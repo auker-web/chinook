@@ -34,6 +34,7 @@
         </activity>
 
         <activity android:name=".ui.MainActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ui.ForecastActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ui.LocationActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="stateHidden" />
         <activity android:name=".ui.HourlyActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ui.RadarActivity" android:exported="false" android:screenOrientation="portrait" />
