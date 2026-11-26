@@ -18,6 +18,7 @@ import com.novatool.flipweather.model.ThemeColors;
 import com.novatool.flipweather.util.ForecastDetail;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
+import com.novatool.flipweather.util.RecordTemps;
 import com.novatool.flipweather.util.WeatherIcons;
 
 /** Dedicated multi-day forecast tab (easier to find than scrolling under Home). */
@@ -98,8 +99,8 @@ public class ForecastActivity extends BaseFlipActivity {
 
         for (int i = 0; i < b.days.size(); i++) {
             final DayForecast d = b.days.get(i);
-            final LinearLayout row = FocusRows.row(this, () ->
-                    DetailDialog.show(this, d.label, ForecastDetail.forDay(d, place)));
+            final int dayIndex = i;
+            final LinearLayout row = FocusRows.row(this, () -> openDayDetails(d, place, dayIndex));
 
             LinearLayout textCol = new LinearLayout(this);
             textCol.setOrientation(LinearLayout.VERTICAL);
@@ -195,6 +196,21 @@ public class ForecastActivity extends BaseFlipActivity {
         if (d.weatherCode == 3) return "Cloudy / overcast.";
         if (d.weatherCode == 45 || d.weatherCode == 48) return "Fog may cut visibility.";
         return "Tap OK for the full write-up.";
+    }
+
+    private void openDayDetails(DayForecast d, Place place, int dayIndex) {
+        final TextView soft = findViewById(R.id.softKeys);
+        final CharSequence softPrev = soft != null ? soft.getText() : null;
+        if (soft != null) soft.setText("Loading record temps…");
+        Http.IO.execute(() -> {
+            RecordTemps.Result rec = RecordTemps.forDay(place, dayIndex);
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (soft != null && softPrev != null) soft.setText(softPrev);
+                DetailDialog.show(this, d.label,
+                        ForecastDetail.forDay(d, place, dayIndex, rec));
+            });
+        });
     }
 
     private void add(LinearLayout body, String text, int color) {

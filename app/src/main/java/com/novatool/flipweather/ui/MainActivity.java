@@ -33,6 +33,7 @@ import com.novatool.flipweather.model.WeatherAlert;
 import com.novatool.flipweather.util.ForecastDetail;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
+import com.novatool.flipweather.util.RecordTemps;
 import com.novatool.flipweather.util.WeatherIcons;
 
 public class MainActivity extends BaseFlipActivity {
@@ -117,6 +118,8 @@ public class MainActivity extends BaseFlipActivity {
                     TextView soft = findViewById(R.id.softKeys);
                     if (soft != null) soft.setText("OK details  ·  ↑↓ alerts  ·  ←→ tabs  ·  # Menu");
                 });
+                // Warm today's record high/low so OK details is snappy
+                RecordTemps.prefetch(place, 0);
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
@@ -285,8 +288,20 @@ public class MainActivity extends BaseFlipActivity {
 
     private void openCurrentDetails() {
         if (lastBundle == null || lastBundle.current == null) return;
-        DetailDialog.show(this, "Current conditions",
-                ForecastDetail.forCurrent(lastBundle.current, lastPlace, lastBundle.providerName));
+        final Place place = lastPlace;
+        final ForecastBundle bundle = lastBundle;
+        final TextView soft = findViewById(R.id.softKeys);
+        final CharSequence softPrev = soft != null ? soft.getText() : null;
+        if (soft != null) soft.setText("Loading record temps…");
+        Http.IO.execute(() -> {
+            RecordTemps.Result rec = RecordTemps.forDay(place, 0);
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (soft != null && softPrev != null) soft.setText(softPrev);
+                DetailDialog.show(this, "Current conditions",
+                        ForecastDetail.forCurrent(bundle.current, place, bundle.providerName, rec));
+            });
+        });
     }
 
     private void addHero(LinearLayout body, String place, String emoji, ThemeColors t) {

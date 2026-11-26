@@ -11,6 +11,11 @@ public final class ForecastDetail {
     private ForecastDetail() {}
 
     public static String forCurrent(CurrentWeather cur, Place place, String providerName) {
+        return forCurrent(cur, place, providerName, null);
+    }
+
+    public static String forCurrent(CurrentWeather cur, Place place, String providerName,
+                                    RecordTemps.Result records) {
         if (cur == null) return "No current conditions available.";
         boolean c = Prefs.celsius();
         String u = c ? "°C" : "°F";
@@ -36,6 +41,7 @@ public final class ForecastDetail {
         sb.append("Today's range\n");
         sb.append("High ").append(Format.temp(cur.highF, c)).append(u);
         sb.append("  ·  Low ").append(Format.temp(cur.lowF, c)).append(u).append('\n');
+        appendRecords(sb, records, c, u);
         String[] sun = resolveSun(cur.sunrise, cur.sunset, place, 0);
         sb.append("Sunrise ").append(sun[0]);
         sb.append("  ·  Sunset ").append(sun[1]).append("\n\n");
@@ -61,8 +67,13 @@ public final class ForecastDetail {
     private static String nullToEmpty(String s) { return s == null ? "" : s; }
 
     public static String forDay(DayForecast d, Place place) {
+        return forDay(d, place, dayOffsetHint(d.label), null);
+    }
+
+    public static String forDay(DayForecast d, Place place, int dayOffset, RecordTemps.Result records) {
         boolean c = Prefs.celsius();
         String u = c ? "°C" : "°F";
+        int offset = dayOffset >= 0 ? dayOffset : dayOffsetHint(d.label);
         StringBuilder sb = new StringBuilder();
         if (place != null && place.label != null && place.label.length() > 0) {
             sb.append(place.label).append('\n');
@@ -72,7 +83,8 @@ public final class ForecastDetail {
         sb.append(narrative(d.weatherCode)).append("\n\n");
         sb.append("High ").append(Format.temp(d.highF, c)).append(u);
         sb.append("  ·  Low ").append(Format.temp(d.lowF, c)).append(u).append('\n');
-        String[] sun = resolveSun(d.sunrise, d.sunset, place, dayOffsetHint(d.label));
+        appendRecords(sb, records, c, u);
+        String[] sun = resolveSun(d.sunrise, d.sunset, place, offset);
         sb.append("Sunrise ").append(sun[0]);
         sb.append("  ·  Sunset ").append(sun[1]).append('\n');
         sb.append("Precipitation chance: ").append(d.precipChance).append('%');
@@ -86,6 +98,17 @@ public final class ForecastDetail {
         sb.append(windAdvice(d.windMph)).append('\n');
         sb.append(tempAdvice(d.highF, d.lowF));
         return sb.toString();
+    }
+
+    private static void appendRecords(StringBuilder sb, RecordTemps.Result rec, boolean c, String u) {
+        if (rec == null) return;
+        sb.append("Record high ").append(Format.temp(rec.highF, c)).append(u)
+                .append(" (").append(rec.highYear).append(")");
+        sb.append("  ·  Record low ").append(Format.temp(rec.lowF, c)).append(u)
+                .append(" (").append(rec.lowYear).append(")\n");
+        sb.append("Historical for this date near your place, ")
+                .append(rec.fromYear).append("–").append(rec.toYear)
+                .append(" (reanalysis — not an official station record)\n");
     }
 
     public static String forHour(HourForecast h, Place place) {
