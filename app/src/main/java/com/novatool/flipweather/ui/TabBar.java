@@ -3,14 +3,14 @@ package com.novatool.flipweather.ui;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 
 import com.novatool.flipweather.R;
-import com.novatool.flipweather.data.Prefs;
-import com.novatool.flipweather.model.ThemeColors;
 
 /**
- * Bottom tabs. Active tab is always highlighted.
+ * Bottom tabs — always black bar with white labels for Flip legibility.
  * Order: Place · Home · Days · Hourly · Hunt · Radar
  * Home (current conditions) remains the app landing page.
  */
@@ -20,23 +20,31 @@ public final class TabBar {
     private TabBar() {}
 
     public static void bind(Activity a, Tab active) {
-        ThemeColors t = Prefs.getTheme();
-        // Visual order matches include_tabs.xml (Place far left)
-        wire(a, R.id.btnPlace, Tab.LOCATION, active, t, LocationActivity.class);
-        wire(a, R.id.btnMenu, Tab.HOME, active, t, MainActivity.class);
-        wire(a, R.id.btnDays, Tab.DAYS, active, t, ForecastActivity.class);
-        wire(a, R.id.btnHourly, Tab.HOURLY, active, t, HourlyActivity.class);
-        wire(a, R.id.btnHunt, Tab.HUNT, active, t, HuntActivity.class);
-        wire(a, R.id.btnRadar, Tab.RADAR, active, t, RadarActivity.class);
+        // Force the strip black regardless of color theme
+        View place = a.findViewById(R.id.btnPlace);
+        if (place != null) {
+            ViewGroup row = (ViewGroup) place.getParent();
+            if (row != null) {
+                row.setBackgroundColor(0xFF000000);
+                View outer = (View) row.getParent();
+                if (outer != null) outer.setBackgroundColor(0xFF000000);
+            }
+        }
+        wire(a, R.id.btnPlace, Tab.LOCATION, active, LocationActivity.class);
+        wire(a, R.id.btnMenu, Tab.HOME, active, MainActivity.class);
+        wire(a, R.id.btnDays, Tab.DAYS, active, ForecastActivity.class);
+        wire(a, R.id.btnHourly, Tab.HOURLY, active, HourlyActivity.class);
+        wire(a, R.id.btnHunt, Tab.HUNT, active, HuntActivity.class);
+        wire(a, R.id.btnRadar, Tab.RADAR, active, RadarActivity.class);
     }
 
-    private static void wire(Activity a, int id, Tab tab, Tab active, ThemeColors t, Class<?> cls) {
+    private static void wire(Activity a, int id, Tab tab, Tab active, Class<?> cls) {
         Button b = a.findViewById(id);
         if (b == null) return;
         boolean on = tab == active;
         if (id == R.id.btnMenu) b.setText("Home");
         if (id == R.id.btnDays) b.setText("Days");
-        b.setTextColor(on ? 0xFFFFFFFF : t.dim);
+        b.setTextColor(0xFFFFFFFF);
         b.setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
         b.setBackgroundResource(on ? R.drawable.tab_pill_on : R.drawable.tab_pill_off);
         b.setTextSize(11);

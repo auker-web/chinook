@@ -38,6 +38,11 @@ public class ForecastActivity extends BaseFlipActivity {
         return SectionNav.Section.DAYS;
     }
 
+    @Override
+    protected void onThemeChanged() {
+        load();
+    }
+
     private void load() {
         Place place = Prefs.getPlace();
         LinearLayout body = findViewById(R.id.body);

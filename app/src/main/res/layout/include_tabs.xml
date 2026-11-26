@@ -6,7 +6,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="50dp"
-        android:background="@color/navy_bar"
+        android:background="#FF000000"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingLeft="4dp"

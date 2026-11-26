@@ -1,7 +1,6 @@
 package com.novatool.flipweather.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.util.TypedValue;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -27,15 +26,10 @@ public final class DetailDialog {
         tv.setLineSpacing(0, 1.15f);
 
         ScrollView scroll = new ScrollView(a);
-        scroll.setBackgroundColor(t.bg);
         scroll.addView(tv);
         scroll.setFocusable(true);
         scroll.requestFocus();
 
-        new AlertDialog.Builder(a)
-                .setTitle(title == null ? "Details" : title)
-                .setView(scroll)
-                .setPositiveButton("OK", null)
-                .show();
+        AppDialog.showView(a, title == null ? "Details" : title, scroll, "OK", null);
     }
 }

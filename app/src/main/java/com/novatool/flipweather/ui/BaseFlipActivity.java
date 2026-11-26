@@ -4,13 +4,27 @@ import android.app.Activity;
 import android.content.Intent;
 import android.view.KeyEvent;
 
+import com.novatool.flipweather.data.Prefs;
+
 public abstract class BaseFlipActivity extends Activity {
+    private String paintedThemeId;
+
     @Override
     protected void onResume() {
         super.onResume();
         ThemeApplier.apply(this);
         MenuButton.bind(this);
+        String tid = Prefs.themeId();
+        if (paintedThemeId == null) {
+            paintedThemeId = tid;
+        } else if (!tid.equals(paintedThemeId)) {
+            paintedThemeId = tid;
+            onThemeChanged();
+        }
     }
+
+    /** Called when the user changes Appearance while this screen is still alive. */
+    protected void onThemeChanged() {}
 
     protected void onOk() {}
 

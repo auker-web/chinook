@@ -24,8 +24,16 @@ public final class ThemeApplier {
         TextView title = a.findViewById(R.id.title);
         if (title != null) title.setTextColor(t.text);
 
+        View accent = a.findViewById(R.id.accentStrip);
+        if (accent != null) {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(t.accent);
+            pill.setCornerRadius(2 * dens);
+            accent.setBackground(pill);
+        }
+
         View current = a.findViewById(R.id.currentBody);
-        if (current != null) current.setBackground(roundRect(t.bar, 16 * dens));
+        if (current != null) current.setBackground(roundRect(t.panel, 16 * dens));
         View header = a.findViewById(R.id.forecastHeader);
         if (header != null) {
             header.setBackground(roundRect(t.bar, 12 * dens));
@@ -37,20 +45,32 @@ public final class ThemeApplier {
             if (soft instanceof TextView) ((TextView) soft).setTextColor(t.dim);
         }
 
+        // Tab strip stays high-contrast black/white — do not theme it.
         paint(root, t);
     }
 
-    private static GradientDrawable roundRect(int color, float radius) {
+    public static GradientDrawable roundRect(int color, float radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(radius);
         return d;
     }
 
-    private static GradientDrawable roundRectTop(int color, float radius) {
+    public static GradientDrawable roundRectTop(int color, float radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadii(new float[]{ radius, radius, radius, radius, 0, 0, 0, 0 });
+        return d;
+    }
+
+    /** Themed focusable row background (list / settings / forecast rows). */
+    public static GradientDrawable rowBackground(ThemeColors t, boolean focused, float dens) {
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(12 * dens);
+        d.setColor(focused ? t.focus : t.panel);
+        if (focused) {
+            d.setStroke(Math.max(2, (int) (2 * dens)), t.accent);
+        }
         return d;
     }
 

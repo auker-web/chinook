@@ -3,6 +3,8 @@
     <item name="root" type="id" />
     <item name="titleBar" type="id" />
     <item name="title" type="id" />
+    <item name="accentStrip" type="id" />
+    <item name="legendHint" type="id" />
     <item name="softKeys" type="id" />
     <item name="body" type="id" />
     <item name="alertBanner" type="id" />

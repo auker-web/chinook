@@ -36,6 +36,11 @@ public class HuntActivity extends BaseFlipActivity {
         return SectionNav.Section.HUNT;
     }
 
+    @Override
+    protected void onThemeChanged() {
+        load();
+    }
+
     private void load() {
         Place place = Prefs.getPlace();
         LinearLayout body = findViewById(R.id.body);

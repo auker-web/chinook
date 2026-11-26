@@ -52,19 +52,19 @@ public final class OnboardingDialogs {
         tv.setLineSpacing(0, 1.12f);
 
         ScrollView scroll = new ScrollView(a);
-        scroll.setBackgroundColor(t.bg);
         scroll.addView(tv);
 
-        new AlertDialog.Builder(a)
+        AlertDialog d = AppDialog.builder(a)
                 .setTitle(LegalText.TERMS_TITLE)
                 .setView(scroll)
                 .setCancelable(false)
-                .setPositiveButton("Accept", (d, w) -> {
+                .setPositiveButton("Accept", (di, w) -> {
                     Prefs.setAcceptedTerms(true);
                     if (afterAccept != null) afterAccept.onDone();
                 })
-                .setNegativeButton("Exit", (d, w) -> a.finish())
-                .show();
+                .setNegativeButton("Exit", (di, w) -> a.finish())
+                .create();
+        AppDialog.showRounded(d, t);
     }
 
     public static void showTheme(Activity a, Done afterPick) {
@@ -75,10 +75,9 @@ public final class OnboardingDialogs {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad, pad, pad);
-        box.setBackgroundColor(current.bg);
 
         TextView hint = new TextView(a);
-        hint.setText("Choose a look for Chinook. You can change this later in Menu.");
+        hint.setText("Choose a look for Chinook. Each theme changes background, bars, and accents. You can change this later in Menu.");
         hint.setTextColor(current.dim);
         hint.setTextSize(14);
         hint.setPadding(0, 0, 0, pad);
@@ -93,11 +92,15 @@ public final class OnboardingDialogs {
             RadioButton rb = new RadioButton(a);
             rb.setId(1000 + i);
             rb.setText(th.label);
-            rb.setTextColor(current.text);
+            rb.setTextColor(th.text);
             rb.setTextSize(16);
             rb.setTag(th.id);
             rb.setPadding(pad / 2, pad / 2, pad / 2, pad / 2);
-            group.addView(rb);
+            rb.setBackground(ThemeApplier.roundRect(th.bar, 10 * dens));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = pad / 2;
+            group.addView(rb, lp);
             if (th.id.equals(selected)) rb.setChecked(true);
         }
         if (group.getCheckedRadioButtonId() == -1 && group.getChildCount() > 0) {
@@ -105,14 +108,23 @@ public final class OnboardingDialogs {
         }
         box.addView(group);
 
+        // Live preview of selected theme colors on the tip text
+        group.setOnCheckedChangeListener((g, id) -> {
+            RadioButton rb = g.findViewById(id);
+            if (rb == null || rb.getTag() == null) return;
+            ThemeColors th = ThemeColors.byId(String.valueOf(rb.getTag()));
+            hint.setTextColor(th.dim);
+            hint.setText("Preview: " + th.label + " — Continue to apply.");
+        });
+
         ScrollView scroll = new ScrollView(a);
         scroll.addView(box);
 
-        new AlertDialog.Builder(a)
+        AlertDialog d = AppDialog.builder(a)
                 .setTitle("Color theme")
                 .setView(scroll)
                 .setCancelable(false)
-                .setPositiveButton("Continue", (d, w) -> {
+                .setPositiveButton("Continue", (di, w) -> {
                     int id = group.getCheckedRadioButtonId();
                     RadioButton rb = group.findViewById(id);
                     String themeId = rb != null && rb.getTag() != null
@@ -121,28 +133,31 @@ public final class OnboardingDialogs {
                     ThemeApplier.apply(a);
                     if (afterPick != null) afterPick.onDone();
                 })
-                .show();
+                .create();
+        AppDialog.showRounded(d, current);
     }
 
     public static void showAlertsOptIn(Activity a, Done after) {
-        new AlertDialog.Builder(a)
+        ThemeColors t = Prefs.getTheme();
+        AlertDialog d = AppDialog.builder(a)
                 .setTitle("Severe weather alerts")
                 .setMessage("Would you like Chinook to notify you about watches, warnings, and unhealthy air quality for your place?\n\n"
                         + "You can change this anytime in Menu.")
                 .setCancelable(false)
-                .setPositiveButton("Yes, notify me", (d, w) -> {
+                .setPositiveButton("Yes, notify me", (di, w) -> {
                     Prefs.setAlertsEnabled(true);
                     Prefs.setAskedAlertsOptIn(true);
                     AlertNotifier.schedule(a);
                     if (after != null) after.onDone();
                 })
-                .setNegativeButton("Not now", (d, w) -> {
+                .setNegativeButton("Not now", (di, w) -> {
                     Prefs.setAlertsEnabled(false);
                     Prefs.setAskedAlertsOptIn(true);
                     AlertNotifier.cancel(a);
                     if (after != null) after.onDone();
                 })
-                .show();
+                .create();
+        AppDialog.showRounded(d, t);
     }
 
     /**
@@ -157,17 +172,19 @@ public final class OnboardingDialogs {
         if (key.equals(Prefs.nwsTipPlaceKey())) return;
         Prefs.setNwsTipPlaceKey(key);
 
-        new AlertDialog.Builder(a)
+        ThemeColors t = Prefs.getTheme();
+        AlertDialog d = AppDialog.builder(a)
                 .setTitle("Forecast source")
                 .setMessage("National Weather Service covers the United States only.\n\n"
                         + "Please choose Open-Meteo for this location.")
                 .setCancelable(true)
-                .setPositiveButton("Use Open-Meteo", (d, w) -> {
+                .setPositiveButton("Use Open-Meteo", (di, w) -> {
                     Prefs.setProviderId("open_meteo");
                     if (afterSwitch != null) afterSwitch.onDone();
                 })
                 .setNegativeButton("Keep NWS", null)
-                .show();
+                .create();
+        AppDialog.showRounded(d, t);
     }
 
     /**
@@ -182,7 +199,8 @@ public final class OnboardingDialogs {
         if (now - Prefs.locateReminderAt() < 24L * 60 * 60 * 1000) return;
         Prefs.setLocateReminderAt(now);
 
-        new AlertDialog.Builder(a)
+        ThemeColors t = Prefs.getTheme();
+        AlertDialog d = AppDialog.builder(a)
                 .setTitle("Having trouble finding you")
                 .setMessage("Chinook could not get a GPS fix.\n\n"
                         + "For better results on your Flip phone:\n"
@@ -192,9 +210,10 @@ public final class OnboardingDialogs {
                         + "• Keep the phone charged — GPS uses more battery\n\n"
                         + "You can also set a ZIP or city on the Place tab.")
                 .setPositiveButton("OK", null)
-                .setNeutralButton("Open Place", (d, w) ->
+                .setNeutralButton("Open Place", (di, w) ->
                         a.startActivity(new android.content.Intent(a, LocationActivity.class)))
-                .show();
+                .create();
+        AppDialog.showRounded(d, t);
     }
 
     public static void showAbout(Activity a) {
@@ -208,14 +227,14 @@ public final class OnboardingDialogs {
         tv.setPadding(pad, pad, pad, pad);
         tv.setLineSpacing(0, 1.12f);
         ScrollView scroll = new ScrollView(a);
-        scroll.setBackgroundColor(t.bg);
         scroll.addView(tv);
-        new AlertDialog.Builder(a)
+        AlertDialog d = AppDialog.builder(a)
                 .setTitle("About Chinook")
                 .setView(scroll)
                 .setPositiveButton("OK", null)
-                .setNeutralButton("Terms", (d, w) -> showTermsReadonly(a))
-                .show();
+                .setNeutralButton("Terms", (di, w) -> showTermsReadonly(a))
+                .create();
+        AppDialog.showRounded(d, t);
     }
 
     public static void showTermsReadonly(Activity a) {
@@ -228,16 +247,16 @@ public final class OnboardingDialogs {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         tv.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(a);
-        scroll.setBackgroundColor(t.bg);
         scroll.addView(tv);
-        new AlertDialog.Builder(a)
+        AlertDialog d = AppDialog.builder(a)
                 .setTitle(LegalText.TERMS_TITLE)
                 .setView(scroll)
                 .setPositiveButton("OK", null)
-                .show();
+                .create();
+        AppDialog.showRounded(d, t);
     }
 
     private static String versionLine() {
-        return "1.0.26";
+        return "1.0.28";
     }
 }

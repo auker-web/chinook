@@ -9,7 +9,8 @@ import android.view.ViewParent;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
-import com.novatool.flipweather.R;
+import com.novatool.flipweather.data.Prefs;
+import com.novatool.flipweather.model.ThemeColors;
 
 /** Focusable forecast rows for Flip D-Pad ↑↓ + OK. */
 public final class FocusRows {
@@ -21,8 +22,8 @@ public final class FocusRows {
         row.setFocusable(true);
         row.setFocusableInTouchMode(true);
         row.setClickable(true);
-        row.setBackgroundResource(R.drawable.focus_row);
-        float dens = a.getResources().getDisplayMetrics().density;
+        final float dens = a.getResources().getDisplayMetrics().density;
+        paintRow(row, false, dens);
         int pad = Math.max(8, (int) (10 * dens));
         row.setPadding(pad, pad, pad, pad);
         row.setMinimumHeight((int) (48 * dens));
@@ -30,6 +31,7 @@ public final class FocusRows {
             if (onOpen != null) onOpen.run();
         });
         row.setOnFocusChangeListener((v, hasFocus) -> {
+            paintRow(v, hasFocus, dens);
             if (hasFocus) ensureVisible(v);
         });
         row.setOnKeyListener((v, keyCode, event) -> {
@@ -41,6 +43,11 @@ public final class FocusRows {
             return false;
         });
         return row;
+    }
+
+    private static void paintRow(View v, boolean focused, float dens) {
+        ThemeColors t = Prefs.getTheme();
+        v.setBackground(ThemeApplier.rowBackground(t, focused, dens));
     }
 
     public static void ensureVisible(View v) {

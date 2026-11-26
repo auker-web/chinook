@@ -88,6 +88,7 @@ public class SettingsActivity extends BaseFlipActivity {
                 Prefs.setThemeId(th.id);
                 ThemeApplier.apply(this);
                 MenuButton.bind(this);
+                TabBar.bind(this, TabBar.Tab.NONE);
                 render();
             });
         }
@@ -105,7 +106,7 @@ public class SettingsActivity extends BaseFlipActivity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             return pi.versionName;
         } catch (Exception e) {
-            return "1.0.26";
+            return "1.0.28";
         }
     }
 
@@ -119,14 +120,17 @@ public class SettingsActivity extends BaseFlipActivity {
     }
 
     private TextView row(LinearLayout body, String text, ThemeColors t) {
+        final float dens = getResources().getDisplayMetrics().density;
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextColor(t.text);
         tv.setTextSize(16);
-        tv.setBackgroundResource(R.drawable.focus_row);
+        tv.setBackground(ThemeApplier.rowBackground(t, false, dens));
         tv.setFocusable(true);
         tv.setClickable(true);
-        int pad = (int) (10 * getResources().getDisplayMetrics().density);
+        tv.setOnFocusChangeListener((v, hasFocus) ->
+                v.setBackground(ThemeApplier.rowBackground(Prefs.getTheme(), hasFocus, dens)));
+        int pad = (int) (10 * dens);
         tv.setPadding(pad, pad, pad, pad);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);

@@ -69,6 +69,11 @@ public class MainActivity extends BaseFlipActivity {
     }
 
     @Override
+    protected void onThemeChanged() {
+        if (Prefs.getPlace() != null) load(false);
+    }
+
+    @Override
     protected SectionNav.Section dpadSection() {
         return SectionNav.Section.HOME;
     }

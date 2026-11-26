@@ -1,14 +1,19 @@
 package com.novatool.flipweather.ui;
 
 import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
@@ -41,12 +46,10 @@ public class RadarActivity extends BaseFlipActivity {
             if (!playing || paths.isEmpty()) return;
             frame = (frame + 1) % paths.size();
             showFrame();
-            // Prefetch the next couple of frames so play stays on the basemap
             int next = (frame + 1) % paths.size();
             int next2 = (frame + 2) % paths.size();
             map.prefetchFrame(host, paths.get(next));
             map.prefetchFrame(host, paths.get(next2));
-            // Slightly slower cadence — tiles need time; hold-last avoids flash
             ui.postDelayed(this, frame == paths.size() - 1 ? 1400 : 850);
         }
     };
@@ -65,13 +68,13 @@ public class RadarActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         ThemeColors t = Prefs.getTheme();
         LinearLayout root = new LinearLayout(this);
-        root.setId(com.novatool.flipweather.R.id.root);
+        root.setId(R.id.root);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(t.bg);
         float dens = getResources().getDisplayMetrics().density;
         int p = Math.max(1, (int) (3 * dens));
 
-        // Status + Press # tip only (no Exit / Menu buttons — tip box is the Menu control)
+        // Status + Press 2 (legend) + Press # (menu)
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setBackgroundColor(t.bar);
@@ -83,6 +86,17 @@ public class RadarActivity extends BaseFlipActivity {
         status.setSingleLine(true);
         status.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(status);
+
+        TextView legendTip = HintStrip.tipBox(this, "Press 2", "for Legend");
+        legendTip.setId(R.id.legendHint);
+        legendTip.setTextSize(13);
+        legendTip.setMinHeight((int) (44 * dens));
+        legendTip.setOnClickListener(v -> showLegendDialog());
+        LinearLayout.LayoutParams tipLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tipLp.rightMargin = (int) (6 * dens);
+        top.addView(legendTip, tipLp);
+
         TextView menuTip = HintStrip.tipBox(this, "Press #", "for Menu");
         menuTip.setId(R.id.menuHint);
         menuTip.setTextSize(13);
@@ -110,22 +124,10 @@ public class RadarActivity extends BaseFlipActivity {
         root.addView(frameLayout, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Exit tip → fades into RainViewer color legend (Universal Blue + snow)
-        final TextView exitStrip = HintStrip.bar(this, "Press Back or Clear to exit");
+        // Compact exit strip only — legend/controls live in the Press-2 dialog
+        TextView exitStrip = HintStrip.bar(this, "Press Back or Clear to exit");
         exitStrip.setTextSize(14);
         root.addView(exitStrip);
-
-        TextView soft = new TextView(this);
-        soft.setId(R.id.softKeys);
-        soft.setBackgroundColor(0xFF000000);
-        soft.setTextColor(0xFFFFFFFF);
-        soft.setTextSize(14);
-        soft.setTypeface(null, android.graphics.Typeface.BOLD);
-        soft.setGravity(Gravity.CENTER);
-        soft.setPadding(p * 2, p * 3, p * 2, p * 3);
-        soft.setText("D-Pad pans  ·  1/3 zoom  ·  0 play");
-        root.addView(soft, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         LayoutInflater.from(this).inflate(R.layout.include_tabs, root, true);
 
@@ -137,52 +139,91 @@ public class RadarActivity extends BaseFlipActivity {
         updateStatus();
         map.post(map::requestFocus);
 
-        // After a few seconds, fade exit tip into a simple precip legend
-        ui.postDelayed(() -> fadeExitToLegend(exitStrip), 3500);
-
         maybeShowRadarHelp();
     }
 
-    private void fadeExitToLegend(TextView strip) {
-        if (isFinishing() || strip == null) return;
-        android.view.animation.AlphaAnimation out = new android.view.animation.AlphaAnimation(1f, 0f);
-        out.setDuration(600);
-        out.setFillAfter(true);
-        out.setAnimationListener(new android.view.animation.Animation.AnimationListener() {
-            @Override public void onAnimationStart(android.view.animation.Animation animation) {}
-            @Override public void onAnimationRepeat(android.view.animation.Animation animation) {}
-            @Override public void onAnimationEnd(android.view.animation.Animation animation) {
-                strip.setText("Rain: blue → green → yellow → red (heavier)\n"
-                        + "Snow: light blue / white  ·  Mix: mixed colors\n"
-                        + "Back or Clear exits");
-                strip.setTextSize(12);
-                android.view.animation.AlphaAnimation in = new android.view.animation.AlphaAnimation(0f, 1f);
-                in.setDuration(600);
-                in.setFillAfter(true);
-                strip.startAnimation(in);
-            }
-        });
-        strip.startAnimation(out);
+    /** First open only: show legend + controls. Later opens use Press 2. */
+    private void maybeShowRadarHelp() {
+        if (Prefs.radarHelpShownCount() >= 1) return;
+        Prefs.setRadarHelpShownCount(1);
+        ui.post(this::showLegendDialog);
     }
 
-    /** First two opens: short how-to dialog (RainViewer + Flip keys). */
-    private void maybeShowRadarHelp() {
-        int n = Prefs.radarHelpShownCount();
-        if (n >= 2) return;
-        Prefs.setRadarHelpShownCount(n + 1);
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("Using Radar")
-                .setMessage("D-Pad pans the map.\n"
-                        + "1 and 3 zoom out / in.\n"
-                        + "0 plays or pauses the loop.\n"
-                        + "7 / 9 step frames.\n"
-                        + "5 recenters on your place.\n\n"
-                        + "Press Back or Clear to leave Radar and return Home.\n"
-                        + "Press # for Menu.\n\n"
-                        + "Colors (RainViewer): blue→red = heavier rain; "
-                        + "light blue/white = snow when shown.")
-                .setPositiveButton("OK", null)
-                .show();
+    private void showLegendDialog() {
+        if (isFinishing()) return;
+        ThemeColors t = Prefs.getTheme();
+        float dens = getResources().getDisplayMetrics().density;
+        int pad = (int) (12 * dens);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad, pad, pad);
+
+        TextView controls = new TextView(this);
+        controls.setText("Controls\n"
+                + "D-Pad pans the map\n"
+                + "1 / 3 zoom out / in\n"
+                + "0 play or pause loop\n"
+                + "7 / 9 step frames\n"
+                + "5 recenter on your place\n"
+                + "Back or Clear exits to Home\n"
+                + "# opens Menu");
+        controls.setTextColor(t.text);
+        controls.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        controls.setLineSpacing(0, 1.12f);
+        controls.setPadding(0, 0, 0, pad);
+        box.addView(controls);
+
+        TextView legendTitle = new TextView(this);
+        legendTitle.setText("Color legend (RainViewer)");
+        legendTitle.setTextColor(t.accent);
+        legendTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        legendTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        legendTitle.setPadding(0, 0, 0, pad / 2);
+        box.addView(legendTitle);
+
+        addSwatch(box, dens, 0xFF3399FF, "Light rain");
+        addSwatch(box, dens, 0xFF00CC66, "Moderate rain");
+        addSwatch(box, dens, 0xFFFFCC00, "Heavy rain");
+        addSwatch(box, dens, 0xFFFF3300, "Intense / severe");
+        addSwatch(box, dens, 0xFFB8E0FF, "Snow");
+        addSwatch(box, dens, 0xFFC8B0FF, "Mix / sleet");
+
+        TextView note = new TextView(this);
+        note.setText("\nColors are approximate. Heavier precip reads warmer (yellow → red).");
+        note.setTextColor(t.dim);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        box.addView(note);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        AppDialog.showView(this, "Radar legend", scroll, "OK", null);
+    }
+
+    private void addSwatch(LinearLayout box, float dens, int color, String label) {
+        ThemeColors t = Prefs.getTheme();
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int gap = (int) (8 * dens);
+        row.setPadding(0, gap / 2, 0, gap / 2);
+
+        View swatch = new View(this);
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(6 * dens);
+        swatch.setBackground(d);
+        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
+                (int) (28 * dens), (int) (18 * dens));
+        swLp.rightMargin = gap;
+        row.addView(swatch, swLp);
+
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(t.text);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        row.addView(tv);
+        box.addView(row);
     }
 
     @Override
@@ -228,7 +269,6 @@ public class RadarActivity extends BaseFlipActivity {
                 banner = null;
                 frame = paths.size() - 1;
                 showFrame();
-                // Warm nearby frames for smooth play
                 for (int i = Math.max(0, frame - 2); i < paths.size(); i++) {
                     map.prefetchFrame(host, paths.get(i));
                 }
@@ -272,7 +312,6 @@ public class RadarActivity extends BaseFlipActivity {
     @Override protected void onSoftRight() { exitToHome(); }
     @Override protected void onFlipBack() { exitToHome(); }
 
-    /** Leave radar for Home — clearer than finish() back-stack for Flip users. */
     private void exitToHome() {
         Intent i = new Intent(this, MainActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -283,6 +322,7 @@ public class RadarActivity extends BaseFlipActivity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         int digit = Keys.digitOf(keyCode);
+        if (digit == 2) { showLegendDialog(); return true; }
         if (digit == 1) { map.nudgeZoom(-1); updateStatus(); return true; }
         if (digit == 3) { map.nudgeZoom(1); updateStatus(); return true; }
         if (digit == 5) {
@@ -307,15 +347,14 @@ public class RadarActivity extends BaseFlipActivity {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
         }
-        // D-Pad pans; Clear / Back / Exit → Home. Optional keypad pan: 2/8/4/6
-        if (keyCode == KeyEvent.KEYCODE_DPAD_UP || digit == 2) { map.pan(0, -1); return true; }
+        // D-Pad pans; keypad 8/4/6 still pan (2 is legend)
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) { map.pan(0, -1); return true; }
         if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || digit == 8) { map.pan(0, 1); return true; }
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || digit == 4) { map.pan(-1, 0); return true; }
         if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || digit == 6) { map.pan(1, 0); return true; }
         return super.onKeyDown(keyCode, event);
     }
 
-    /** No SectionNav on Radar — D-Pad is for pan; Exit / Clear leave. */
     @Override
     protected SectionNav.Section dpadSection() {
         return null;

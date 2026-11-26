@@ -1,7 +1,6 @@
 package com.novatool.flipweather.ui;
 
 import android.Manifest;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -200,6 +199,16 @@ public class LocationActivity extends BaseFlipActivity {
     }
 
     @Override
+    protected void onThemeChanged() {
+        refreshModeButtons();
+        ThemeApplier.apply(this);
+        MenuButton.bind(this);
+        TabBar.bind(this, TabBar.Tab.LOCATION);
+        fillRecent();
+        if (!liveHits.isEmpty()) showResults(new ArrayList<>(liveHits));
+    }
+
+    @Override
     protected SectionNav.Section dpadSection() {
         return SectionNav.Section.LOCATION;
     }
@@ -237,7 +246,7 @@ public class LocationActivity extends BaseFlipActivity {
 
     private void startMyLocation() {
         if (!Prefs.seenLocationAccuracyTip()) {
-            new AlertDialog.Builder(this)
+            android.app.AlertDialog d = AppDialog.builder(this)
                     .setTitle("Enable High Accuracy")
                     .setMessage("For My Location to work on your Flip phone:\n\n"
                             + "1. Open your phone Settings\n"
@@ -245,12 +254,13 @@ public class LocationActivity extends BaseFlipActivity {
                             + "3. Turn Location on\n"
                             + "4. Choose High accuracy (GPS + Network)\n\n"
                             + "Then return here and try Use my location again.")
-                    .setPositiveButton("OK", (d, w) -> {
+                    .setPositiveButton("OK", (di, w) -> {
                         Prefs.setSeenLocationAccuracyTip(true);
                         continueMyLocation();
                     })
                     .setCancelable(false)
-                    .show();
+                    .create();
+            AppDialog.showRounded(d, Prefs.getTheme());
             return;
         }
         continueMyLocation();
@@ -396,16 +406,19 @@ public class LocationActivity extends BaseFlipActivity {
         resultsLabel.setVisibility(View.VISIBLE);
         resultsLabel.setText("Matches — select one");
         ThemeColors theme = Prefs.getTheme();
-        int pad = (int) (10 * getResources().getDisplayMetrics().density);
+        final float dens = getResources().getDisplayMetrics().density;
+        int pad = (int) (10 * dens);
         for (final Place place : hits) {
             TextView row = new TextView(this);
             row.setText(place.label);
             row.setTextSize(18);
             row.setTextColor(theme.text);
-            row.setBackgroundResource(R.drawable.focus_row);
+            row.setBackground(ThemeApplier.rowBackground(theme, false, dens));
             row.setFocusable(true);
             row.setClickable(true);
-            row.setMinHeight((int) (48 * getResources().getDisplayMetrics().density));
+            row.setOnFocusChangeListener((v, hasFocus) ->
+                    v.setBackground(ThemeApplier.rowBackground(Prefs.getTheme(), hasFocus, dens)));
+            row.setMinHeight((int) (48 * dens));
             row.setPadding(pad, pad, pad, pad);
             row.setOnClickListener(v -> usePlace(place));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -438,7 +451,8 @@ public class LocationActivity extends BaseFlipActivity {
             });
         }
         ThemeColors theme = Prefs.getTheme();
-        int pad = (int) (10 * getResources().getDisplayMetrics().density);
+        final float dens = getResources().getDisplayMetrics().density;
+        int pad = (int) (10 * dens);
         int added = 0;
         for (String line : raw.split("\n")) {
             if (line == null || line.trim().isEmpty()) continue;
@@ -453,10 +467,12 @@ public class LocationActivity extends BaseFlipActivity {
                 row.setText(sub.length() > 0 ? (title + "\n" + sub) : title);
                 row.setTextSize(18);
                 row.setTextColor(theme.text);
-                row.setBackgroundResource(R.drawable.focus_row);
+                row.setBackground(ThemeApplier.rowBackground(theme, false, dens));
                 row.setFocusable(true);
                 row.setClickable(true);
-                row.setMinHeight((int) (48 * getResources().getDisplayMetrics().density));
+                row.setOnFocusChangeListener((v, hasFocus) ->
+                        v.setBackground(ThemeApplier.rowBackground(Prefs.getTheme(), hasFocus, dens)));
+                row.setMinHeight((int) (48 * dens));
                 row.setPadding(pad, pad, pad, pad);
                 row.setOnClickListener(v -> usePlace(place));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

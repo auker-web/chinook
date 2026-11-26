@@ -24,6 +24,11 @@ public class AlertsActivity extends BaseFlipActivity {
         load();
     }
 
+    @Override
+    protected void onThemeChanged() {
+        load();
+    }
+
     private void load() {
         Place place = Prefs.getPlace();
         LinearLayout body = findViewById(R.id.body);
