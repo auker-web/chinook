@@ -7,7 +7,8 @@ final class HelpText {
     static final String HELP =
             "Getting started\n"
                     + "Tabs along the bottom (or ← →):\n"
-                    + "Home · Days · Place · Hourly · Hunt · Radar\n"
+                    + "Place · Home · Days · Hourly · Hunt · Radar\n"
+                    + "(Home is current conditions — the usual landing page.)\n"
                     + "Press # (or the black tip box) for Menu.\n"
                     + "\n"
                     + "Home\n"

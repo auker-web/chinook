@@ -5,8 +5,8 @@ import android.content.Intent;
 import android.view.KeyEvent;
 
 /**
- * D-Pad left/right cycles Home → Days → Place → Hourly → Hunt → Radar.
- * On Radar, D-Pad pans; Clear / Back exits.
+ * D-Pad left/right cycles Place → Home → Days → Hourly → Hunt → Radar
+ * (matches tab bar left-to-right). On Radar, D-Pad pans; Clear / Back exits.
  */
 public final class SectionNav {
     private SectionNav() {}
@@ -28,21 +28,21 @@ public final class SectionNav {
 
     private static Section next(Section s) {
         switch (s) {
+            case LOCATION: return Section.HOME;
             case HOME: return Section.DAYS;
-            case DAYS: return Section.LOCATION;
-            case LOCATION: return Section.HOURLY;
+            case DAYS: return Section.HOURLY;
             case HOURLY: return Section.HUNT;
             case HUNT: return Section.RADAR;
-            default: return Section.HOME;
+            default: return Section.LOCATION;
         }
     }
 
     private static Section previous(Section s) {
         switch (s) {
-            case HOME: return Section.RADAR;
+            case LOCATION: return Section.RADAR;
+            case HOME: return Section.LOCATION;
             case DAYS: return Section.HOME;
-            case LOCATION: return Section.DAYS;
-            case HOURLY: return Section.LOCATION;
+            case HOURLY: return Section.DAYS;
             case HUNT: return Section.HOURLY;
             default: return Section.HUNT;
         }

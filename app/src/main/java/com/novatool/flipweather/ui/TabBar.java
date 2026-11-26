@@ -11,8 +11,8 @@ import com.novatool.flipweather.model.ThemeColors;
 
 /**
  * Bottom tabs. Active tab is always highlighted.
- * Order: Home · Days · Place · Hourly · Hunt · Radar
- * Menu opens with # (or the Press # tip box).
+ * Order: Place · Home · Days · Hourly · Hunt · Radar
+ * Home (current conditions) remains the app landing page.
  */
 public final class TabBar {
     public enum Tab { HOME, DAYS, LOCATION, HOURLY, RADAR, HUNT, NONE }
@@ -21,9 +21,10 @@ public final class TabBar {
 
     public static void bind(Activity a, Tab active) {
         ThemeColors t = Prefs.getTheme();
+        // Visual order matches include_tabs.xml (Place far left)
+        wire(a, R.id.btnPlace, Tab.LOCATION, active, t, LocationActivity.class);
         wire(a, R.id.btnMenu, Tab.HOME, active, t, MainActivity.class);
         wire(a, R.id.btnDays, Tab.DAYS, active, t, ForecastActivity.class);
-        wire(a, R.id.btnPlace, Tab.LOCATION, active, t, LocationActivity.class);
         wire(a, R.id.btnHourly, Tab.HOURLY, active, t, HourlyActivity.class);
         wire(a, R.id.btnHunt, Tab.HUNT, active, t, HuntActivity.class);
         wire(a, R.id.btnRadar, Tab.RADAR, active, t, RadarActivity.class);
