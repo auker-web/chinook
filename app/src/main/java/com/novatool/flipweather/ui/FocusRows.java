@@ -157,38 +157,61 @@ public final class FocusRows {
     /** Prefer moving focus inside a list container; returns true if handled. */
     public static boolean moveFocus(ViewGroup list, int keyCode) {
         if (list == null) return false;
+        java.util.ArrayList<View> items = new java.util.ArrayList<>();
+        collectFocusables(list, items);
+        if (items.isEmpty()) return false;
+
         View focused = list.findFocus();
+        int idx = indexOfFocusItem(items, focused);
+
         if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-            View next = focused == null ? firstFocusable(list) : focused.focusSearch(View.FOCUS_DOWN);
-            if (next != null && isDescendant(list, next)) {
-                next.requestFocus();
+            int next = idx < 0 ? 0 : idx + 1;
+            if (next < items.size()) {
+                items.get(next).requestFocus();
+                ensureVisible(items.get(next));
                 return true;
             }
-            if (focused == null) {
-                View f = firstFocusable(list);
-                if (f != null) { f.requestFocus(); return true; }
-            }
+            return false;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-            View prev = focused == null ? null : focused.focusSearch(View.FOCUS_UP);
-            if (prev != null && isDescendant(list, prev)) {
-                prev.requestFocus();
+            int prev = idx < 0 ? items.size() - 1 : idx - 1;
+            if (prev >= 0) {
+                items.get(prev).requestFocus();
+                ensureVisible(items.get(prev));
                 return true;
             }
+            return false;
         }
         return false;
     }
 
-    private static View firstFocusable(ViewGroup g) {
+    private static int indexOfFocusItem(java.util.ArrayList<View> items, View focused) {
+        if (focused == null) return -1;
+        int direct = items.indexOf(focused);
+        if (direct >= 0) return direct;
+        for (int i = 0; i < items.size(); i++) {
+            View item = items.get(i);
+            if (item instanceof ViewGroup && isDescendant((ViewGroup) item, focused)) return i;
+        }
+        return -1;
+    }
+
+    private static void collectFocusables(ViewGroup g, java.util.ArrayList<View> out) {
         for (int i = 0; i < g.getChildCount(); i++) {
             View c = g.getChildAt(i);
-            if (c.isFocusable() && c.getVisibility() == View.VISIBLE) return c;
-            if (c instanceof ViewGroup) {
-                View nested = firstFocusable((ViewGroup) c);
-                if (nested != null) return nested;
+            if (c.getVisibility() != View.VISIBLE) continue;
+            if (c.isFocusable()) {
+                out.add(c);
+            } else if (c instanceof ViewGroup) {
+                collectFocusables((ViewGroup) c, out);
             }
         }
-        return null;
+    }
+
+    private static View firstFocusable(ViewGroup g) {
+        java.util.ArrayList<View> items = new java.util.ArrayList<>();
+        collectFocusables(g, items);
+        return items.isEmpty() ? null : items.get(0);
     }
 
     private static boolean isDescendant(ViewGroup root, View child) {
