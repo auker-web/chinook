@@ -232,14 +232,28 @@ public class MainActivity extends BaseFlipActivity {
                 + "\nH " + Format.temp(b.current.highF, c) + "  L " + Format.temp(b.current.lowF, c)
                 + "  ·  Sun " + b.current.sunrise + "–" + b.current.sunset, t.dim, 14, false, 2);
 
+        // Current conditions box is the primary focused surface on Home
+        final float dens = getResources().getDisplayMetrics().density;
+        current.setFocusable(true);
+        current.setFocusableInTouchMode(true);
+        current.setClickable(true);
+        current.setDescendantFocusability(LinearLayout.FOCUS_BLOCK_DESCENDANTS);
+        FocusRows.applyFocusChrome(current, false, dens);
+        current.setOnFocusChangeListener((v, hasFocus) ->
+                FocusRows.applyFocusChrome(v, hasFocus, dens));
+        current.setOnClickListener(v ->
+                startActivity(new Intent(this, ForecastActivity.class)));
+        current.post(current::requestFocus);
+
         // Point users to the dedicated Days tab (easier than scrolling under current)
         int dayCount = b.days.size();
         TextView scrollHint = findViewById(R.id.scrollHint);
         if (scrollHint != null) {
             scrollHint.setText("→ Days tab for " + dayCount + "-day forecast\nPress → or open Days");
             scrollHint.setVisibility(View.VISIBLE);
+            scrollHint.setFocusable(false);
             scrollHint.setOnClickListener(v ->
-                    startActivity(new android.content.Intent(this, ForecastActivity.class)));
+                    startActivity(new Intent(this, ForecastActivity.class)));
         }
         TextView header = findViewById(R.id.forecastHeader);
         if (header != null) header.setVisibility(View.GONE);
@@ -283,22 +297,18 @@ public class MainActivity extends BaseFlipActivity {
         if (d == 5) { load(true); return true; }
         if (d == 3) { startActivity(new Intent(this, RadarActivity.class)); return true; }
         if (d == 6) { startActivity(new Intent(this, HuntActivity.class)); return true; }
-        LinearLayout forecast = findViewById(R.id.forecastBody);
-        if (FocusRows.moveFocus(forecast, keyCode)) return true;
         return super.onKeyDown(keyCode, event);
     }
 
     @Override
     protected void onOk() {
         View f = getCurrentFocus();
-        if (f != null && f.isClickable()) {
-            f.performClick();
+        if (f != null && f.getId() == R.id.currentBody) {
+            startActivity(new Intent(this, ForecastActivity.class));
             return;
         }
-        LinearLayout forecast = findViewById(R.id.forecastBody);
-        if (forecast != null && FocusRows.moveFocus(forecast, KeyEvent.KEYCODE_DPAD_DOWN)) {
-            View focused = forecast.findFocus();
-            if (focused != null && focused.isClickable()) focused.performClick();
+        if (f != null && f.isClickable()) {
+            f.performClick();
         }
     }
 

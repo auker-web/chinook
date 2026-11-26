@@ -21,7 +21,7 @@ public class SettingsActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Menu");
-        ((TextView) findViewById(R.id.softKeys)).setText("OK selects  ·  Back or # closes");
+        ((TextView) findViewById(R.id.softKeys)).setText("OK selects  ·  CLR / Back exits");
         TabBar.bind(this, TabBar.Tab.NONE);
         render();
     }
@@ -106,7 +106,7 @@ public class SettingsActivity extends BaseFlipActivity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             return pi.versionName;
         } catch (Exception e) {
-            return "1.0.28";
+            return "1.0.29";
         }
     }
 

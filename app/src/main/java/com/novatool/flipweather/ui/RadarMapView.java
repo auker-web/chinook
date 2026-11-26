@@ -39,7 +39,8 @@ public final class RadarMapView extends View {
 
     private double lat = 41.88, lon = -87.63;
     private double centerX, centerY;
-    int zoom = 7;
+    /** Start a bit more zoomed out so rural users see wider coverage. */
+    int zoom = 5;
     private String host, framePath;
     private final Paint crossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pinPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

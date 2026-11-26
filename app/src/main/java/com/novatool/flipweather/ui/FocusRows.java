@@ -2,6 +2,7 @@ package com.novatool.flipweather.ui;
 
 import android.app.Activity;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,15 +24,16 @@ public final class FocusRows {
         row.setFocusableInTouchMode(true);
         row.setClickable(true);
         final float dens = a.getResources().getDisplayMetrics().density;
-        paintRow(row, false, dens);
+        applyFocusChrome(row, false, dens);
         int pad = Math.max(8, (int) (10 * dens));
         row.setPadding(pad, pad, pad, pad);
         row.setMinimumHeight((int) (48 * dens));
         row.setOnClickListener(v -> {
             if (onOpen != null) onOpen.run();
         });
+        // Default listener paints the ring; callers should use decorateFocus() so the ring stays.
         row.setOnFocusChangeListener((v, hasFocus) -> {
-            paintRow(v, hasFocus, dens);
+            applyFocusChrome(v, hasFocus, dens);
             if (hasFocus) ensureVisible(v);
         });
         row.setOnKeyListener((v, keyCode, event) -> {
@@ -45,9 +47,33 @@ public final class FocusRows {
         return row;
     }
 
-    private static void paintRow(View v, boolean focused, float dens) {
+    /**
+     * Attach extra focus behavior without dropping the highlight ring.
+     * Days/Hourly previously replaced the listener and lost the ring.
+     */
+    public static void decorateFocus(View row, float dens, View.OnFocusChangeListener extra) {
+        row.setOnFocusChangeListener((v, hasFocus) -> {
+            applyFocusChrome(v, hasFocus, dens);
+            if (hasFocus) ensureVisible(v);
+            if (extra != null) extra.onFocusChange(v, hasFocus);
+        });
+    }
+
+    /** High-contrast focus ring — thick bright outline Flip users can see. */
+    public static void applyFocusChrome(View v, boolean focused, float dens) {
         ThemeColors t = Prefs.getTheme();
-        v.setBackground(ThemeApplier.rowBackground(t, focused, dens));
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(12 * dens);
+        if (focused) {
+            d.setColor(t.focus);
+            // Outer ring: bright white so it reads on every theme
+            int stroke = Math.max(3, (int) (3.5f * dens));
+            d.setStroke(stroke, 0xFFFFFFFF);
+        } else {
+            d.setColor(t.panel);
+            d.setStroke(Math.max(1, (int) dens), t.bar);
+        }
+        v.setBackground(d);
     }
 
     public static void ensureVisible(View v) {

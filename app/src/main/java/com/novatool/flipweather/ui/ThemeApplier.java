@@ -33,7 +33,10 @@ public final class ThemeApplier {
         }
 
         View current = a.findViewById(R.id.currentBody);
-        if (current != null) current.setBackground(roundRect(t.panel, 16 * dens));
+        if (current != null) {
+            // Preserve focus ring if Home already focused the current box
+            FocusRows.applyFocusChrome(current, current.hasFocus(), dens);
+        }
         View header = a.findViewById(R.id.forecastHeader);
         if (header != null) {
             header.setBackground(roundRect(t.bar, 12 * dens));
@@ -63,13 +66,16 @@ public final class ThemeApplier {
         return d;
     }
 
-    /** Themed focusable row background (list / settings / forecast rows). */
+    /** Themed focusable row background — bright white ring when focused. */
     public static GradientDrawable rowBackground(ThemeColors t, boolean focused, float dens) {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(12 * dens);
-        d.setColor(focused ? t.focus : t.panel);
         if (focused) {
-            d.setStroke(Math.max(2, (int) (2 * dens)), t.accent);
+            d.setColor(t.focus);
+            d.setStroke(Math.max(3, (int) (3.5f * dens)), 0xFFFFFFFF);
+        } else {
+            d.setColor(t.panel);
+            d.setStroke(Math.max(1, (int) dens), t.bar);
         }
         return d;
     }

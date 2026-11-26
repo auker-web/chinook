@@ -3,6 +3,7 @@ package com.novatool.flipweather.data;
 import com.novatool.flipweather.model.ForecastBundle;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.WeatherAlert;
+import com.novatool.flipweather.util.Geo;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,8 +27,9 @@ public final class WeatherRepository {
             bundle = provider.fetch(place);
         } catch (Exception e) {
             last = e;
-            // NWS is U.S.-only — soft-fall back to Open-Meteo so Home still works abroad.
-            if ("nws".equals(Prefs.providerId())) {
+            // Only soft-fall back to Open-Meteo outside likely NWS coverage.
+            // Inside the U.S., keep NWS as the source of truth (rural accuracy).
+            if ("nws".equals(Prefs.providerId()) && !Geo.likelyNwsCoverage(place)) {
                 try {
                     bundle = new OpenMeteoProvider().fetch(place);
                 } catch (Exception e2) {

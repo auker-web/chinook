@@ -39,6 +39,17 @@ public final class Prefs {
             e.putBoolean("defaults_v24", true);
             e.apply();
         }
+        // 1.0.29+: NWS is the default for rural U.S. accuracy. Restore unless the user
+        // explicitly picked another source (provider_user_set). Soft Open-Meteo fallback
+        // abroad must not stick as the preferred provider.
+        if (!sp.getBoolean("defaults_v29", false)) {
+            SharedPreferences.Editor e = sp.edit();
+            if (!sp.getBoolean("provider_user_set", false)) {
+                e.putString("provider", "nws");
+            }
+            e.putBoolean("defaults_v29", true);
+            e.apply();
+        }
     }
 
     private static SharedPreferences sp() { return sp; }

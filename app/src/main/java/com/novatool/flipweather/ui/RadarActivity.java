@@ -124,8 +124,8 @@ public class RadarActivity extends BaseFlipActivity {
         root.addView(frameLayout, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Compact exit strip only — legend/controls live in the Press-2 dialog
-        TextView exitStrip = HintStrip.bar(this, "Press Back or Clear to exit");
+        // Compact exit strip — fades away after 3s so the map can use the space
+        final TextView exitStrip = HintStrip.bar(this, "Press Back or Clear to exit");
         exitStrip.setTextSize(14);
         root.addView(exitStrip);
 
@@ -139,7 +139,24 @@ public class RadarActivity extends BaseFlipActivity {
         updateStatus();
         map.post(map::requestFocus);
 
+        ui.postDelayed(() -> fadeOutExitStrip(exitStrip), 3000);
         maybeShowRadarHelp();
+    }
+
+    private void fadeOutExitStrip(TextView strip) {
+        if (isFinishing() || strip == null || strip.getVisibility() != View.VISIBLE) return;
+        android.view.animation.AlphaAnimation out = new android.view.animation.AlphaAnimation(1f, 0f);
+        out.setDuration(500);
+        out.setFillAfter(true);
+        out.setAnimationListener(new android.view.animation.Animation.AnimationListener() {
+            @Override public void onAnimationStart(android.view.animation.Animation animation) {}
+            @Override public void onAnimationRepeat(android.view.animation.Animation animation) {}
+            @Override public void onAnimationEnd(android.view.animation.Animation animation) {
+                strip.setVisibility(View.GONE);
+                strip.clearAnimation();
+            }
+        });
+        strip.startAnimation(out);
     }
 
     /** First open only: show legend + controls. Later opens use Press 2. */

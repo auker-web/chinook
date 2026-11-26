@@ -139,9 +139,7 @@ public class HourlyActivity extends BaseFlipActivity {
             row.addView(icon);
             body.addView(row);
 
-            // Emphasize focused hour: brighter tip
-            row.setOnFocusChangeListener((v, hasFocus) -> {
-                FocusRows.ensureVisible(v);
+            FocusRows.decorateFocus(row, getResources().getDisplayMetrics().density, (v, hasFocus) -> {
                 tip.setTextColor(hasFocus ? t.accent : t.dim);
                 tip.setTypeface(null, hasFocus ? Typeface.BOLD : Typeface.NORMAL);
                 cond.setTypeface(null, hasFocus ? Typeface.BOLD : Typeface.NORMAL);
