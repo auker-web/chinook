@@ -22,7 +22,7 @@ public final class OpenMeteoProvider implements WeatherProvider {
     @Override public String id() { return "open_meteo"; }
     @Override public String displayName() { return "Open-Meteo"; }
     @Override public String detail() {
-        return "Global forecasts worldwide";
+        return "Global · up to 16 days · 48-hour hourly";
     }
 
     @Override
@@ -35,7 +35,7 @@ public final class OpenMeteoProvider implements WeatherProvider {
                         + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,"
                         + "precipitation_sum,wind_speed_10m_max,sunrise,sunset"
                         + "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch"
-                        + "&timezone=auto&forecast_days=10",
+                        + "&timezone=auto&forecast_days=16",
                 place.lat, place.lon);
         JSONObject root = new JSONObject(Http.getString(url));
         JSONObject cur = root.getJSONObject("current");
@@ -89,7 +89,7 @@ public final class OpenMeteoProvider implements WeatherProvider {
         JSONArray hWind = hourly.getJSONArray("wind_speed_10m");
         String nowIso = cur.optString("time", "");
         ArrayList<HourForecast> hours = new ArrayList<>();
-        for (int i = 0; i < hTimes.length() && hours.size() < 24; i++) {
+        for (int i = 0; i < hTimes.length() && hours.size() < 48; i++) {
             String t = hTimes.getString(i);
             if (nowIso.length() > 0 && t.compareTo(nowIso) < 0) continue;
             int wc = Format.numInt(hCode.opt(i));
@@ -117,7 +117,8 @@ public final class OpenMeteoProvider implements WeatherProvider {
         try {
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
             Date d = in.parse(iso.length() >= 16 ? iso.substring(0, 16) : iso);
-            return new SimpleDateFormat("h a", Locale.US).format(d);
+            // Include weekday once hourly stretches past today
+            return new SimpleDateFormat("EEE h a", Locale.US).format(d);
         } catch (Exception e) {
             return iso.length() > 5 ? iso.substring(iso.length() - 5) : iso;
         }

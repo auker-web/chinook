@@ -23,7 +23,7 @@ public final class NwsProvider implements WeatherProvider {
     @Override public String id() { return "nws"; }
     @Override public String displayName() { return "National Weather Service"; }
     @Override public String detail() {
-        return "Default · Official U.S. forecasts (states & territories)";
+        return "Default · Official U.S. · ~7 days · 48-hour hourly";
     }
 
     @Override
@@ -44,7 +44,7 @@ public final class NwsProvider implements WeatherProvider {
 
         ArrayList<DayForecast> days = new ArrayList<>();
         int i = 0;
-        while (i < periods.length() && days.size() < 10) {
+        while (i < periods.length() && days.size() < 14) {
             JSONObject p = periods.getJSONObject(i);
             double high = toF(p);
             double low = high;
@@ -86,7 +86,7 @@ public final class NwsProvider implements WeatherProvider {
         );
 
         ArrayList<HourForecast> hours = new ArrayList<>();
-        for (int h = 0; h < hPeriods.length() && hours.size() < 24; h++) {
+        for (int h = 0; h < hPeriods.length() && hours.size() < 48; h++) {
             JSONObject p = hPeriods.getJSONObject(h);
             String hs = p.optString("shortForecast", "");
             hours.add(new HourForecast(hourLabel(p.optString("startTime", "")),
@@ -125,7 +125,7 @@ public final class NwsProvider implements WeatherProvider {
         try {
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
             Date d = in.parse(iso);
-            return new SimpleDateFormat("h a", Locale.US).format(d);
+            return new SimpleDateFormat("EEE h a", Locale.US).format(d);
         } catch (Exception e) {
             return iso.length() > 5 ? iso.substring(iso.length() - 5) : iso;
         }

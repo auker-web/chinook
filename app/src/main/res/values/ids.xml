@@ -7,6 +7,8 @@
     <item name="body" type="id" />
     <item name="alertBanner" type="id" />
     <item name="statusBanner" type="id" />
+    <item name="scrollHint" type="id" />
+    <item name="menuHint" type="id" />
     <item name="input" type="id" />
     <item name="status" type="id" />
     <item name="modeLabel" type="id" />

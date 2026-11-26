@@ -94,14 +94,17 @@ public class RadarActivity extends BaseFlipActivity {
         exitBtn.setOnClickListener(v -> exitToHome());
         top.addView(exitBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        TextView menuTip = HintStrip.tipBox(this, "Press #", "for Menu");
+        top.addView(menuTip, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         android.widget.Button menuBtn = new android.widget.Button(this);
         menuBtn.setId(R.id.btnTitleMenu);
-        menuBtn.setText("Menu #");
+        menuBtn.setText("Menu");
         menuBtn.setTextColor(t.accent);
         menuBtn.setTextSize(13);
         menuBtn.setTypeface(null, android.graphics.Typeface.BOLD);
         menuBtn.setBackgroundColor(0x00000000);
-        menuBtn.setMinWidth((int) (64 * dens));
+        menuBtn.setMinWidth((int) (56 * dens));
         menuBtn.setPadding(p * 2, p, p * 2, p);
         top.addView(menuBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -124,6 +127,9 @@ public class RadarActivity extends BaseFlipActivity {
         root.addView(frameLayout, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        // High-contrast exit strip — older Flip users often miss Clear otherwise
+        root.addView(HintStrip.bar(this, "Press Back or Clear to exit"));
+
         TextView soft = new TextView(this);
         soft.setId(R.id.softKeys);
         soft.setBackgroundColor(t.bar);
@@ -131,7 +137,7 @@ public class RadarActivity extends BaseFlipActivity {
         soft.setTextSize(12);
         soft.setGravity(Gravity.CENTER);
         soft.setPadding(p, p * 2, p, p * 2);
-        soft.setText("Exit / Clear → Home  ·  D-Pad pans  ·  # Menu");
+        soft.setText("D-Pad pans  ·  1/3 zoom  ·  0 play");
         root.addView(soft, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 

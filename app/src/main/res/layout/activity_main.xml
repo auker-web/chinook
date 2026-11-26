@@ -55,6 +55,21 @@
                 android:paddingTop="12dp"
                 android:paddingBottom="12dp" />
             <TextView
+                android:id="@+id/scrollHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="#FF000000"
+                android:gravity="center"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:text="Scroll down for forecast\nPress ↓"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+            <TextView
                 android:id="@+id/forecastHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

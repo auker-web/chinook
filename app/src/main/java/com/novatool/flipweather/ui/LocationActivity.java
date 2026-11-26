@@ -58,7 +58,10 @@ public class LocationActivity extends BaseFlipActivity {
 
     private final Runnable searchTask = new Runnable() {
         @Override public void run() {
-            if (mode != MODE_CITY) return;
+            if (mode == MODE_ZIP) {
+                runZipLiveSearch();
+                return;
+            }
             final String q = input.getText().toString().trim();
             if (q.length() < 2) {
                 clearResults("Type at least 2 letters.");
@@ -83,6 +86,37 @@ public class LocationActivity extends BaseFlipActivity {
         }
     };
 
+    private void runZipLiveSearch() {
+        final String q = input.getText().toString().replaceAll("\\D", "");
+        if (q.length() < 5) {
+            clearResults(q.length() == 0 ? "Type a 5-digit ZIP." : "Keep typing… (" + q.length() + "/5)");
+            return;
+        }
+        final int gen = ++searchGen;
+        status.setText("Looking up ZIP…");
+        Http.IO.execute(() -> {
+            try {
+                Place place = LocationLookup.lookupZip(q);
+                ui.post(() -> {
+                    if (gen != searchGen || isFinishing() || mode != MODE_ZIP) return;
+                    if (place == null) {
+                        clearResults("ZIP not found.");
+                        return;
+                    }
+                    List<Place> one = new ArrayList<>();
+                    one.add(place);
+                    showResults(one);
+                    status.setText("Select the match below.");
+                });
+            } catch (Exception e) {
+                ui.post(() -> {
+                    if (gen != searchGen || isFinishing()) return;
+                    clearResults("Lookup failed: " + Http.niceError(e));
+                });
+            }
+        });
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -93,7 +127,7 @@ public class LocationActivity extends BaseFlipActivity {
         modeNote = findViewById(R.id.modeNote);
         resultsLabel = findViewById(R.id.resultsLabel);
         recentLabel = findViewById(R.id.recentLabel);
-        btnGo = findViewById(R.id.btnGo);
+        btnGo = null; // removed — live search shows results as you type
         btnModeToggle = findViewById(R.id.btnModeToggle);
         btnModeZip = findViewById(R.id.btnModeZip);
         btnModeCity = findViewById(R.id.btnModeCity);
@@ -124,34 +158,26 @@ public class LocationActivity extends BaseFlipActivity {
             btnModeCity.setFocusable(false);
             btnModeCity.setOnClickListener(v -> setMode(MODE_CITY));
         }
-        btnGo.setOnClickListener(v -> lookupZipOrFirst());
         btnMyLocation.setOnClickListener(v -> startMyLocation());
-        for (Button b : new Button[]{ btnGo, btnMyLocation }) {
-            if (b == null) continue;
-            b.setFocusable(true);
-            b.setFocusableInTouchMode(true);
-            b.setClickable(true);
-        }
+        btnMyLocation.setFocusable(true);
+        btnMyLocation.setFocusableInTouchMode(true);
+        btnMyLocation.setClickable(true);
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) {
-                if (mode != MODE_CITY) return;
                 ui.removeCallbacks(searchTask);
-                ui.postDelayed(searchTask, 350);
+                // ZIP waits for 5 digits; city searches from 2 letters
+                int delay = mode == MODE_ZIP ? 200 : 350;
+                ui.postDelayed(searchTask, delay);
             }
         });
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("←→ tabs anytime  ·  * ZIP/City  ·  OK search");
-        // Default focus on a button — ZIP field steals ←→ on some Flip firmwares.
-        // Digits still jump into the field (see dispatchKeyEvent).
-        if (btnMyLocation != null) {
-            btnMyLocation.post(btnMyLocation::requestFocus);
-        } else if (btnGo != null) {
-            btnGo.post(btnGo::requestFocus);
-        }
+        soft.setText("←→ tabs  ·  * ZIP/City  ·  results appear as you type");
+        // Default focus at top: Use my location
+        btnMyLocation.post(btnMyLocation::requestFocus);
         // Belt-and-suspenders: EditText must not keep left/right for the caret.
         input.setOnKeyListener((v, keyCode, event) -> {
             if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -166,10 +192,10 @@ public class LocationActivity extends BaseFlipActivity {
 
     private void updateModeHeader() {
         if (modeLabel != null) {
-            modeLabel.setText(mode == MODE_ZIP ? "Mode: ZIP code" : "Mode: City search");
+            modeLabel.setText(mode == MODE_ZIP ? "Or search by ZIP" : "Or search by city");
         }
         if (modeNote != null) {
-            modeNote.setText("Switch with upper left key.");
+            modeNote.setText("Results appear as you type. Press * to switch ZIP ↔ City.");
         }
     }
 
@@ -284,7 +310,6 @@ public class LocationActivity extends BaseFlipActivity {
         resultsLabel.setVisibility(View.GONE);
         multitapDigit = -1;
         if (mode == MODE_ZIP) {
-            modeLabel.setText("ZIP code");
             input.setHint("5-digit ZIP");
             input.setInputType(InputType.TYPE_CLASS_NUMBER);
             input.setKeyListener(DigitsKeyListener.getInstance("0123456789"));
@@ -293,9 +318,9 @@ public class LocationActivity extends BaseFlipActivity {
             if (t.length() > 5) t = t.substring(0, 5);
             input.setText(t);
             input.setSelection(input.getText().length());
-            btnGo.setText("Look up ZIP");
-            if (btnModeToggle != null) btnModeToggle.setText("Switch to City");
-            status.setText("Enter a ZIP, then OK — or Use my location.");
+            if (btnModeToggle != null) btnModeToggle.setText("Switch to City (*)");
+            status.setText("Type a ZIP — matches appear below.");
+            if (t.length() == 5) ui.postDelayed(searchTask, 100);
         } else {
             input.setHint("City name");
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS
@@ -303,9 +328,8 @@ public class LocationActivity extends BaseFlipActivity {
             input.setKeyListener(TextKeyListener.getInstance(false, TextKeyListener.Capitalize.WORDS));
             input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
             input.setRawInputType(InputType.TYPE_CLASS_TEXT);
-            btnGo.setText("Select first match");
-            if (btnModeToggle != null) btnModeToggle.setText("Switch to ZIP");
-            status.setText("Type city (multitap OK) — or Use my location.");
+            if (btnModeToggle != null) btnModeToggle.setText("Switch to ZIP (*)");
+            status.setText("Type a city — matches appear below.");
             if (input.getText().length() >= 2) ui.postDelayed(searchTask, 100);
         }
         refreshModeButtons();
@@ -443,52 +467,22 @@ public class LocationActivity extends BaseFlipActivity {
         finish();
     }
 
+    /** OK with no focused row: pick the first live match (ZIP or city). */
     private void lookupZipOrFirst() {
-        if (mode == MODE_CITY) {
-            View focused = getCurrentFocus();
-            if (focused != null && focused.getParent() == results) {
-                focused.performClick();
-                return;
-            }
-            if (!liveHits.isEmpty()) { usePlace(liveHits.get(0)); return; }
+        View focused = getCurrentFocus();
+        if (focused != null && focused.getParent() == results) {
+            focused.performClick();
+            return;
+        }
+        if (!liveHits.isEmpty()) {
+            usePlace(liveHits.get(0));
+            return;
+        }
+        if (mode == MODE_ZIP) {
+            status.setText("Type a 5-digit ZIP — matches appear below.");
+        } else {
             status.setText("Keep typing until matches appear.");
-            return;
         }
-        lookupZip();
-    }
-
-    private void lookupZip() {
-        if (busy) return;
-        String q = input.getText().toString().trim();
-        if (!q.matches("\\d{5}")) {
-            status.setText("Enter exactly 5 digits.");
-            input.requestFocus();
-            return;
-        }
-        busy = true;
-        status.setText("Looking up " + q + "…");
-        Http.IO.execute(() -> {
-            try {
-                Place place = LocationLookup.lookupZip(q);
-                ui.post(() -> {
-                    busy = false;
-                    if (isFinishing()) return;
-                    if (place == null) {
-                        status.setText("ZIP not found.");
-                        input.requestFocus();
-                        return;
-                    }
-                    usePlace(place);
-                });
-            } catch (Exception e) {
-                ui.post(() -> {
-                    busy = false;
-                    if (isFinishing()) return;
-                    status.setText("Lookup failed: " + Http.niceError(e));
-                    input.requestFocus();
-                });
-            }
-        });
     }
 
     private void backspace() {

@@ -20,10 +20,10 @@ public final class MenuButton {
         ThemeColors t = Prefs.getTheme();
         boolean on = a instanceof SettingsActivity;
         b.setVisibility(View.VISIBLE);
-        // # is the hardware shortcut — show it so older users know the key.
-        b.setText("Menu #");
+        b.setText("Menu");
         b.setFocusable(false);
         b.setFocusableInTouchMode(false);
+        // Tip box beside Menu (Press # / for Menu) is in the title bar layout.
         if (on) {
             // Selected / active highlight (matches tab style)
             b.setTextColor(0xFFFFFFFF);

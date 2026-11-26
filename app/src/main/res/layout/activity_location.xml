@@ -8,9 +8,37 @@
     <include layout="@layout/view_title_bar" />
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
-            <TextView android:id="@+id/modeLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Search by ZIP" android:textColor="@color/navy_text" android:textSize="16sp" android:textStyle="bold" />
-            <TextView android:id="@+id/modeNote" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/navy_accent" android:textSize="14sp" android:lineSpacingExtra="2dp" />
-            <!-- Mode indicators (visual only — switch with * or left soft key, no highlight needed) -->
+            <!-- Primary action first — default focus lands here -->
+            <Button
+                android:id="@+id/btnMyLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/focus_btn"
+                android:padding="14dp"
+                android:text="Use my location"
+                android:textAllCaps="false"
+                android:textColor="@color/navy_text"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/modeLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Or search"
+                android:textColor="@color/navy_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/modeNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/navy_accent"
+                android:textSize="13sp"
+                android:lineSpacingExtra="2dp" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -42,17 +70,72 @@
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
-            <Button android:id="@+id/btnModeToggle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/focus_btn" android:padding="12dp" android:text="Switch to City (*)" android:textAllCaps="false" android:textColor="@color/navy_text" android:textSize="15sp" />
-            <EditText android:id="@+id/input" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/focus_edit" android:padding="12dp" android:textColor="#FF111111" android:textColorHint="#FF888888" android:textSize="18sp" />
-            <Button android:id="@+id/btnGo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/focus_btn" android:padding="12dp" android:text="Look up ZIP" android:textAllCaps="false" android:textColor="@color/navy_text" />
-            <Button android:id="@+id/btnMyLocation" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/focus_btn" android:padding="12dp" android:text="Use my location" android:textAllCaps="false" android:textColor="@color/navy_text" />
-            <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textColor="@color/navy_dim" android:textSize="14sp" />
-            <TextView android:id="@+id/resultsLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="@color/navy_accent" android:textSize="13sp" android:visibility="gone" />
-            <LinearLayout android:id="@+id/results" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
-            <TextView android:id="@+id/recentLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Recent" android:textColor="@color/navy_accent" android:textSize="13sp" />
-            <LinearLayout android:id="@+id/recent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <Button
+                android:id="@+id/btnModeToggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/focus_btn"
+                android:padding="12dp"
+                android:text="Switch to City (*)"
+                android:textAllCaps="false"
+                android:textColor="@color/navy_text"
+                android:textSize="15sp" />
+            <EditText
+                android:id="@+id/input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/focus_edit"
+                android:padding="12dp"
+                android:textColor="#FF111111"
+                android:textColorHint="#FF888888"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/navy_dim"
+                android:textSize="14sp" />
+            <TextView
+                android:id="@+id/resultsLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/navy_accent"
+                android:textSize="13sp"
+                android:visibility="gone" />
+            <LinearLayout
+                android:id="@+id/results"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/recentLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Recent"
+                android:textColor="@color/navy_accent"
+                android:textSize="13sp" />
+            <LinearLayout
+                android:id="@+id/recent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>
-    <TextView android:id="@+id/softKeys" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/soft_bar" android:gravity="center" android:padding="8dp" android:textColor="@color/navy_dim" android:textSize="12sp" />
+    <TextView
+        android:id="@+id/softKeys"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/soft_bar"
+        android:gravity="center"
+        android:padding="8dp"
+        android:textColor="@color/navy_dim"
+        android:textSize="12sp" />
     <include layout="@layout/include_tabs" />
 </LinearLayout>

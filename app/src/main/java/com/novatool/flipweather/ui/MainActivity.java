@@ -227,8 +227,16 @@ public class MainActivity extends BaseFlipActivity {
                 + "\nH " + Format.temp(b.current.highF, c) + "  L " + Format.temp(b.current.lowF, c)
                 + "  ·  Sun " + b.current.sunrise + "–" + b.current.sunset, t.dim, 14, false, 2);
 
+        // High-contrast cue so the multi-day list is obvious below current conditions
+        int dayCount = b.days.size();
+        TextView scrollHint = findViewById(R.id.scrollHint);
+        if (scrollHint != null) {
+            scrollHint.setText("Scroll down for " + dayCount + "-day forecast\nPress ↓");
+            scrollHint.setVisibility(View.VISIBLE);
+        }
+
         TextView header = findViewById(R.id.forecastHeader);
-        styleForecastHeader(header, t);
+        styleForecastHeader(header, t, dayCount);
 
         for (int i = 0; i < b.days.size(); i++) {
             final DayForecast d = b.days.get(i);
@@ -322,9 +330,11 @@ public class MainActivity extends BaseFlipActivity {
         }
     }
 
-    /** Header with a large ↓ cue to scroll into the 10-day list. */
-    private void styleForecastHeader(TextView header, ThemeColors t) {
-        String line = "10-DAY FORECAST\n▼\nOK for details · ↑↓ to select";
+    /** Header with a large ↓ cue to scroll into the multi-day list. */
+    private void styleForecastHeader(TextView header, ThemeColors t, int dayCount) {
+        if (header == null) return;
+        String title = dayCount > 0 ? (dayCount + "-DAY FORECAST") : "FORECAST";
+        String line = title + "\n▼\nScroll down · OK for details";
         SpannableString ss = new SpannableString(line);
         int arrow = line.indexOf('▼');
         if (arrow >= 0) {

@@ -25,7 +25,7 @@ public final class MetNoProvider implements WeatherProvider {
     @Override public String id() { return "met_no"; }
     @Override public String displayName() { return "MET Norway"; }
     @Override public String detail() {
-        return "Nordic & Arctic high-resolution · Global elsewhere (ECMWF)";
+        return "Nordic & Arctic high-res · ~9 days global · 48-hour hourly";
     }
 
     @Override
@@ -69,7 +69,7 @@ public final class MetNoProvider implements WeatherProvider {
         ArrayList<DayForecast> days = new ArrayList<>();
         int idx = 0;
         for (Map.Entry<String, double[]> e : byDay.entrySet()) {
-            if (days.size() >= 10) break;
+            if (days.size() >= 14) break;
             double[] a = e.getValue();
             int wc = WeatherIcons.fromMetNoSymbol(daySymbol.get(e.getKey()));
             String summary = Format.summary(wc);
@@ -81,7 +81,7 @@ public final class MetNoProvider implements WeatherProvider {
         }
 
         ArrayList<HourForecast> hours = new ArrayList<>();
-        for (int i = 0; i < series.length() && hours.size() < 24; i++) {
+        for (int i = 0; i < series.length() && hours.size() < 48; i++) {
             JSONObject row = series.getJSONObject(i);
             JSONObject data = row.getJSONObject("data");
             JSONObject d = data.getJSONObject("instant").getJSONObject("details");
@@ -127,12 +127,12 @@ public final class MetNoProvider implements WeatherProvider {
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
             in.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
             Date d = in.parse(iso.length() >= 20 ? iso.substring(0, 20) : iso);
-            return new SimpleDateFormat("h a", Locale.US).format(d);
+            return new SimpleDateFormat("EEE h a", Locale.US).format(d);
         } catch (Exception e) {
             try {
                 SimpleDateFormat in2 = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
                 Date d = in2.parse(iso.substring(0, Math.min(16, iso.length())));
-                return new SimpleDateFormat("h a", Locale.US).format(d);
+                return new SimpleDateFormat("EEE h a", Locale.US).format(d);
             } catch (Exception e2) {
                 return iso;
             }
