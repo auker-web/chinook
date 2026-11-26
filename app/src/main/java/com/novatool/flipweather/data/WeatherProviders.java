@@ -5,8 +5,8 @@ public final class WeatherProviders {
 
     public static WeatherProvider[] all() {
         return new WeatherProvider[] {
-                new OpenMeteoProvider(),
                 new NwsProvider(),
+                new OpenMeteoProvider(),
                 new MetNoProvider()
         };
     }
@@ -15,6 +15,6 @@ public final class WeatherProviders {
         for (WeatherProvider p : all()) {
             if (p.id().equals(id)) return p;
         }
-        return new OpenMeteoProvider();
+        return new NwsProvider();
     }
 }

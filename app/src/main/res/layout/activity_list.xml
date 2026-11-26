@@ -9,6 +9,6 @@
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:id="@+id/body" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" />
     </ScrollView>
-    <TextView android:id="@+id/softKeys" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/navy_bar" android:gravity="center" android:padding="8dp" android:textColor="@color/navy_dim" android:textSize="12sp" />
+    <TextView android:id="@+id/softKeys" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/soft_bar" android:gravity="center" android:padding="8dp" android:textColor="@color/navy_dim" android:textSize="12sp" />
     <include layout="@layout/include_tabs" />
 </LinearLayout>

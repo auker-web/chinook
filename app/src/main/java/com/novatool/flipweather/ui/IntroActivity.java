@@ -3,34 +3,52 @@ package com.novatool.flipweather.ui;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
+import android.widget.TextView;
 
 import com.novatool.flipweather.R;
 import com.novatool.flipweather.data.Prefs;
+import com.novatool.flipweather.model.ThemeColors;
 
+/**
+ * Launcher / onboarding gate.
+ * Welcome (first run) → Terms → Theme → Main or Place.
+ */
 public class IntroActivity extends BaseFlipActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (Prefs.seenIntro() && Prefs.getPlace() != null) {
-            startActivity(new Intent(this, MainActivity.class));
-            finish();
-            return;
-        }
+        // Returning users: skip splash art, still enforce Terms/Theme once.
         if (Prefs.seenIntro()) {
-            startActivity(new Intent(this, LocationActivity.class));
-            finish();
+            OnboardingDialogs.runIfNeeded(this, this::goNext);
             return;
         }
         setContentView(R.layout.activity_intro);
+        ThemeColors t = Prefs.getTheme();
+        TextView brand = findViewById(R.id.introTitle);
+        if (brand != null) brand.setTextColor(t.text);
+        TextView sub = findViewById(R.id.introSub);
+        if (sub != null) sub.setTextColor(t.dim);
         Button go = findViewById(R.id.btnGo);
-        go.setOnClickListener(v -> continueOn());
+        go.setOnClickListener(v -> beginOnboarding());
+        go.requestFocus();
     }
 
-    private void continueOn() {
+    private void beginOnboarding() {
         Prefs.setSeenIntro(true);
-        startActivity(new Intent(this, LocationActivity.class));
+        OnboardingDialogs.runIfNeeded(this, this::goNext);
+    }
+
+    private void goNext() {
+        if (isFinishing()) return;
+        if (Prefs.getPlace() == null) {
+            startActivity(new Intent(this, LocationActivity.class));
+        } else {
+            startActivity(new Intent(this, MainActivity.class));
+        }
         finish();
     }
 
-    @Override protected void onOk() { continueOn(); }
+    @Override protected void onOk() {
+        if (!Prefs.seenIntro()) beginOnboarding();
+    }
 }

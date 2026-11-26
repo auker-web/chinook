@@ -10,12 +10,14 @@
         android:id="@+id/alertBanner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/alert_red"
+        android:layout_marginLeft="8dp"
+        android:layout_marginRight="8dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/alert_banner_bg"
         android:padding="10dp"
         android:textColor="@android:color/white"
         android:textSize="14sp"
         android:visibility="gone" />
-    <!-- One scroll: current scrolls away; 10-day header starts on-screen with ↓ -->
     <ScrollView
         android:id="@+id/forecastScroll"
         android:layout_width="match_parent"
@@ -25,21 +27,27 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="4dp">
             <LinearLayout
                 android:id="@+id/currentBody"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/panel_rounded"
                 android:orientation="vertical"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:paddingTop="10dp"
-                android:paddingBottom="4dp" />
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp" />
             <TextView
                 android:id="@+id/forecastHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/navy_bar"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/header_rounded"
                 android:gravity="center_horizontal"
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
@@ -54,17 +62,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="12dp" />
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp" />
         </LinearLayout>
     </ScrollView>
     <TextView
         android:id="@+id/softKeys"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/navy_bar"
+        android:background="@drawable/soft_bar"
         android:gravity="center"
         android:padding="8dp"
-        android:text="←→ tabs  ·  ↑↓ scroll  ·  5 refresh  ·  Radar far right"
+        android:text="←→ tabs  ·  ↓ 10-day  ·  OK details  ·  # Menu"
         android:textColor="@color/navy_dim"
         android:textSize="12sp" />
     <include layout="@layout/include_tabs" />

@@ -1,7 +1,10 @@
 package com.novatool.flipweather.ui;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -17,6 +20,8 @@ import android.widget.TextView;
 
 import com.novatool.flipweather.R;
 import com.novatool.flipweather.data.AlertNotifier;
+import com.novatool.flipweather.data.DeviceLocation;
+import com.novatool.flipweather.data.LocationLookup;
 import com.novatool.flipweather.data.Prefs;
 import com.novatool.flipweather.data.WeatherRepository;
 import com.novatool.flipweather.model.DayForecast;
@@ -30,6 +35,9 @@ import com.novatool.flipweather.util.Http;
 import com.novatool.flipweather.util.WeatherIcons;
 
 public class MainActivity extends BaseFlipActivity {
+    /** One silent GPS attempt per process so tab hops do not re-locate. */
+    private static boolean locateAttemptedThisProcess;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -45,7 +53,9 @@ public class MainActivity extends BaseFlipActivity {
                 startActivity(new Intent(this, AlertsActivity.class)));
         TextView soft = findViewById(R.id.softKeys);
         if (soft != null) soft.setText("←→ tabs  ·  ↓ 10-day  ·  OK details  ·  # Menu");
-        load(false);
+        // Paint cached weather immediately, then refresh + silent locate.
+        load(true);
+        maybeAutoLocate();
     }
 
     @Override
@@ -53,7 +63,6 @@ public class MainActivity extends BaseFlipActivity {
         super.onResume();
         if (Prefs.getPlace() != null) {
             TabBar.bind(this, TabBar.Tab.HOME);
-            load(false);
         }
     }
 
@@ -62,30 +71,95 @@ public class MainActivity extends BaseFlipActivity {
         return SectionNav.Section.HOME;
     }
 
+    /**
+     * Show disk/memory cache right away (offline-friendly), then fetch fresh data.
+     * force=true always hits the network after the paint.
+     */
     private void load(boolean force) {
         final Place place = Prefs.getPlace();
         if (place == null) return;
         LinearLayout current = findViewById(R.id.currentBody);
         LinearLayout forecast = findViewById(R.id.forecastBody);
-        current.removeAllViews();
-        forecast.removeAllViews();
-        ThemeColors t = Prefs.getTheme();
-        add(current, place.label, t.text, 20, true, 0);
-        add(current, "Loading…", t.dim, 15, false, 0);
+        if (current == null || forecast == null) return;
+
+        ForecastBundle cached = WeatherRepository.peekCached(place);
+        if (cached != null) {
+            render(cached, place);
+            // Soft cue that a refresh is in flight
+            TextView soft = findViewById(R.id.softKeys);
+            if (soft != null) soft.setText("Updating…  ·  ←→ tabs  ·  # Menu");
+        } else {
+            current.removeAllViews();
+            forecast.removeAllViews();
+            ThemeColors t = Prefs.getTheme();
+            add(current, place.label, t.text, 20, true, 0);
+            add(current, "Loading…", t.dim, 15, false, 0);
+        }
+
         Http.IO.execute(() -> {
             try {
                 ForecastBundle b = WeatherRepository.get(place, force);
                 if (Prefs.alertsEnabled()) AlertNotifier.notifyNew(MainActivity.this, b.alerts);
-                runOnUiThread(() -> render(b, place));
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    render(b, place);
+                    TextView soft = findViewById(R.id.softKeys);
+                    if (soft != null) soft.setText("←→ tabs  ·  ↓ 10-day  ·  OK details  ·  # Menu");
+                });
             } catch (Exception e) {
                 runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    if (cached != null) {
+                        // Keep cached UI; note the refresh failure briefly
+                        TextView soft = findViewById(R.id.softKeys);
+                        if (soft != null) soft.setText("Offline cache  ·  " + Http.niceError(e));
+                        return;
+                    }
                     current.removeAllViews();
                     forecast.removeAllViews();
+                    ThemeColors t = Prefs.getTheme();
                     add(current, place.label, t.text, 20, true, 0);
                     add(current, "Error: " + Http.niceError(e), t.dim, 15, false, 0);
                 });
             }
         });
+    }
+
+    /** Non-blocking: update place to nearest town when permission already granted. */
+    private void maybeAutoLocate() {
+        if (locateAttemptedThisProcess) return;
+        locateAttemptedThisProcess = true;
+        if (Build.VERSION.SDK_INT >= 23) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                    && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                return; // do not prompt on every Home open — Place tab owns permission UX
+            }
+        }
+        DeviceLocation.requestFix(this, new DeviceLocation.Callback() {
+            @Override public void onFix(double lat, double lon) {
+                Http.IO.execute(() -> {
+                    Place found = LocationLookup.reverse(lat, lon);
+                    if (found == null) return;
+                    Place cur = Prefs.getPlace();
+                    if (cur != null && roughlySame(cur, found)) return;
+                    Prefs.setPlace(found);
+                    runOnUiThread(() -> {
+                        if (!isFinishing()) load(true);
+                    });
+                });
+            }
+            @Override public void onError(String message) {
+                // Keep saved place; silent failure is intentional on launch.
+            }
+        });
+    }
+
+    private static boolean roughlySame(Place a, Place b) {
+        if (a == null || b == null) return false;
+        double dLat = a.lat - b.lat;
+        double dLon = a.lon - b.lon;
+        // ~3 km threshold — avoid thrashing the cache for tiny GPS jitter
+        return (dLat * dLat + dLon * dLon) < (0.03 * 0.03);
     }
 
     private void render(ForecastBundle b, Place place) {

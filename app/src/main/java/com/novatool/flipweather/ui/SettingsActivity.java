@@ -1,6 +1,7 @@
 package com.novatool.flipweather.ui;
 
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -11,7 +12,6 @@ import com.novatool.flipweather.data.Prefs;
 import com.novatool.flipweather.data.WeatherProvider;
 import com.novatool.flipweather.data.WeatherProviders;
 import com.novatool.flipweather.model.ThemeColors;
-import com.novatool.flipweather.util.Http;
 
 public class SettingsActivity extends BaseFlipActivity {
     @Override
@@ -27,7 +27,6 @@ public class SettingsActivity extends BaseFlipActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Re-assert Menu highlight after theme paint
         MenuButton.bind(this);
     }
 
@@ -41,7 +40,7 @@ public class SettingsActivity extends BaseFlipActivity {
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
 
-        addHeader(body, "Forecast source (HTTPS)", t);
+        addHeader(body, "Forecast source", t);
         for (final WeatherProvider p : WeatherProviders.all()) {
             boolean on = p.id().equals(Prefs.providerId());
             TextView row = row(body, (on ? "● " : "○ ") + p.displayName() + "\n" + p.detail(), t);
@@ -65,14 +64,39 @@ public class SettingsActivity extends BaseFlipActivity {
             render();
         });
 
-        addHeader(body, "About", t);
-        row(body, "Chinook 1.0.22\nFlip weather — ←→ tabs · # Menu · Clear exits Radar\n"
-                        + "E4830: LocationManager only · HTTPS\n" + Http.USER_AGENT, t)
-                .setClickable(false);
-        TextView help = row(body, "Help", t);
+        addHeader(body, "Appearance", t);
+        for (final ThemeColors th : ThemeColors.all()) {
+            boolean on = th.id.equals(Prefs.themeId());
+            TextView row = row(body, (on ? "● " : "○ ") + th.label, t);
+            row.setOnClickListener(v -> {
+                Prefs.setThemeId(th.id);
+                ThemeApplier.apply(this);
+                MenuButton.bind(this);
+                render();
+            });
+        }
+
+        addHeader(body, "Help & support", t);
+        TextView help = row(body, "Help\nHow to use Chinook on your flip phone", t);
         help.setOnClickListener(v -> startActivity(new Intent(this, HelpActivity.class)));
-        TextView alertsScreen = row(body, "Open Alerts", t);
+        TextView alertsScreen = row(body, "Alerts\nView active watches, warnings, and air quality", t);
         alertsScreen.setOnClickListener(v -> startActivity(new Intent(this, AlertsActivity.class)));
+
+        addHeader(body, "About", t);
+        String ver = versionName();
+        TextView about = row(body, "About Chinook\nVersion " + ver, t);
+        about.setOnClickListener(v -> OnboardingDialogs.showAbout(this));
+        TextView terms = row(body, "Terms of Use", t);
+        terms.setOnClickListener(v -> OnboardingDialogs.showTermsReadonly(this));
+    }
+
+    private String versionName() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pi.versionName;
+        } catch (Exception e) {
+            return "1.0.23";
+        }
     }
 
     private void addHeader(LinearLayout body, String text, ThemeColors t) {

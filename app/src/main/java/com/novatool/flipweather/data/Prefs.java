@@ -16,11 +16,19 @@ public final class Prefs {
         if (!sp.getBoolean("defaults_v15", false)) {
             sp.edit()
                     .putString("theme", "navy")
-                    .putString("provider", "open_meteo")
+                    .putString("provider", "nws")
                     .putBoolean("alerts_enabled", true)
                     .putBoolean("celsius", false)
                     .putBoolean("defaults_v15", true)
                     .apply();
+        }
+        // 1.0.23+: mark migration. New installs already get provider=nws from defaults_v15.
+        // Do not override an existing user's chosen forecast source.
+        if (!sp.getBoolean("defaults_v23", false)) {
+            SharedPreferences.Editor e = sp.edit();
+            if (!sp.contains("theme")) e.putString("theme", "navy");
+            e.putBoolean("defaults_v23", true);
+            e.apply();
         }
     }
 
@@ -29,16 +37,29 @@ public final class Prefs {
     public static boolean seenIntro() { return sp().getBoolean("seen_intro", false); }
     public static void setSeenIntro(boolean v) { sp().edit().putBoolean("seen_intro", v).apply(); }
 
+    public static boolean acceptedTerms() { return sp().getBoolean("accepted_terms_v1", false); }
+    public static void setAcceptedTerms(boolean v) { sp().edit().putBoolean("accepted_terms_v1", v).apply(); }
+
+    public static boolean chosenTheme() { return sp().getBoolean("chosen_theme_v1", false); }
+    public static void setChosenTheme(boolean v) { sp().edit().putBoolean("chosen_theme_v1", v).apply(); }
+
     public static boolean alertsEnabled() { return sp().getBoolean("alerts_enabled", true); }
     public static void setAlertsEnabled(boolean v) { sp().edit().putBoolean("alerts_enabled", v).apply(); }
 
     public static boolean celsius() { return sp().getBoolean("celsius", false); }
     public static void setCelsius(boolean v) { sp().edit().putBoolean("celsius", v).apply(); }
 
-    public static String providerId() { return sp().getString("provider", "open_meteo"); }
-    public static void setProviderId(String id) { sp().edit().putString("provider", id).apply(); }
+    public static String providerId() { return sp().getString("provider", "nws"); }
+    public static void setProviderId(String id) {
+        sp().edit().putString("provider", id).putBoolean("provider_user_set", true).apply();
+    }
 
-    public static ThemeColors getTheme() { return ThemeColors.navy(); }
+    public static String themeId() { return sp().getString("theme", "navy"); }
+    public static void setThemeId(String id) {
+        sp().edit().putString("theme", id).putBoolean("chosen_theme_v1", true).apply();
+    }
+
+    public static ThemeColors getTheme() { return ThemeColors.byId(themeId()); }
 
     public static Place getPlace() {
         if (!sp().contains("lat")) return null;
@@ -92,4 +113,18 @@ public final class Prefs {
     public static void setSeenLocationAccuracyTip(boolean v) {
         sp().edit().putBoolean("seen_location_accuracy_tip", v).apply();
     }
+
+    /** Disk forecast cache (JSON). Cleared/replaced when fresh data arrives. */
+    public static String forecastCacheJson() { return sp().getString("forecast_cache_json", ""); }
+    public static void setForecastCacheJson(String json) {
+        if (json == null || json.length() == 0) {
+            sp().edit().remove("forecast_cache_json").remove("forecast_cache_key").remove("forecast_cache_at").apply();
+        } else {
+            sp().edit().putString("forecast_cache_json", json).apply();
+        }
+    }
+    public static String forecastCacheKey() { return sp().getString("forecast_cache_key", ""); }
+    public static void setForecastCacheKey(String key) { sp().edit().putString("forecast_cache_key", key).apply(); }
+    public static long forecastCacheAt() { return sp().getLong("forecast_cache_at", 0L); }
+    public static void setForecastCacheAt(long at) { sp().edit().putLong("forecast_cache_at", at).apply(); }
 }

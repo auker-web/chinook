@@ -1,39 +1,36 @@
 package com.novatool.flipweather.ui;
 
+/** User guide only — About / legal live elsewhere (Settings → About). */
 final class HelpText {
     private HelpText() {}
 
     static final String HELP =
-            "Chinook — simple Flip weather\n"
-                    + "\n"
-                    + "Tabs (bottom)\n"
+            "Getting started\n"
+                    + "Use the tabs along the bottom, or press ← → to move between them:\n"
                     + "Home · Place · Hourly · Hunt · Radar\n"
-                    + "Press ← → anytime to move between tabs.\n"
-                    + "(On Place, ← → still change tabs — they do not move the cursor.)\n"
                     + "\n"
                     + "Home\n"
-                    + "Current conditions first. Scroll ↓ for the 10-day list.\n"
-                    + "↑↓ highlight a day · OK opens a plain-language write-up.\n"
-                    + "5 refreshes the forecast.\n"
+                    + "Shows current conditions first. Scroll down for the 10-day forecast.\n"
+                    + "↑ ↓ highlights a day. OK opens a plain-language summary.\n"
+                    + "Press 5 to refresh.\n"
                     + "\n"
                     + "Place\n"
-                    + "Use my location, or enter a ZIP / city.\n"
-                    + "* (or upper-left) switches ZIP ↔ City.\n"
-                    + "OK looks up. Digits type into the field.\n"
+                    + "Choose Use my location, enter a ZIP code, or search by city.\n"
+                    + "Press * (or the upper-left soft key) to switch ZIP ↔ City.\n"
+                    + "← → always change tabs, even while typing.\n"
                     + "\n"
                     + "Hourly & Hunt\n"
-                    + "↑↓ select a row · OK for details.\n"
+                    + "↑ ↓ selects a row. OK opens details.\n"
                     + "\n"
                     + "Radar\n"
-                    + "D-Pad pans the map. 1 / 3 zoom. 0 play/pause.\n"
-                    + "Exit button, Clear, or Back returns to Home.\n"
-                    + "(Pan keys stay the same.)\n"
+                    + "D-Pad pans the map. 1 and 3 zoom. 0 plays or pauses the loop.\n"
+                    + "Tap Exit, or press Clear / Back, to return Home.\n"
                     + "\n"
                     + "Menu\n"
-                    + "Top-right Menu # — or press the # key.\n"
-                    + "Forecast source, Celsius, alerts, Help.\n"
+                    + "Open Menu from the top-right button, or press #.\n"
+                    + "There you can change forecast source, units, alerts, and theme.\n"
                     + "\n"
-                    + "My Location (E4830)\n"
-                    + "Uses the phone GPS/Network only — no Google Play Services.\n"
-                    + "Names the nearest town/city; weather uses your coordinates.\n";
+                    + "Tips\n"
+                    + "Chinook keeps your last place and forecast so Home can open offline, then refreshes when a connection is available.\n"
+                    + "For My Location, turn on Location in phone settings and choose High accuracy when prompted.\n";
 }

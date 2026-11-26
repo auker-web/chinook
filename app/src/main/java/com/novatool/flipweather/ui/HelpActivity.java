@@ -12,5 +12,7 @@ public class HelpActivity extends BaseFlipActivity {
         setContentView(R.layout.activity_help);
         ((TextView) findViewById(R.id.title)).setText("Help");
         ((TextView) findViewById(R.id.helpBody)).setText(HelpText.HELP);
+        TextView soft = findViewById(R.id.softKeys);
+        if (soft != null) soft.setText("Back exits  ·  # Menu");
     }
 }

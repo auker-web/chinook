@@ -1,6 +1,7 @@
 package com.novatool.flipweather.ui;
 
 import android.app.Activity;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -15,13 +16,42 @@ public final class ThemeApplier {
 
     public static void apply(Activity a) {
         ThemeColors t = Prefs.getTheme();
+        float dens = a.getResources().getDisplayMetrics().density;
         View root = a.findViewById(R.id.root);
         if (root != null) root.setBackgroundColor(t.bg);
         View bar = a.findViewById(R.id.titleBar);
         if (bar != null) bar.setBackgroundColor(t.bar);
         TextView title = a.findViewById(R.id.title);
         if (title != null) title.setTextColor(t.text);
+
+        View current = a.findViewById(R.id.currentBody);
+        if (current != null) current.setBackground(roundRect(t.bar, 16 * dens));
+        View header = a.findViewById(R.id.forecastHeader);
+        if (header != null) {
+            header.setBackground(roundRect(t.bar, 12 * dens));
+            if (header instanceof TextView) ((TextView) header).setTextColor(t.accent);
+        }
+        View soft = a.findViewById(R.id.softKeys);
+        if (soft != null) {
+            soft.setBackground(roundRectTop(t.bar, 12 * dens));
+            if (soft instanceof TextView) ((TextView) soft).setTextColor(t.dim);
+        }
+
         paint(root, t);
+    }
+
+    private static GradientDrawable roundRect(int color, float radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(radius);
+        return d;
+    }
+
+    private static GradientDrawable roundRectTop(int color, float radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadii(new float[]{ radius, radius, radius, radius, 0, 0, 0, 0 });
+        return d;
     }
 
     private static void paint(View v, ThemeColors t) {

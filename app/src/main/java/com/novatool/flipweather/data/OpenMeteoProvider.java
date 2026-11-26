@@ -21,7 +21,9 @@ import java.util.TimeZone;
 public final class OpenMeteoProvider implements WeatherProvider {
     @Override public String id() { return "open_meteo"; }
     @Override public String displayName() { return "Open-Meteo"; }
-    @Override public String detail() { return "Global model forecast (HTTPS)"; }
+    @Override public String detail() {
+        return "Global forecasts worldwide";
+    }
 
     @Override
     public ForecastBundle fetch(Place place) throws Exception {

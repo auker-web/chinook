@@ -21,8 +21,10 @@ import java.util.Locale;
 /** U.S. NWS api.weather.gov — HTTPS + User-Agent required. */
 public final class NwsProvider implements WeatherProvider {
     @Override public String id() { return "nws"; }
-    @Override public String displayName() { return "NWS"; }
-    @Override public String detail() { return "U.S. National Weather Service (HTTPS)"; }
+    @Override public String displayName() { return "National Weather Service"; }
+    @Override public String detail() {
+        return "Default · Official U.S. forecasts (states & territories)";
+    }
 
     @Override
     public ForecastBundle fetch(Place place) throws Exception {

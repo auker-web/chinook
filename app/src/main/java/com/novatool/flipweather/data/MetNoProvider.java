@@ -24,7 +24,9 @@ import java.util.Map;
 public final class MetNoProvider implements WeatherProvider {
     @Override public String id() { return "met_no"; }
     @Override public String displayName() { return "MET Norway"; }
-    @Override public String detail() { return "Norwegian Meteorological Institute (HTTPS)"; }
+    @Override public String detail() {
+        return "Nordic & Arctic high-resolution · Global elsewhere (ECMWF)";
+    }
 
     @Override
     public ForecastBundle fetch(Place place) throws Exception {

@@ -15,18 +15,45 @@ public final class WeatherRepository {
     private WeatherRepository() {}
 
     public static ForecastBundle get(Place place, boolean force) throws Exception {
-        String key = place.lat + "," + place.lon + "|" + Prefs.providerId();
+        String key = ForecastCache.keyFor(place, Prefs.providerId());
         if (!force && cache != null && key.equals(cacheKey) && System.currentTimeMillis() - cacheAt < 10 * 60 * 1000L) {
             return cache;
         }
-        WeatherProvider provider = WeatherProviders.byId(Prefs.providerId());
-        ForecastBundle bundle = provider.fetch(place);
+        Exception last = null;
+        ForecastBundle bundle = null;
+        try {
+            WeatherProvider provider = WeatherProviders.byId(Prefs.providerId());
+            bundle = provider.fetch(place);
+        } catch (Exception e) {
+            last = e;
+            // NWS is U.S.-only — soft-fall back to Open-Meteo so Home still works abroad.
+            if ("nws".equals(Prefs.providerId())) {
+                try {
+                    bundle = new OpenMeteoProvider().fetch(place);
+                } catch (Exception e2) {
+                    last = e2;
+                }
+            }
+        }
+        if (bundle == null) {
+            ForecastBundle disk = ForecastCache.load(place);
+            if (disk != null) return disk;
+            throw last != null ? last : new Exception("No forecast available");
+        }
         List<WeatherAlert> alerts = new ArrayList<>();
         try { alerts = AlertFetcher.fetch(place); } catch (Exception ignored) {}
         bundle = new ForecastBundle(bundle.current, bundle.days, bundle.hours, alerts, bundle.providerName);
         cache = bundle;
         cacheKey = key;
         cacheAt = System.currentTimeMillis();
+        ForecastCache.save(place, bundle); // clears previous, writes new
         return bundle;
+    }
+
+    /** Instant disk snapshot for offline paint (may be null). */
+    public static ForecastBundle peekCached(Place place) {
+        String key = ForecastCache.keyFor(place, Prefs.providerId());
+        if (cache != null && key.equals(cacheKey)) return cache;
+        return ForecastCache.load(place);
     }
 }
