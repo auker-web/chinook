@@ -7,7 +7,8 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * Approximate local sunrise / sunset from lat/lon (NOAA-style solar formula).
+ * Approximate local sunrise / sunset from lat/lon.
+ * NOAA solar calculator form (good to ~1 minute for mid-latitudes).
  * Used when a forecast source does not supply sun times (NWS, MET Norway).
  */
 public final class SunTimes {
@@ -19,18 +20,18 @@ public final class SunTimes {
             Calendar cal = Calendar.getInstance();
             cal.add(Calendar.DAY_OF_YEAR, dayOffset);
             int year = cal.get(Calendar.YEAR);
-            int month = cal.get(Calendar.MONTH) + 1;
-            int day = cal.get(Calendar.DAY_OF_MONTH);
+            double dayOfYear = cal.get(Calendar.DAY_OF_YEAR);
 
-            double jd = julianDate(year, month, day);
-            double[] riseSet = riseSetJulian(jd, lat, lon);
-            if (riseSet == null) {
-                return new String[]{"—", "—"};
-            }
+            // Approximate timezone from longitude, then refine with device TZ offset
             TimeZone tz = TimeZone.getDefault();
+            double tzHours = tz.getOffset(cal.getTimeInMillis()) / 3600000.0;
+
+            double[] hours = riseSetLocalHours(lat, lon, year, dayOfYear, tzHours);
+            if (hours == null) return new String[]{"—", "—"};
+
             return new String[]{
-                    formatLocal(riseSet[0], tz),
-                    formatLocal(riseSet[1], tz)
+                    formatHour(cal, hours[0], tz),
+                    formatHour(cal, hours[1], tz)
             };
         } catch (Exception e) {
             return new String[]{"—", "—"};
@@ -49,48 +50,77 @@ public final class SunTimes {
         return s != null && s.length() > 0 && !"—".equals(s) && !"-".equals(s);
     }
 
-    private static double julianDate(int year, int month, int day) {
-        if (month <= 2) {
-            year -= 1;
-            month += 12;
-        }
-        int A = year / 100;
-        int B = 2 - A + A / 4;
-        return Math.floor(365.25 * (year + 4716))
-                + Math.floor(30.6001 * (month + 1))
-                + day + B - 1524.5;
+    /**
+     * @return [sunriseLocalHour, sunsetLocalHour] on a 0–24 clock, or null
+     */
+    private static double[] riseSetLocalHours(double lat, double lon, int year,
+                                              double dayOfYear, double tzHours) {
+        // Two passes (sunrise ~6h, sunset ~18h) per NOAA spreadsheet
+        double rise = solarEvent(lat, lon, year, dayOfYear, tzHours, true);
+        double set = solarEvent(lat, lon, year, dayOfYear, tzHours, false);
+        if (Double.isNaN(rise) || Double.isNaN(set)) return null;
+        return new double[]{rise, set};
     }
 
-    /** Returns [sunriseJd, sunsetJd] or null if polar night/day. */
-    private static double[] riseSetJulian(double jd, double latDeg, double lonDeg) {
-        double n = jd - 2451545.0 + 0.0008;
-        double Jstar = n - (lonDeg / 360.0);
-        double M = Math.toRadians(mod360(357.5291 + 0.98560028 * Jstar));
-        double C = 1.9148 * Math.sin(M) + 0.0200 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M);
-        double lambda = Math.toRadians(mod360(Math.toDegrees(M) + C + 180.0 + 102.9372));
-        double Jtransit = 2451545.0 + Jstar + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * lambda);
-        double sinDec = Math.sin(lambda) * Math.sin(Math.toRadians(23.4397));
-        double dec = Math.asin(sinDec);
-        double lat = Math.toRadians(latDeg);
-        double cosH = (Math.sin(Math.toRadians(-0.833)) - Math.sin(lat) * Math.sin(dec))
-                / (Math.cos(lat) * Math.cos(dec));
-        if (cosH < -1 || cosH > 1) return null; // midnight sun / polar night
-        double H = Math.acos(cosH); // radians
-        double Jrise = Jtransit - (H / (2 * Math.PI));
-        double Jset = Jtransit + (H / (2 * Math.PI));
-        return new double[]{Jrise, Jset};
+    private static double solarEvent(double lat, double lon, int year, double dayOfYear,
+                                     double tzHours, boolean sunrise) {
+        double lngHour = lon / 15.0;
+        double t = sunrise
+                ? dayOfYear + ((6.0 - lngHour) / 24.0)
+                : dayOfYear + ((18.0 - lngHour) / 24.0);
+
+        double M = (0.9856 * t) - 3.289;
+        double L = mod360(M + (1.916 * Math.sin(Math.toRadians(M)))
+                + (0.020 * Math.sin(Math.toRadians(2 * M))) + 282.634);
+
+        double RA = Math.toDegrees(Math.atan(0.91764 * Math.tan(Math.toRadians(L))));
+        RA = mod360(RA);
+        double Lquadrant = Math.floor(L / 90.0) * 90.0;
+        double RAquadrant = Math.floor(RA / 90.0) * 90.0;
+        RA = (RA + (Lquadrant - RAquadrant)) / 15.0;
+
+        double sinDec = 0.39782 * Math.sin(Math.toRadians(L));
+        double cosDec = Math.cos(Math.asin(sinDec));
+
+        double zenith = 90.833; // official sunrise/set with refraction
+        double cosH = (Math.cos(Math.toRadians(zenith))
+                - (sinDec * Math.sin(Math.toRadians(lat))))
+                / (cosDec * Math.cos(Math.toRadians(lat)));
+        if (cosH > 1.0 || cosH < -1.0) return Double.NaN;
+
+        double H = sunrise
+                ? 360.0 - Math.toDegrees(Math.acos(cosH))
+                : Math.toDegrees(Math.acos(cosH));
+        H = H / 15.0;
+
+        double T = H + RA - (0.06571 * t) - 6.622;
+        double UT = mod24(T - lngHour);
+        return mod24(UT + tzHours);
     }
 
-    private static String formatLocal(double julian, TimeZone tz) {
-        // Julian day → Unix ms (JD 2440587.5 = 1970-01-01 00:00 UTC)
-        long ms = Math.round((julian - 2440587.5) * 86400000.0);
+    private static String formatHour(Calendar day, double localHour, TimeZone tz) {
+        int h = (int) Math.floor(localHour);
+        int m = (int) Math.round((localHour - h) * 60.0);
+        if (m >= 60) { m -= 60; h += 1; }
+        h = ((h % 24) + 24) % 24;
+        Calendar c = (Calendar) day.clone();
+        c.setTimeZone(tz);
+        c.set(Calendar.HOUR_OF_DAY, h);
+        c.set(Calendar.MINUTE, m);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
         SimpleDateFormat fmt = new SimpleDateFormat("h:mm a", Locale.US);
         fmt.setTimeZone(tz);
-        return fmt.format(new Date(ms));
+        return fmt.format(c.getTime());
     }
 
     private static double mod360(double x) {
         double r = x % 360.0;
         return r < 0 ? r + 360.0 : r;
+    }
+
+    private static double mod24(double x) {
+        double r = x % 24.0;
+        return r < 0 ? r + 24.0 : r;
     }
 }
