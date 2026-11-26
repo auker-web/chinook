@@ -235,12 +235,20 @@ public class MainActivity extends BaseFlipActivity {
         addHero(current, place.label, WeatherIcons.glyph(b.current.weatherCode), t);
         add(current, "TODAY · " + b.providerName, t.accent, 12, true, 2);
         add(current, Format.temp(b.current.tempF, c) + u + "  " + b.current.summary, t.text, 22, true, 4);
+        String rise = b.current.sunrise;
+        String set = b.current.sunset;
+        if (!com.novatool.flipweather.util.SunTimes.usable(rise)
+                || !com.novatool.flipweather.util.SunTimes.usable(set)) {
+            String[] sun = com.novatool.flipweather.util.SunTimes.forDay(place.lat, place.lon, 0);
+            if (!com.novatool.flipweather.util.SunTimes.usable(rise)) rise = sun[0];
+            if (!com.novatool.flipweather.util.SunTimes.usable(set)) set = sun[1];
+        }
         add(current, "Feels " + Format.temp(b.current.feelsF, c) + u
                 + "  ·  Hum " + b.current.humidity + "%"
                 + "\nWind " + b.current.windDir + " " + Math.round(b.current.windMph)
                 + " mph (gust " + Math.round(b.current.gustMph) + ")"
                 + "\nH " + Format.temp(b.current.highF, c) + "  L " + Format.temp(b.current.lowF, c)
-                + "  ·  Sun " + b.current.sunrise + "–" + b.current.sunset, t.dim, 14, false, 2);
+                + "\nSunrise " + rise + "  ·  Sunset " + set, t.dim, 14, false, 2);
         add(current, "OK for full details", t.accent, 12, true, 6);
 
         // Current conditions box is the primary focused surface on Home

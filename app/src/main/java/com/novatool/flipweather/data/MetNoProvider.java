@@ -8,6 +8,7 @@ import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
 import com.novatool.flipweather.util.Solunar;
+import com.novatool.flipweather.util.SunTimes;
 import com.novatool.flipweather.util.WeatherIcons;
 
 import org.json.JSONArray;
@@ -75,8 +76,10 @@ public final class MetNoProvider implements WeatherProvider {
             String summary = Format.summary(wc);
             Solunar sol = Solunar.forDay(idx, place.lat, wc, a[2], 20);
             String label = idx == 0 ? "Today" : dayLabel(e.getKey());
+            String[] sun = SunTimes.forDay(place.lat, place.lon, idx);
             days.add(new DayForecast(label, a[0], a[1], summary, wc, 20, 0, a[2],
-                    sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon));
+                    sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon,
+                    sun[0], sun[1]));
             idx++;
         }
 
@@ -92,11 +95,12 @@ public final class MetNoProvider implements WeatherProvider {
         }
 
         int nowCode = hours.isEmpty() ? 3 : hours.get(0).weatherCode;
+        String[] todaySun = SunTimes.forDay(place.lat, place.lon, 0);
         CurrentWeather current = new CurrentWeather(
                 tempF, tempF, humidity, windMph, windMph, windDir, Format.summary(nowCode), nowCode,
                 days.isEmpty() ? tempF : days.get(0).highF,
                 days.isEmpty() ? tempF : days.get(0).lowF,
-                "—", "—"
+                todaySun[0], todaySun[1]
         );
         return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName());
     }

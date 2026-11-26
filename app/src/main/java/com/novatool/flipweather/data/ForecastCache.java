@@ -137,6 +137,8 @@ public final class ForecastCache {
         o.put("huntScore", d.huntScore);
         o.put("fishScore", d.fishScore);
         o.put("moon", d.moon);
+        o.put("sunrise", d.sunrise);
+        o.put("sunset", d.sunset);
         return o;
     }
 
@@ -146,7 +148,8 @@ public final class ForecastCache {
                 o.optString("summary", ""), o.optInt("weatherCode"),
                 o.optInt("precipChance"), o.optDouble("precipIn"), o.optDouble("windMph"),
                 o.optString("bestHunt", ""), o.optString("bestFish", ""),
-                o.optInt("huntScore"), o.optInt("fishScore"), o.optString("moon", ""));
+                o.optInt("huntScore"), o.optInt("fishScore"), o.optString("moon", ""),
+                o.optString("sunrise", ""), o.optString("sunset", ""));
     }
 
     private static JSONObject hourJson(HourForecast h) throws Exception {

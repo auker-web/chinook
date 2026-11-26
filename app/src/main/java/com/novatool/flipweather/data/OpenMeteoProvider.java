@@ -8,6 +8,7 @@ import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
 import com.novatool.flipweather.util.Solunar;
+import com.novatool.flipweather.util.SunTimes;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -57,6 +58,13 @@ public final class OpenMeteoProvider implements WeatherProvider {
         double gust = Format.num(cur.opt("wind_gusts_10m"));
         if (gust == 0) gust = wind;
 
+        String curRise = shortTime(dSunr.optString(0, ""));
+        String curSet = shortTime(dSuns.optString(0, ""));
+        if (!SunTimes.usable(curRise) || !SunTimes.usable(curSet)) {
+            String[] computed = SunTimes.forDay(place.lat, place.lon, 0);
+            if (!SunTimes.usable(curRise)) curRise = computed[0];
+            if (!SunTimes.usable(curSet)) curSet = computed[1];
+        }
         CurrentWeather current = new CurrentWeather(
                 Format.num(cur.opt("temperature_2m")),
                 Format.num(cur.opt("apparent_temperature")),
@@ -65,7 +73,7 @@ public final class OpenMeteoProvider implements WeatherProvider {
                 Format.windDir(Format.num(cur.opt("wind_direction_10m"))),
                 Format.summary(code), code,
                 Format.num(dMax.opt(0)), Format.num(dMin.opt(0)),
-                shortTime(dSunr.optString(0, "")), shortTime(dSuns.optString(0, ""))
+                curRise, curSet
         );
 
         ArrayList<DayForecast> days = new ArrayList<>();
@@ -74,11 +82,19 @@ public final class OpenMeteoProvider implements WeatherProvider {
             int precip = Format.numInt(dPrecipP.opt(i));
             double windMph = Format.num(dWind.opt(i));
             Solunar sol = Solunar.forDay(i, place.lat, wc, windMph, precip);
+            String rise = shortTime(dSunr.optString(i, ""));
+            String set = shortTime(dSuns.optString(i, ""));
+            if (!SunTimes.usable(rise) || !SunTimes.usable(set)) {
+                String[] computed = SunTimes.forDay(place.lat, place.lon, i);
+                if (!SunTimes.usable(rise)) rise = computed[0];
+                if (!SunTimes.usable(set)) set = computed[1];
+            }
             days.add(new DayForecast(
                     dayLabel(dTimes.getString(i), i),
                     Format.num(dMax.opt(i)), Format.num(dMin.opt(i)),
                     Format.summary(wc), wc, precip, Format.num(dPrecip.opt(i)), windMph,
-                    sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon
+                    sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon,
+                    rise, set
             ));
         }
 

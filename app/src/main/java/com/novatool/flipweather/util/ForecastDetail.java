@@ -36,11 +36,9 @@ public final class ForecastDetail {
         sb.append("Today's range\n");
         sb.append("High ").append(Format.temp(cur.highF, c)).append(u);
         sb.append("  ·  Low ").append(Format.temp(cur.lowF, c)).append(u).append('\n');
-        if (nonEmpty(cur.sunrise) || nonEmpty(cur.sunset)) {
-            sb.append("Sunrise ").append(nullToEmpty(cur.sunrise));
-            sb.append("  ·  Sunset ").append(nullToEmpty(cur.sunset)).append('\n');
-        }
-        sb.append('\n');
+        String[] sun = resolveSun(cur.sunrise, cur.sunset, place, 0);
+        sb.append("Sunrise ").append(sun[0]);
+        sb.append("  ·  Sunset ").append(sun[1]).append("\n\n");
 
         sb.append(windAdvice(cur.windMph)).append('\n');
         sb.append(tempAdvice(cur.highF, cur.lowF)).append('\n');
@@ -61,7 +59,6 @@ public final class ForecastDetail {
     }
 
     private static String nullToEmpty(String s) { return s == null ? "" : s; }
-    private static boolean nonEmpty(String s) { return s != null && s.length() > 0; }
 
     public static String forDay(DayForecast d, Place place) {
         boolean c = Prefs.celsius();
@@ -75,6 +72,9 @@ public final class ForecastDetail {
         sb.append(narrative(d.weatherCode)).append("\n\n");
         sb.append("High ").append(Format.temp(d.highF, c)).append(u);
         sb.append("  ·  Low ").append(Format.temp(d.lowF, c)).append(u).append('\n');
+        String[] sun = resolveSun(d.sunrise, d.sunset, place, dayOffsetHint(d.label));
+        sb.append("Sunrise ").append(sun[0]);
+        sb.append("  ·  Sunset ").append(sun[1]).append('\n');
         sb.append("Precipitation chance: ").append(d.precipChance).append('%');
         if (d.precipIn >= 0.01) {
             sb.append(" (").append(String.format(java.util.Locale.US, "%.2f", d.precipIn))
@@ -132,6 +132,9 @@ public final class ForecastDetail {
         sb.append(narrative(d.weatherCode)).append('\n');
         sb.append("High ").append(Format.temp(d.highF, c)).append(u);
         sb.append("  ·  Low ").append(Format.temp(d.lowF, c)).append(u).append('\n');
+        String[] sun = resolveSun(d.sunrise, d.sunset, place, dayOffsetHint(d.label));
+        sb.append("Sunrise ").append(sun[0]);
+        sb.append("  ·  Sunset ").append(sun[1]).append('\n');
         sb.append("Rain chance ").append(d.precipChance).append("%");
         if (d.precipIn >= 0.01) {
             sb.append(", ~").append(String.format(java.util.Locale.US, "%.2f", d.precipIn)).append(" in");
@@ -141,6 +144,28 @@ public final class ForecastDetail {
         sb.append("Moon phase: ").append(d.moon).append('\n');
         sb.append("\nGuidance only — check local regs and conditions.");
         return sb.toString();
+    }
+
+    private static String[] resolveSun(String rise, String set, Place place, int dayOffset) {
+        String r = rise;
+        String s = set;
+        if ((!SunTimes.usable(r) || !SunTimes.usable(s)) && place != null) {
+            String[] computed = SunTimes.forDay(place.lat, place.lon, Math.max(0, dayOffset));
+            if (!SunTimes.usable(r)) r = computed[0];
+            if (!SunTimes.usable(s)) s = computed[1];
+        }
+        if (!SunTimes.usable(r)) r = "—";
+        if (!SunTimes.usable(s)) s = "—";
+        return new String[]{r, s};
+    }
+
+    /** Rough day index from label when cache predates stored sunrise fields. */
+    private static int dayOffsetHint(String label) {
+        if (label == null) return 0;
+        String l = label.toLowerCase(java.util.Locale.US);
+        if (l.contains("today") || l.contains("this afternoon") || l.contains("overnight")) return 0;
+        if (l.contains("tomorrow")) return 1;
+        return 0;
     }
 
     private static String narrative(int code) {

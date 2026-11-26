@@ -8,6 +8,7 @@ import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
 import com.novatool.flipweather.util.Solunar;
+import com.novatool.flipweather.util.SunTimes;
 import com.novatool.flipweather.util.WeatherIcons;
 
 import org.json.JSONArray;
@@ -65,15 +66,19 @@ public final class NwsProvider implements WeatherProvider {
             int precip = precip(p);
             String summary = p.optString("shortForecast", "Weather");
             int wc = WeatherIcons.fromText(summary);
-            Solunar sol = Solunar.forDay(days.size(), place.lat, wc, windMph, precip);
+            int dayIdx = days.size();
+            Solunar sol = Solunar.forDay(dayIdx, place.lat, wc, windMph, precip);
+            String[] sun = SunTimes.forDay(place.lat, place.lon, dayIdx);
             days.add(new DayForecast(label, high, low, summary,
-                    wc, precip, 0, windMph, sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon));
+                    wc, precip, 0, windMph, sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon,
+                    sun[0], sun[1]));
         }
 
         JSONObject now = hPeriods.length() > 0 ? hPeriods.getJSONObject(0) : new JSONObject();
         double nowTemp = toF(now);
         String nowSummary = now.optString("shortForecast", "Weather");
         int nowCode = WeatherIcons.fromText(nowSummary);
+        String[] todaySun = SunTimes.forDay(place.lat, place.lon, 0);
         CurrentWeather current = new CurrentWeather(
                 nowTemp, nowTemp,
                 now.optJSONObject("relativeHumidity") != null
@@ -82,7 +87,7 @@ public final class NwsProvider implements WeatherProvider {
                 nowSummary, nowCode,
                 days.isEmpty() ? nowTemp : days.get(0).highF,
                 days.isEmpty() ? nowTemp : days.get(0).lowF,
-                "—", "—"
+                todaySun[0], todaySun[1]
         );
 
         ArrayList<HourForecast> hours = new ArrayList<>();
