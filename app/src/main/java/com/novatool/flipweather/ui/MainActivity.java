@@ -55,7 +55,7 @@ public class MainActivity extends BaseFlipActivity {
         findViewById(R.id.alertBanner).setOnClickListener(v ->
                 startActivity(new Intent(this, AlertsActivity.class)));
         TextView soft = findViewById(R.id.softKeys);
-        if (soft != null) soft.setText("OK details  ·  ←→ tabs  ·  # Menu");
+        if (soft != null) soft.setText("OK details  ·  ↑↓ alerts  ·  ←→ tabs  ·  # Menu");
         // Paint cached weather immediately, then refresh + silent locate.
         load(true);
         maybeAutoLocate();
@@ -115,7 +115,7 @@ public class MainActivity extends BaseFlipActivity {
                     render(b, place);
                     hideStatusBanner();
                     TextView soft = findViewById(R.id.softKeys);
-                    if (soft != null) soft.setText("OK details  ·  ←→ tabs  ·  # Menu");
+                    if (soft != null) soft.setText("OK details  ·  ↑↓ alerts  ·  ←→ tabs  ·  # Menu");
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -222,14 +222,27 @@ public class MainActivity extends BaseFlipActivity {
         boolean c = Prefs.celsius();
         String u = c ? "°C" : "°F";
 
+        final float dens = getResources().getDisplayMetrics().density;
+        final int panel = t.panel;
+        final int focusFill = t.focus;
+        final int alertFill = 0xFFE85D5D;
+        final int alertFocus = 0xFFFF6B6B;
+
         TextView banner = findViewById(R.id.alertBanner);
-        if (Prefs.alertsEnabled() && !b.alerts.isEmpty()) {
-            WeatherAlert a = b.alerts.get(0);
-            String more = b.alerts.size() > 1 ? "  (+" + (b.alerts.size() - 1) + " more)" : "";
-            banner.setText("⚠ " + a.event + more + " — tap for details");
-            banner.setVisibility(View.VISIBLE);
-        } else {
-            banner.setVisibility(View.GONE);
+        if (banner != null) {
+            if (Prefs.alertsEnabled() && !b.alerts.isEmpty()) {
+                WeatherAlert a = b.alerts.get(0);
+                String more = b.alerts.size() > 1 ? "  (+" + (b.alerts.size() - 1) + " more)" : "";
+                banner.setText("⚠ " + a.event + more + "\nOK for alert details");
+                banner.setVisibility(View.VISIBLE);
+                FocusRows.bindSelectable(banner, dens, alertFill, alertFocus, () ->
+                        startActivity(new Intent(this, AlertsActivity.class)));
+            } else {
+                banner.setVisibility(View.GONE);
+                banner.setFocusable(false);
+                banner.setOnClickListener(null);
+                banner.setOnFocusChangeListener(null);
+            }
         }
 
         addHero(current, place.label, WeatherIcons.glyph(b.current.weatherCode), t);
@@ -251,17 +264,9 @@ public class MainActivity extends BaseFlipActivity {
                 + "\nSunrise " + rise + "  ·  Sunset " + set, t.dim, 14, false, 2);
         add(current, "OK for full details", t.accent, 12, true, 6);
 
-        // Current conditions box is the primary focused surface on Home
-        final float dens = getResources().getDisplayMetrics().density;
-        current.setFocusable(true);
-        current.setFocusableInTouchMode(true);
-        current.setClickable(true);
-        current.setDescendantFocusability(LinearLayout.FOCUS_BLOCK_DESCENDANTS);
-        FocusRows.applyFocusChrome(current, false, dens);
-        current.setOnFocusChangeListener((v, hasFocus) ->
-                FocusRows.applyFocusChrome(v, hasFocus, dens));
-        current.setOnClickListener(v -> openCurrentDetails());
-        current.post(current::requestFocus);
+        // Current conditions box — always re-paint ring after focus lands
+        FocusRows.bindSelectable(current, dens, panel, focusFill, this::openCurrentDetails);
+        FocusRows.takeFocus(current, dens, panel, focusFill);
 
         // Point users to the dedicated Days tab (easier than scrolling under current)
         int dayCount = b.days.size();
@@ -331,12 +336,31 @@ public class MainActivity extends BaseFlipActivity {
             startActivity(i);
             return true;
         }
+        // Explicit ↑↓ between alert banner and current box (ScrollView can confuse focusSearch)
+        View banner = findViewById(R.id.alertBanner);
+        View current = findViewById(R.id.currentBody);
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP
+                && current != null && current.hasFocus()
+                && banner != null && banner.getVisibility() == View.VISIBLE && banner.isFocusable()) {
+            banner.requestFocus();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                && banner != null && banner.hasFocus()
+                && current != null && current.isFocusable()) {
+            current.requestFocus();
+            return true;
+        }
         return super.onKeyDown(keyCode, event);
     }
 
     @Override
     protected void onOk() {
         View f = getCurrentFocus();
+        if (f != null && f.getId() == R.id.alertBanner) {
+            startActivity(new Intent(this, AlertsActivity.class));
+            return;
+        }
         if (f != null && f.getId() == R.id.currentBody) {
             openCurrentDetails();
             return;

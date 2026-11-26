@@ -33,9 +33,13 @@ public final class ThemeApplier {
         }
 
         View current = a.findViewById(R.id.currentBody);
-        if (current != null) {
+        if (current != null && current.isFocusable()) {
             // Preserve focus ring if Home already focused the current box
             FocusRows.applyFocusChrome(current, current.hasFocus(), dens);
+        }
+        View alert = a.findViewById(R.id.alertBanner);
+        if (alert != null && alert.getVisibility() == View.VISIBLE && alert.isFocusable()) {
+            FocusRows.applyFocusChrome(alert, alert.hasFocus(), dens, 0xFFE85D5D, 0xFFFF6B6B);
         }
         View header = a.findViewById(R.id.forecastHeader);
         if (header != null) {
@@ -72,10 +76,10 @@ public final class ThemeApplier {
         d.setCornerRadius(12 * dens);
         if (focused) {
             d.setColor(t.focus);
-            d.setStroke(Math.max(3, (int) (3.5f * dens)), 0xFFFFFFFF);
+            d.setStroke(Math.max(4, (int) (4.5f * dens)), 0xFFFFFFFF);
         } else {
             d.setColor(t.panel);
-            d.setStroke(Math.max(1, (int) dens), t.bar);
+            d.setStroke(Math.max(2, (int) (2 * dens)), 0xFF9AA8B8);
         }
         return d;
     }

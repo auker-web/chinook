@@ -62,18 +62,67 @@ public final class FocusRows {
     /** High-contrast focus ring — thick bright outline Flip users can see. */
     public static void applyFocusChrome(View v, boolean focused, float dens) {
         ThemeColors t = Prefs.getTheme();
+        applyFocusChrome(v, focused, dens, t.panel, t.focus);
+    }
+
+    /** Focus ring with custom fill colors (e.g. red alert banner). */
+    public static void applyFocusChrome(View v, boolean focused, float dens,
+                                        int fillNormal, int fillFocused) {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(12 * dens);
         if (focused) {
-            d.setColor(t.focus);
-            // Outer ring: bright white so it reads on every theme
-            int stroke = Math.max(3, (int) (3.5f * dens));
+            d.setColor(fillFocused);
+            // Thick white ring — Flip screens need a strong edge
+            int stroke = Math.max(4, (int) (4.5f * dens));
             d.setStroke(stroke, 0xFFFFFFFF);
         } else {
-            d.setColor(t.panel);
-            d.setStroke(Math.max(1, (int) dens), t.bar);
+            d.setColor(fillNormal);
+            d.setStroke(Math.max(2, (int) (2 * dens)), 0xFF9AA8B8);
         }
         v.setBackground(d);
+    }
+
+    /**
+     * Wire a view as a Flip-selectable surface with a reliable focus ring.
+     * Always re-paints after requestFocus so an already-focused view still shows the ring.
+     */
+    public static void bindSelectable(View v, float dens, int fillNormal, int fillFocused,
+                                      Runnable onActivate) {
+        if (v == null) return;
+        v.setFocusable(true);
+        v.setFocusableInTouchMode(true);
+        v.setClickable(true);
+        if (v instanceof ViewGroup) {
+            ((ViewGroup) v).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
+        applyFocusChrome(v, false, dens, fillNormal, fillFocused);
+        v.setOnFocusChangeListener((view, hasFocus) ->
+                applyFocusChrome(view, hasFocus, dens, fillNormal, fillFocused));
+        if (onActivate != null) {
+            v.setOnClickListener(view -> onActivate.run());
+            v.setOnKeyListener((view, keyCode, event) -> {
+                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (Keys.isOk(keyCode)) {
+                    view.performClick();
+                    return true;
+                }
+                return false;
+            });
+        }
+    }
+
+    /** Request focus and force-paint the ring (handles already-focused case). */
+    public static void takeFocus(View v, float dens, int fillNormal, int fillFocused) {
+        if (v == null) return;
+        v.post(() -> {
+            v.requestFocus();
+            applyFocusChrome(v, v.hasFocus(), dens, fillNormal, fillFocused);
+        });
+    }
+
+    public static void takeFocus(View v, float dens) {
+        ThemeColors t = Prefs.getTheme();
+        takeFocus(v, dens, t.panel, t.focus);
     }
 
     public static void ensureVisible(View v) {
