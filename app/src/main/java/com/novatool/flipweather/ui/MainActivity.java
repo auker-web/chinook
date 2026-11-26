@@ -108,7 +108,7 @@ public class MainActivity extends BaseFlipActivity {
                     render(b, place);
                     hideStatusBanner();
                     TextView soft = findViewById(R.id.softKeys);
-                    if (soft != null) soft.setText("←→ tabs  ·  ↓ 10-day  ·  OK details  ·  # Menu");
+                    if (soft != null) soft.setText("←→ tabs  ·  Days = forecast  ·  # Menu");
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
