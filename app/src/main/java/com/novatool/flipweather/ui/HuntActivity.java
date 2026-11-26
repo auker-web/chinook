@@ -50,13 +50,26 @@ public class HuntActivity extends BaseFlipActivity {
             addPlain(body, "Set a place first.", t.dim);
             return;
         }
-        addPlain(body, "Loading…", t.dim);
+        ForecastBundle cached = WeatherRepository.peekCached(place);
+        if (cached != null && cached.days != null && !cached.days.isEmpty()) {
+            render(cached, place);
+        } else {
+            addPlain(body, "Loading…", t.dim);
+        }
         Http.IO.execute(() -> {
             try {
-                ForecastBundle b = WeatherRepository.get(place, false);
-                runOnUiThread(() -> render(b, place));
+                ForecastBundle b = WeatherRepository.get(place, cached == null);
+                runOnUiThread(() -> {
+                    if (!isFinishing()) render(b, place);
+                });
             } catch (Exception e) {
                 runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    if (cached != null && cached.days != null && !cached.days.isEmpty()) {
+                        TextView soft = findViewById(R.id.softKeys);
+                        if (soft != null) soft.setText("Showing earlier data (offline)  ·  # Menu");
+                        return;
+                    }
                     body.removeAllViews();
                     addPlain(body, "Error: " + Http.niceError(e), t.dim);
                 });
@@ -68,6 +81,10 @@ public class HuntActivity extends BaseFlipActivity {
         LinearLayout body = findViewById(R.id.body);
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
+        if (b == null || b.days == null || b.days.isEmpty()) {
+            addPlain(body, "No hunt/fish outlook for this place.", t.dim);
+            return;
+        }
         for (int i = 0; i < b.days.size(); i++) {
             final DayForecast d = b.days.get(i);
             String label = Solunar.rating(d.huntScore);

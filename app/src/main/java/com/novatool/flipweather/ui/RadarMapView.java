@@ -25,12 +25,11 @@ import java.util.concurrent.Executors;
 public final class RadarMapView extends View {
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private volatile boolean alive = true;
     private final Map<String, Bitmap> cache = Collections.synchronizedMap(new LinkedHashMap<String, Bitmap>(64, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Entry<String, Bitmap> eldest) {
-            if (size() <= 72) return false;
-            Bitmap b = eldest.getValue();
-            if (b != null && !b.isRecycled()) b.recycle();
-            return true;
+            // Drop references only — never recycle off the UI thread while onDraw may still use them.
+            return size() > 72;
         }
     });
     private final Map<String, Bitmap> lastRadar = new ConcurrentHashMap<>();
@@ -132,12 +131,16 @@ public final class RadarMapView extends View {
     public void goHome() { project(); invalidate(); }
 
     public void shutdown() {
+        alive = false;
+        ui.removeCallbacksAndMessages(null);
         pool.shutdownNow();
+        lastRadar.clear();
         synchronized (cache) {
-            for (Bitmap b : cache.values()) if (b != null && !b.isRecycled()) b.recycle();
+            for (Bitmap b : cache.values()) {
+                if (b != null && !b.isRecycled()) b.recycle();
+            }
             cache.clear();
         }
-        lastRadar.clear();
     }
 
     private void project() {
@@ -197,6 +200,7 @@ public final class RadarMapView extends View {
     }
 
     private Bitmap tileBitmap(String kind, int x, int y, boolean prefetchOnly) {
+        if (!alive || pool.isShutdown()) return null;
         String key = "base".equals(kind)
                 ? ("base|" + zoom + "|" + x + "|" + y)
                 : ("radar|" + zoom + "|" + x + "|" + y + "|" + (framePath == null ? "" : framePath));
@@ -211,58 +215,69 @@ public final class RadarMapView extends View {
         final String hostSnap = host;
         final String pathSnap = framePath;
         final int z = zoom;
-        pool.execute(() -> {
-            try {
-                byte[] bytes;
-                // Options must be local — BitmapFactory.Options is not thread-safe
-                BitmapFactory.Options opts = new BitmapFactory.Options();
-                if ("base".equals(kind)) {
-                    opts.inPreferredConfig = Bitmap.Config.RGB_565;
-                    bytes = null;
-                    Exception last = null;
-                    String[] urls = {
-                            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/"
-                                    + z + "/" + y + "/" + x,
-                            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/"
-                                    + z + "/" + y + "/" + x,
-                            "https://tile.openstreetmap.de/" + z + "/" + x + "/" + y + ".png",
-                            "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png"
-                    };
-                    for (String u : urls) {
-                        try {
-                            bytes = Http.getBytes(u);
-                            if (bytes != null && bytes.length > 100) break;
-                        } catch (Exception e) {
-                            last = e;
-                            bytes = null;
+        try {
+            pool.execute(() -> {
+                if (!alive) {
+                    inflight.remove(key);
+                    return;
+                }
+                try {
+                    byte[] bytes;
+                    // Options must be local — BitmapFactory.Options is not thread-safe
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    if ("base".equals(kind)) {
+                        opts.inPreferredConfig = Bitmap.Config.RGB_565;
+                        bytes = null;
+                        Exception last = null;
+                        String[] urls = {
+                                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/"
+                                        + z + "/" + y + "/" + x,
+                                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/"
+                                        + z + "/" + y + "/" + x,
+                                "https://tile.openstreetmap.de/" + z + "/" + x + "/" + y + ".png",
+                                "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png"
+                        };
+                        for (String u : urls) {
+                            try {
+                                bytes = Http.getBytes(u);
+                                if (bytes != null && bytes.length > 100) break;
+                            } catch (Exception e) {
+                                last = e;
+                                bytes = null;
+                            }
                         }
+                        if (bytes == null) throw last != null ? last : new Exception("basemap failed");
+                    } else {
+                        // RainViewer tiles are RGBA
+                        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                        if (hostSnap == null || pathSnap == null) return;
+                        String url = hostSnap + pathSnap + "/256/" + z + "/" + x + "/" + y + "/2/1_1.png";
+                        bytes = Http.getBytes(url);
                     }
-                    if (bytes == null) throw last != null ? last : new Exception("basemap failed");
-                } else {
-                    // RainViewer tiles are RGBA
-                    opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
-                    if (hostSnap == null || pathSnap == null) return;
-                    String url = hostSnap + pathSnap + "/256/" + z + "/" + x + "/" + y + "/2/1_1.png";
-                    bytes = Http.getBytes(url);
-                }
-                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
-                if (bmp == null) {
-                    bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                }
-                if (bmp != null) {
-                    failed.remove(key);
-                    cache.put(key, bmp);
-                    if ("radar".equals(kind)) lastRadar.put(z + "|" + x + "|" + y, bmp);
-                } else {
+                    if (!alive) return;
+                    Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
+                    if (bmp == null) {
+                        bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    }
+                    if (bmp != null) {
+                        failed.remove(key);
+                        cache.put(key, bmp);
+                        if ("radar".equals(kind)) lastRadar.put(z + "|" + x + "|" + y, bmp);
+                    } else {
+                        failed.put(key, System.currentTimeMillis());
+                    }
+                } catch (Exception e) {
                     failed.put(key, System.currentTimeMillis());
+                } finally {
+                    inflight.remove(key);
+                    if (alive && !prefetchOnly) ui.post(() -> {
+                        if (alive) invalidate();
+                    });
                 }
-            } catch (Exception e) {
-                failed.put(key, System.currentTimeMillis());
-            } finally {
-                inflight.remove(key);
-                if (!prefetchOnly) ui.post(this::invalidate);
-            }
-        });
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            inflight.remove(key);
+        }
         return null;
     }
 }

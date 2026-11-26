@@ -66,6 +66,11 @@ public class RadarActivity extends BaseFlipActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (Prefs.getPlace() == null) {
+            startActivity(new Intent(this, LocationActivity.class));
+            finish();
+            return;
+        }
         ThemeColors t = Prefs.getTheme();
         LinearLayout root = new LinearLayout(this);
         root.setId(R.id.root);
@@ -180,9 +185,11 @@ public class RadarActivity extends BaseFlipActivity {
         controls.setText("Controls\n"
                 + "D-Pad pans the map\n"
                 + "1 / 3 zoom out / in\n"
+                + "OK also zooms in\n"
                 + "0 play or pause loop\n"
                 + "7 / 9 step frames\n"
                 + "5 recenter on your place\n"
+                + "2 opens this legend\n"
                 + "Back or Clear exits to Home\n"
                 + "# opens Menu");
         controls.setTextColor(t.text);

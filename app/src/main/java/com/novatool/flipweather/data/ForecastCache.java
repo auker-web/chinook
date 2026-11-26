@@ -45,15 +45,12 @@ public final class ForecastCache {
         return System.currentTimeMillis() - at;
     }
 
-    /** Replace any previous cache with this bundle (clear-then-write). */
+    /** Replace any previous cache with this bundle in one atomic prefs write. */
     public static void save(Place place, ForecastBundle bundle) {
         if (place == null || bundle == null) return;
         try {
-            Prefs.setForecastCacheJson(""); // clear first
             String json = toJson(bundle).toString();
-            Prefs.setForecastCacheKey(keyFor(place, Prefs.providerId()));
-            Prefs.setForecastCacheJson(json);
-            Prefs.setForecastCacheAt(System.currentTimeMillis());
+            Prefs.writeForecastCache(keyFor(place, Prefs.providerId()), json, System.currentTimeMillis());
         } catch (Exception ignored) {}
     }
 

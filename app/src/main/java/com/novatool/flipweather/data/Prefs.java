@@ -166,6 +166,18 @@ public final class Prefs {
             sp().edit().putString("forecast_cache_json", json).apply();
         }
     }
+    /** Atomic replace — never clears the previous cache before the new payload is written. */
+    public static void writeForecastCache(String key, String json, long at) {
+        if (json == null || json.length() == 0) {
+            setForecastCacheJson("");
+            return;
+        }
+        sp().edit()
+                .putString("forecast_cache_json", json)
+                .putString("forecast_cache_key", key == null ? "" : key)
+                .putLong("forecast_cache_at", at)
+                .apply();
+    }
     public static String forecastCacheKey() { return sp().getString("forecast_cache_key", ""); }
     public static void setForecastCacheKey(String key) { sp().edit().putString("forecast_cache_key", key).apply(); }
     public static long forecastCacheAt() { return sp().getLong("forecast_cache_at", 0L); }

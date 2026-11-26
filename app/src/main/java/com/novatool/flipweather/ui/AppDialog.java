@@ -90,9 +90,13 @@ public final class AppDialog {
 
     public static void showRounded(AlertDialog d, ThemeColors t) {
         if (d == null) return;
-        d.show();
+        try {
+            d.show();
+        } catch (Exception ignored) {
+            return;
+        }
         Window w = d.getWindow();
-        if (w == null) return;
+        if (w == null || t == null) return;
         float dens = w.getContext().getResources().getDisplayMetrics().density;
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(t.bg);

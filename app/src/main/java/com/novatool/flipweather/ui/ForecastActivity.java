@@ -67,7 +67,11 @@ public class ForecastActivity extends BaseFlipActivity {
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
-                    if (cached != null) return;
+                    if (cached != null) {
+                        TextView soft = findViewById(R.id.softKeys);
+                        if (soft != null) soft.setText("Showing earlier forecast (offline)  ·  # Menu");
+                        return;
+                    }
                     body.removeAllViews();
                     add(body, "Error: " + Http.niceError(e), t.dim);
                 });
@@ -79,6 +83,10 @@ public class ForecastActivity extends BaseFlipActivity {
         LinearLayout body = findViewById(R.id.body);
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
+        if (b == null || b.days == null || b.days.isEmpty()) {
+            add(body, "No multi-day forecast for this place.", t.dim);
+            return;
+        }
         boolean c = Prefs.celsius();
 
         TextView intro = new TextView(this);

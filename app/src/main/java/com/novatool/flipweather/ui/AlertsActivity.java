@@ -42,9 +42,12 @@ public class AlertsActivity extends BaseFlipActivity {
         Http.IO.execute(() -> {
             try {
                 ForecastBundle b = WeatherRepository.get(place, true);
-                runOnUiThread(() -> render(b));
+                runOnUiThread(() -> {
+                    if (!isFinishing()) render(b);
+                });
             } catch (Exception e) {
                 runOnUiThread(() -> {
+                    if (isFinishing()) return;
                     body.removeAllViews();
                     add(body, "Error: " + Http.niceError(e), t.dim);
                 });
@@ -56,11 +59,12 @@ public class AlertsActivity extends BaseFlipActivity {
         LinearLayout body = findViewById(R.id.body);
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
-        if (b.alerts.isEmpty()) {
+        if (b == null || b.alerts == null || b.alerts.isEmpty()) {
             add(body, "No active alerts for this place.", t.dim);
             return;
         }
         for (WeatherAlert a : b.alerts) {
+            if (a == null) continue;
             add(body, a.event + " · " + a.severity + " · " + a.source
                     + "\n" + a.headline
                     + (a.description.length() > 0 ? "\n\n" + a.description : "")

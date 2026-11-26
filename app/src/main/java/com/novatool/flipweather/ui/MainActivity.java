@@ -38,6 +38,8 @@ import com.novatool.flipweather.util.WeatherIcons;
 public class MainActivity extends BaseFlipActivity {
     /** One silent GPS attempt per process so tab hops do not re-locate. */
     private static boolean locateAttemptedThisProcess;
+    private ForecastBundle lastBundle;
+    private Place lastPlace;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +55,7 @@ public class MainActivity extends BaseFlipActivity {
         findViewById(R.id.alertBanner).setOnClickListener(v ->
                 startActivity(new Intent(this, AlertsActivity.class)));
         TextView soft = findViewById(R.id.softKeys);
-        if (soft != null) soft.setText("←→ tabs  ·  Days = forecast  ·  # Menu");
+        if (soft != null) soft.setText("OK details  ·  ←→ tabs  ·  # Menu");
         // Paint cached weather immediately, then refresh + silent locate.
         load(true);
         maybeAutoLocate();
@@ -113,7 +115,7 @@ public class MainActivity extends BaseFlipActivity {
                     render(b, place);
                     hideStatusBanner();
                     TextView soft = findViewById(R.id.softKeys);
-                    if (soft != null) soft.setText("←→ tabs  ·  Days = forecast  ·  # Menu");
+                    if (soft != null) soft.setText("OK details  ·  ←→ tabs  ·  # Menu");
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -121,7 +123,7 @@ public class MainActivity extends BaseFlipActivity {
                     if (cached != null) {
                         showStatusBanner("Showing earlier weather (offline) — " + Http.niceError(e));
                         TextView soft = findViewById(R.id.softKeys);
-                        if (soft != null) soft.setText("Offline cache  ·  ←→ tabs  ·  # Menu");
+                        if (soft != null) soft.setText("OK details  ·  Offline  ·  # Menu");
                         return;
                     }
                     hideStatusBanner();
@@ -204,11 +206,19 @@ public class MainActivity extends BaseFlipActivity {
     }
 
     private void render(ForecastBundle b, Place place) {
+        lastBundle = b;
+        lastPlace = place;
         LinearLayout current = findViewById(R.id.currentBody);
         LinearLayout forecast = findViewById(R.id.forecastBody);
+        if (current == null) return;
         current.removeAllViews();
-        forecast.removeAllViews();
+        if (forecast != null) forecast.removeAllViews();
         ThemeColors t = Prefs.getTheme();
+        if (b == null || b.current == null) {
+            add(current, place != null ? place.label : "Chinook", t.text, 20, true, 0);
+            add(current, "No current conditions available.", t.dim, 15, false, 0);
+            return;
+        }
         boolean c = Prefs.celsius();
         String u = c ? "°C" : "°F";
 
@@ -231,6 +241,7 @@ public class MainActivity extends BaseFlipActivity {
                 + " mph (gust " + Math.round(b.current.gustMph) + ")"
                 + "\nH " + Format.temp(b.current.highF, c) + "  L " + Format.temp(b.current.lowF, c)
                 + "  ·  Sun " + b.current.sunrise + "–" + b.current.sunset, t.dim, 14, false, 2);
+        add(current, "OK for full details", t.accent, 12, true, 6);
 
         // Current conditions box is the primary focused surface on Home
         final float dens = getResources().getDisplayMetrics().density;
@@ -241,8 +252,7 @@ public class MainActivity extends BaseFlipActivity {
         FocusRows.applyFocusChrome(current, false, dens);
         current.setOnFocusChangeListener((v, hasFocus) ->
                 FocusRows.applyFocusChrome(v, hasFocus, dens));
-        current.setOnClickListener(v ->
-                startActivity(new Intent(this, ForecastActivity.class)));
+        current.setOnClickListener(v -> openCurrentDetails());
         current.post(current::requestFocus);
 
         // Point users to the dedicated Days tab (easier than scrolling under current)
@@ -258,6 +268,12 @@ public class MainActivity extends BaseFlipActivity {
         TextView header = findViewById(R.id.forecastHeader);
         if (header != null) header.setVisibility(View.GONE);
         if (forecast != null) forecast.removeAllViews();
+    }
+
+    private void openCurrentDetails() {
+        if (lastBundle == null || lastBundle.current == null) return;
+        DetailDialog.show(this, "Current conditions",
+                ForecastDetail.forCurrent(lastBundle.current, lastPlace, lastBundle.providerName));
     }
 
     private void addHero(LinearLayout body, String place, String emoji, ThemeColors t) {
@@ -295,8 +311,18 @@ public class MainActivity extends BaseFlipActivity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         int d = Keys.digitOf(keyCode);
         if (d == 5) { load(true); return true; }
-        if (d == 3) { startActivity(new Intent(this, RadarActivity.class)); return true; }
-        if (d == 6) { startActivity(new Intent(this, HuntActivity.class)); return true; }
+        if (d == 3) {
+            Intent i = new Intent(this, RadarActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            startActivity(i);
+            return true;
+        }
+        if (d == 6) {
+            Intent i = new Intent(this, HuntActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            startActivity(i);
+            return true;
+        }
         return super.onKeyDown(keyCode, event);
     }
 
@@ -304,12 +330,14 @@ public class MainActivity extends BaseFlipActivity {
     protected void onOk() {
         View f = getCurrentFocus();
         if (f != null && f.getId() == R.id.currentBody) {
-            startActivity(new Intent(this, ForecastActivity.class));
+            openCurrentDetails();
             return;
         }
         if (f != null && f.isClickable()) {
             f.performClick();
+            return;
         }
+        openCurrentDetails();
     }
 
     @Override protected void onFlipBack() { moveTaskToBack(true); }

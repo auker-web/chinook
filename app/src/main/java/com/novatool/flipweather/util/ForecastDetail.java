@@ -1,6 +1,7 @@
 package com.novatool.flipweather.util;
 
 import com.novatool.flipweather.data.Prefs;
+import com.novatool.flipweather.model.CurrentWeather;
 import com.novatool.flipweather.model.DayForecast;
 import com.novatool.flipweather.model.HourForecast;
 import com.novatool.flipweather.model.Place;
@@ -8,6 +9,59 @@ import com.novatool.flipweather.model.Place;
 /** Builds longer plain-text forecasts for detail dialogs. */
 public final class ForecastDetail {
     private ForecastDetail() {}
+
+    public static String forCurrent(CurrentWeather cur, Place place, String providerName) {
+        if (cur == null) return "No current conditions available.";
+        boolean c = Prefs.celsius();
+        String u = c ? "°C" : "°F";
+        StringBuilder sb = new StringBuilder();
+        if (place != null && place.label != null && place.label.length() > 0) {
+            sb.append(place.label).append('\n');
+        }
+        sb.append("Right now\n");
+        sb.append(WeatherIcons.glyph(cur.weatherCode)).append(' ')
+                .append(nullToEmpty(cur.summary)).append("\n\n");
+        sb.append(narrative(cur.weatherCode)).append("\n\n");
+
+        sb.append("Temperature: ").append(Format.temp(cur.tempF, c)).append(u).append('\n');
+        sb.append("Feels like: ").append(Format.temp(cur.feelsF, c)).append(u).append('\n');
+        sb.append("Humidity: ").append(cur.humidity).append("%\n");
+        sb.append("Wind: ").append(nullToEmpty(cur.windDir)).append(' ')
+                .append(Math.round(cur.windMph)).append(" mph");
+        if (cur.gustMph > cur.windMph + 1) {
+            sb.append(" (gusts to ").append(Math.round(cur.gustMph)).append(" mph)");
+        }
+        sb.append("\n\n");
+
+        sb.append("Today's range\n");
+        sb.append("High ").append(Format.temp(cur.highF, c)).append(u);
+        sb.append("  ·  Low ").append(Format.temp(cur.lowF, c)).append(u).append('\n');
+        if (nonEmpty(cur.sunrise) || nonEmpty(cur.sunset)) {
+            sb.append("Sunrise ").append(nullToEmpty(cur.sunrise));
+            sb.append("  ·  Sunset ").append(nullToEmpty(cur.sunset)).append('\n');
+        }
+        sb.append('\n');
+
+        sb.append(windAdvice(cur.windMph)).append('\n');
+        sb.append(tempAdvice(cur.highF, cur.lowF)).append('\n');
+        sb.append(feelsAdvice(cur.tempF, cur.feelsF)).append('\n');
+        if (providerName != null && providerName.length() > 0) {
+            sb.append("\nSource: ").append(providerName);
+        }
+        return sb.toString();
+    }
+
+    private static String feelsAdvice(double tempF, double feelsF) {
+        double delta = feelsF - tempF;
+        if (delta <= -8) return "It feels much colder than the air temperature — dress warmer than the number suggests.";
+        if (delta <= -3) return "It feels a bit colder than the thermometer reading.";
+        if (delta >= 8) return "It feels much warmer/muggier than the air temperature.";
+        if (delta >= 3) return "It feels a bit warmer than the thermometer reading.";
+        return "The “feels like” temperature is close to the actual reading.";
+    }
+
+    private static String nullToEmpty(String s) { return s == null ? "" : s; }
+    private static boolean nonEmpty(String s) { return s != null && s.length() > 0; }
 
     public static String forDay(DayForecast d, Place place) {
         boolean c = Prefs.celsius();

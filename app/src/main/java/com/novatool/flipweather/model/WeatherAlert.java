@@ -5,7 +5,12 @@ public final class WeatherAlert {
 
     public WeatherAlert(String id, String event, String severity, String headline,
                         String description, String instruction, String source) {
-        this.id = id; this.event = event; this.severity = severity; this.headline = headline;
-        this.description = description; this.instruction = instruction; this.source = source;
+        this.id = id == null ? "" : id;
+        this.event = event == null ? "" : event;
+        this.severity = severity == null ? "" : severity;
+        this.headline = headline == null ? "" : headline;
+        this.description = description == null ? "" : description;
+        this.instruction = instruction == null ? "" : instruction;
+        this.source = source == null ? "" : source;
     }
 }

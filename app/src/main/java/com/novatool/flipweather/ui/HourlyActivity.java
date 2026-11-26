@@ -51,13 +51,26 @@ public class HourlyActivity extends BaseFlipActivity {
             add(body, "Set a place first.", t.dim);
             return;
         }
-        add(body, "Loading…", t.dim);
+        ForecastBundle cached = WeatherRepository.peekCached(place);
+        if (cached != null && cached.hours != null && !cached.hours.isEmpty()) {
+            render(cached, place);
+        } else {
+            add(body, "Loading…", t.dim);
+        }
         Http.IO.execute(() -> {
             try {
-                ForecastBundle b = WeatherRepository.get(place, false);
-                runOnUiThread(() -> render(b, place));
+                ForecastBundle b = WeatherRepository.get(place, cached == null);
+                runOnUiThread(() -> {
+                    if (!isFinishing()) render(b, place);
+                });
             } catch (Exception e) {
                 runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    if (cached != null && cached.hours != null && !cached.hours.isEmpty()) {
+                        TextView soft = findViewById(R.id.softKeys);
+                        if (soft != null) soft.setText("Showing earlier hours (offline)  ·  # Menu");
+                        return;
+                    }
                     body.removeAllViews();
                     add(body, "Error: " + Http.niceError(e), t.dim);
                 });
@@ -69,6 +82,10 @@ public class HourlyActivity extends BaseFlipActivity {
         LinearLayout body = findViewById(R.id.body);
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
+        if (b == null || b.hours == null || b.hours.isEmpty()) {
+            add(body, "No hourly forecast for this place.", t.dim);
+            return;
+        }
         boolean c = Prefs.celsius();
         String u = c ? "°C" : "°F";
 
