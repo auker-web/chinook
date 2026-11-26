@@ -17,7 +17,7 @@ public final class Prefs {
             sp.edit()
                     .putString("theme", "navy")
                     .putString("provider", "nws")
-                    .putBoolean("alerts_enabled", true)
+                    .putBoolean("alerts_enabled", false) // opted in during onboarding
                     .putBoolean("celsius", false)
                     .putBoolean("defaults_v15", true)
                     .apply();
@@ -28,6 +28,15 @@ public final class Prefs {
             SharedPreferences.Editor e = sp.edit();
             if (!sp.contains("theme")) e.putString("theme", "navy");
             e.putBoolean("defaults_v23", true);
+            e.apply();
+        }
+        // 1.0.24+: existing users already decided alerts — don't re-prompt opt-in
+        if (!sp.getBoolean("defaults_v24", false)) {
+            SharedPreferences.Editor e = sp.edit();
+            if (sp.contains("alerts_enabled")) {
+                e.putBoolean("asked_alerts_opt_in", true);
+            }
+            e.putBoolean("defaults_v24", true);
             e.apply();
         }
     }
@@ -43,8 +52,24 @@ public final class Prefs {
     public static boolean chosenTheme() { return sp().getBoolean("chosen_theme_v1", false); }
     public static void setChosenTheme(boolean v) { sp().edit().putBoolean("chosen_theme_v1", v).apply(); }
 
-    public static boolean alertsEnabled() { return sp().getBoolean("alerts_enabled", true); }
+    public static boolean askedAlertsOptIn() { return sp().getBoolean("asked_alerts_opt_in", false); }
+    public static void setAskedAlertsOptIn(boolean v) {
+        sp().edit().putBoolean("asked_alerts_opt_in", v).apply();
+    }
+
+    public static boolean alertsEnabled() { return sp().getBoolean("alerts_enabled", false); }
     public static void setAlertsEnabled(boolean v) { sp().edit().putBoolean("alerts_enabled", v).apply(); }
+
+    /** Last place key we already showed the NWS coverage tip for. */
+    public static String nwsTipPlaceKey() { return sp().getString("nws_tip_place_key", ""); }
+    public static void setNwsTipPlaceKey(String key) {
+        sp().edit().putString("nws_tip_place_key", key == null ? "" : key).apply();
+    }
+
+    public static int locateFailCount() { return sp().getInt("locate_fail_count", 0); }
+    public static void setLocateFailCount(int n) { sp().edit().putInt("locate_fail_count", n).apply(); }
+    public static long locateReminderAt() { return sp().getLong("locate_reminder_at", 0L); }
+    public static void setLocateReminderAt(long at) { sp().edit().putLong("locate_reminder_at", at).apply(); }
 
     public static boolean celsius() { return sp().getBoolean("celsius", false); }
     public static void setCelsius(boolean v) { sp().edit().putBoolean("celsius", v).apply(); }

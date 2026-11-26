@@ -9,16 +9,19 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.novatool.flipweather.data.AlertNotifier;
 import com.novatool.flipweather.data.Prefs;
+import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
+import com.novatool.flipweather.util.Geo;
 
-/** First-run Terms + theme pickers (Flip-friendly AlertDialogs). */
+/** First-run Terms → theme → alerts; plus coverage / location tips. */
 public final class OnboardingDialogs {
     public interface Done { void onDone(); }
 
     private OnboardingDialogs() {}
 
-    /** Runs Terms → Theme as needed, then calls done. Safe to call every launch. */
+    /** Runs Terms → Theme → Alerts as needed, then calls done. Safe every launch. */
     public static void runIfNeeded(Activity a, Done done) {
         if (a == null || a.isFinishing()) return;
         if (!Prefs.acceptedTerms()) {
@@ -27,6 +30,10 @@ public final class OnboardingDialogs {
         }
         if (!Prefs.chosenTheme()) {
             showTheme(a, () -> runIfNeeded(a, done));
+            return;
+        }
+        if (!Prefs.askedAlertsOptIn()) {
+            showAlertsOptIn(a, () -> runIfNeeded(a, done));
             return;
         }
         if (done != null) done.onDone();
@@ -117,6 +124,79 @@ public final class OnboardingDialogs {
                 .show();
     }
 
+    public static void showAlertsOptIn(Activity a, Done after) {
+        new AlertDialog.Builder(a)
+                .setTitle("Severe weather alerts")
+                .setMessage("Would you like Chinook to notify you about watches, warnings, and unhealthy air quality for your place?\n\n"
+                        + "You can change this anytime in Menu.")
+                .setCancelable(false)
+                .setPositiveButton("Yes, notify me", (d, w) -> {
+                    Prefs.setAlertsEnabled(true);
+                    Prefs.setAskedAlertsOptIn(true);
+                    AlertNotifier.schedule(a);
+                    if (after != null) after.onDone();
+                })
+                .setNegativeButton("Not now", (d, w) -> {
+                    Prefs.setAlertsEnabled(false);
+                    Prefs.setAskedAlertsOptIn(true);
+                    AlertNotifier.cancel(a);
+                    if (after != null) after.onDone();
+                })
+                .show();
+    }
+
+    /**
+     * If NWS is selected and the place is outside likely U.S. coverage,
+     * suggest switching to Open-Meteo (once per place).
+     */
+    public static void maybeNwsCoverageTip(Activity a, Place place, Done afterSwitch) {
+        if (a == null || a.isFinishing() || place == null) return;
+        if (!"nws".equals(Prefs.providerId())) return;
+        if (Geo.likelyNwsCoverage(place)) return;
+        String key = Geo.placeKey(place);
+        if (key.equals(Prefs.nwsTipPlaceKey())) return;
+        Prefs.setNwsTipPlaceKey(key);
+
+        new AlertDialog.Builder(a)
+                .setTitle("Forecast source")
+                .setMessage("National Weather Service covers the United States only.\n\n"
+                        + "Please choose Open-Meteo for this location.")
+                .setCancelable(true)
+                .setPositiveButton("Use Open-Meteo", (d, w) -> {
+                    Prefs.setProviderId("open_meteo");
+                    if (afterSwitch != null) afterSwitch.onDone();
+                })
+                .setNegativeButton("Keep NWS", null)
+                .show();
+    }
+
+    /**
+     * After repeated silent GPS failures, remind the user about High accuracy / battery / outdoors.
+     * At most once per 24 hours until a fix succeeds.
+     */
+    public static void maybeLocateReminder(Activity a) {
+        if (a == null || a.isFinishing()) return;
+        int fails = Prefs.locateFailCount();
+        if (fails < 2) return;
+        long now = System.currentTimeMillis();
+        if (now - Prefs.locateReminderAt() < 24L * 60 * 60 * 1000) return;
+        Prefs.setLocateReminderAt(now);
+
+        new AlertDialog.Builder(a)
+                .setTitle("Having trouble finding you")
+                .setMessage("Chinook could not get a GPS fix.\n\n"
+                        + "For better results on your Flip phone:\n"
+                        + "• Turn Location on in phone Settings\n"
+                        + "• Choose High accuracy (GPS + Network)\n"
+                        + "• Step outdoors for a clearer signal\n"
+                        + "• Keep the phone charged — GPS uses more battery\n\n"
+                        + "You can also set a ZIP or city on the Place tab.")
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Open Place", (d, w) ->
+                        a.startActivity(new android.content.Intent(a, LocationActivity.class)))
+                .show();
+    }
+
     public static void showAbout(Activity a) {
         ThemeColors t = Prefs.getTheme();
         float dens = a.getResources().getDisplayMetrics().density;
@@ -158,15 +238,6 @@ public final class OnboardingDialogs {
     }
 
     private static String versionLine() {
-        try {
-            return aPackageVersion();
-        } catch (Exception e) {
-            return "1.0.23";
-        }
-    }
-
-    private static String aPackageVersion() {
-        // Filled by Help/Settings callers that have a Context; fallback string is fine.
-        return "1.0.23";
+        return "1.0.24";
     }
 }

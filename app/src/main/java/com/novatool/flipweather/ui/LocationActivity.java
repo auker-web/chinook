@@ -436,6 +436,7 @@ public class LocationActivity extends BaseFlipActivity {
     private void usePlace(Place place) {
         busy = false;
         Prefs.setPlace(place);
+        // NWS coverage tip is shown on Home (MainActivity) so the dialog is not dismissed by finish().
         Intent i = new Intent(this, MainActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);

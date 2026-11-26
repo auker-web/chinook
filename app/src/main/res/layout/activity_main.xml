@@ -7,6 +7,18 @@
     android:orientation="vertical">
     <include layout="@layout/view_title_bar" />
     <TextView
+        android:id="@+id/statusBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="8dp"
+        android:layout_marginRight="8dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/status_banner_bg"
+        android:padding="10dp"
+        android:textColor="@android:color/white"
+        android:textSize="13sp"
+        android:visibility="gone" />
+    <TextView
         android:id="@+id/alertBanner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

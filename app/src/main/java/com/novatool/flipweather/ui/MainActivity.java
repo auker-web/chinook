@@ -21,6 +21,7 @@ import android.widget.TextView;
 import com.novatool.flipweather.R;
 import com.novatool.flipweather.data.AlertNotifier;
 import com.novatool.flipweather.data.DeviceLocation;
+import com.novatool.flipweather.data.ForecastCache;
 import com.novatool.flipweather.data.LocationLookup;
 import com.novatool.flipweather.data.Prefs;
 import com.novatool.flipweather.data.WeatherRepository;
@@ -56,6 +57,7 @@ public class MainActivity extends BaseFlipActivity {
         // Paint cached weather immediately, then refresh + silent locate.
         load(true);
         maybeAutoLocate();
+        OnboardingDialogs.maybeNwsCoverageTip(this, Prefs.getPlace(), () -> load(true));
     }
 
     @Override
@@ -85,10 +87,11 @@ public class MainActivity extends BaseFlipActivity {
         ForecastBundle cached = WeatherRepository.peekCached(place);
         if (cached != null) {
             render(cached, place);
-            // Soft cue that a refresh is in flight
+            showStatusBanner(staleBannerText(true));
             TextView soft = findViewById(R.id.softKeys);
             if (soft != null) soft.setText("Updating…  ·  ←→ tabs  ·  # Menu");
         } else {
+            hideStatusBanner();
             current.removeAllViews();
             forecast.removeAllViews();
             ThemeColors t = Prefs.getTheme();
@@ -103,6 +106,7 @@ public class MainActivity extends BaseFlipActivity {
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
                     render(b, place);
+                    hideStatusBanner();
                     TextView soft = findViewById(R.id.softKeys);
                     if (soft != null) soft.setText("←→ tabs  ·  ↓ 10-day  ·  OK details  ·  # Menu");
                 });
@@ -110,11 +114,12 @@ public class MainActivity extends BaseFlipActivity {
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
                     if (cached != null) {
-                        // Keep cached UI; note the refresh failure briefly
+                        showStatusBanner("Showing earlier weather (offline) — " + Http.niceError(e));
                         TextView soft = findViewById(R.id.softKeys);
-                        if (soft != null) soft.setText("Offline cache  ·  " + Http.niceError(e));
+                        if (soft != null) soft.setText("Offline cache  ·  ←→ tabs  ·  # Menu");
                         return;
                     }
+                    hideStatusBanner();
                     current.removeAllViews();
                     forecast.removeAllViews();
                     ThemeColors t = Prefs.getTheme();
@@ -123,6 +128,31 @@ public class MainActivity extends BaseFlipActivity {
                 });
             }
         });
+    }
+
+    private static String staleBannerText(boolean updating) {
+        long age = ForecastCache.ageMs();
+        String ageLabel;
+        if (age < 60_000L) ageLabel = "a moment ago";
+        else if (age < 3_600_000L) ageLabel = (age / 60_000L) + " min ago";
+        else if (age < 86_400_000L) ageLabel = (age / 3_600_000L) + " hr ago";
+        else ageLabel = "earlier";
+        if (updating) {
+            return "Showing weather from " + ageLabel + " — updating…";
+        }
+        return "Showing weather from " + ageLabel;
+    }
+
+    private void showStatusBanner(String text) {
+        TextView banner = findViewById(R.id.statusBanner);
+        if (banner == null) return;
+        banner.setText(text);
+        banner.setVisibility(View.VISIBLE);
+    }
+
+    private void hideStatusBanner() {
+        TextView banner = findViewById(R.id.statusBanner);
+        if (banner != null) banner.setVisibility(View.GONE);
     }
 
     /** Non-blocking: update place to nearest town when permission already granted. */
@@ -137,6 +167,7 @@ public class MainActivity extends BaseFlipActivity {
         }
         DeviceLocation.requestFix(this, new DeviceLocation.Callback() {
             @Override public void onFix(double lat, double lon) {
+                Prefs.setLocateFailCount(0);
                 Http.IO.execute(() -> {
                     Place found = LocationLookup.reverse(lat, lon);
                     if (found == null) return;
@@ -144,12 +175,17 @@ public class MainActivity extends BaseFlipActivity {
                     if (cur != null && roughlySame(cur, found)) return;
                     Prefs.setPlace(found);
                     runOnUiThread(() -> {
-                        if (!isFinishing()) load(true);
+                        if (isFinishing()) return;
+                        load(true);
+                        OnboardingDialogs.maybeNwsCoverageTip(MainActivity.this, found, () -> load(true));
                     });
                 });
             }
             @Override public void onError(String message) {
-                // Keep saved place; silent failure is intentional on launch.
+                Prefs.setLocateFailCount(Prefs.locateFailCount() + 1);
+                runOnUiThread(() -> {
+                    if (!isFinishing()) OnboardingDialogs.maybeLocateReminder(MainActivity.this);
+                });
             }
         });
     }
