@@ -19,6 +19,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
+import com.novatool.flipweather.data.AlertFetcher;
 import com.novatool.flipweather.data.AlertNotifier;
 import com.novatool.flipweather.data.DeviceLocation;
 import com.novatool.flipweather.data.ForecastCache;
@@ -37,8 +38,10 @@ import com.novatool.flipweather.util.RecordTemps;
 import com.novatool.flipweather.util.WeatherIcons;
 
 public class MainActivity extends BaseFlipActivity {
-    /** One silent GPS attempt per process so tab hops do not re-locate. */
-    private static boolean locateAttemptedThisProcess;
+    /** Avoid overlapping GPS requests; time throttle lives in Prefs.lastGpsLocateAt. */
+    private static boolean locateInFlight;
+    /** Re-check GPS at most this often when place follows device location. */
+    private static final long LOCATE_MIN_INTERVAL_MS = 15 * 60 * 1000L;
     private ForecastBundle lastBundle;
     private Place lastPlace;
 
@@ -68,6 +71,7 @@ public class MainActivity extends BaseFlipActivity {
         super.onResume();
         if (Prefs.getPlace() != null) {
             TabBar.bind(this, TabBar.Tab.HOME);
+            maybeAutoLocate();
         }
     }
 
@@ -110,7 +114,9 @@ public class MainActivity extends BaseFlipActivity {
         Http.IO.execute(() -> {
             try {
                 ForecastBundle b = WeatherRepository.get(place, force);
-                if (Prefs.alertsEnabled()) AlertNotifier.notifyNew(MainActivity.this, b.alerts);
+                if (Prefs.alertsEnabled()) {
+                    AlertNotifier.notifyNew(MainActivity.this, AlertFetcher.enabledOnly(b.alerts));
+                }
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
                     render(b, place);
@@ -165,33 +171,50 @@ public class MainActivity extends BaseFlipActivity {
         if (banner != null) banner.setVisibility(View.GONE);
     }
 
-    /** Non-blocking: update place to nearest town when permission already granted. */
+    /**
+     * Non-blocking: refresh place from GPS when the user is following device location
+     * (Use my location). Typed ZIP/city places stay sticky until they use My Location again.
+     */
     private void maybeAutoLocate() {
-        if (locateAttemptedThisProcess) return;
-        locateAttemptedThisProcess = true;
+        if (!Prefs.placeFollowsGps()) return;
+        if (locateInFlight) return;
+        long ago = System.currentTimeMillis() - Prefs.lastGpsLocateAt();
+        if (Prefs.lastGpsLocateAt() > 0 && ago < LOCATE_MIN_INTERVAL_MS) return;
         if (Build.VERSION.SDK_INT >= 23) {
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
                     && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
                 return; // do not prompt on every Home open — Place tab owns permission UX
             }
         }
+        locateInFlight = true;
         DeviceLocation.requestFix(this, new DeviceLocation.Callback() {
             @Override public void onFix(double lat, double lon) {
                 Prefs.setLocateFailCount(0);
                 Http.IO.execute(() -> {
-                    Place found = LocationLookup.reverse(lat, lon);
-                    if (found == null) return;
-                    Place cur = Prefs.getPlace();
-                    if (cur != null && roughlySame(cur, found)) return;
-                    Prefs.setPlace(found);
-                    runOnUiThread(() -> {
-                        if (isFinishing()) return;
-                        load(true);
-                        OnboardingDialogs.maybeNwsCoverageTip(MainActivity.this, found, () -> load(true));
-                    });
+                    try {
+                        Place found = LocationLookup.reverse(lat, lon);
+                        if (found == null) return;
+                        Place cur = Prefs.getPlace();
+                        // Still mark locate time even if we did not move far enough to reload.
+                        if (cur != null && roughlySame(cur, found)) {
+                            Prefs.setLastGpsLocateAt(System.currentTimeMillis());
+                            return;
+                        }
+                        Prefs.setPlace(found, true);
+                        runOnUiThread(() -> {
+                            if (isFinishing()) return;
+                            load(true);
+                            OnboardingDialogs.maybeNwsCoverageTip(MainActivity.this, found, () -> load(true));
+                        });
+                    } finally {
+                        locateInFlight = false;
+                    }
                 });
             }
             @Override public void onError(String message) {
+                locateInFlight = false;
+                // Throttle retries the same as a successful fix so we do not hammer GPS.
+                Prefs.setLastGpsLocateAt(System.currentTimeMillis());
                 Prefs.setLocateFailCount(Prefs.locateFailCount() + 1);
                 runOnUiThread(() -> {
                     if (!isFinishing()) OnboardingDialogs.maybeLocateReminder(MainActivity.this);
@@ -233,9 +256,10 @@ public class MainActivity extends BaseFlipActivity {
 
         TextView banner = findViewById(R.id.alertBanner);
         if (banner != null) {
-            if (Prefs.alertsEnabled() && !b.alerts.isEmpty()) {
-                WeatherAlert a = b.alerts.get(0);
-                String more = b.alerts.size() > 1 ? "  (+" + (b.alerts.size() - 1) + " more)" : "";
+            java.util.List<WeatherAlert> shown = AlertFetcher.enabledOnly(b.alerts);
+            if (!shown.isEmpty()) {
+                WeatherAlert a = shown.get(0);
+                String more = shown.size() > 1 ? "  (+" + (shown.size() - 1) + " more)" : "";
                 banner.setText("⚠ " + a.event + more + "\nOK for alert details");
                 banner.setVisibility(View.VISIBLE);
                 FocusRows.bindSelectable(banner, dens, alertFill, alertFocus, () ->

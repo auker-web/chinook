@@ -103,12 +103,10 @@ public final class ForecastDetail {
     private static void appendRecords(StringBuilder sb, RecordTemps.Result rec, boolean c, String u) {
         if (rec == null) return;
         sb.append("Record high ").append(Format.temp(rec.highF, c)).append(u)
-                .append(" (").append(rec.highYear).append(")");
-        sb.append("  ·  Record low ").append(Format.temp(rec.lowF, c)).append(u)
+                .append(" (").append(rec.highYear).append(")\n");
+        sb.append("Record low ").append(Format.temp(rec.lowF, c)).append(u)
                 .append(" (").append(rec.lowYear).append(")\n");
-        sb.append("Historical for this date near your place, ")
-                .append(rec.fromYear).append("–").append(rec.toYear)
-                .append(" (reanalysis — not an official station record)\n");
+        sb.append("Approximate historical extremes near your place.\n");
     }
 
     public static String forHour(HourForecast h, Place place) {

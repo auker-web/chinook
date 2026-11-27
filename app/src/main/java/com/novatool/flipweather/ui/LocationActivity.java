@@ -302,7 +302,12 @@ public class LocationActivity extends BaseFlipActivity {
                     Place place = LocationLookup.reverse(lat, lon);
                     ui.post(() -> {
                         if (isFinishing()) return;
-                        usePlace(place);
+                        if (place == null) {
+                            busy = false;
+                            status.setText("Could not resolve a place name. Try ZIP or city.");
+                            return;
+                        }
+                        usePlace(place, true);
                     });
                 });
             }
@@ -489,8 +494,12 @@ public class LocationActivity extends BaseFlipActivity {
     }
 
     private void usePlace(Place place) {
+        usePlace(place, false);
+    }
+
+    private void usePlace(Place place, boolean fromGps) {
         busy = false;
-        Prefs.setPlace(place);
+        Prefs.setPlace(place, fromGps);
         // NWS coverage tip is shown on Home (MainActivity) so the dialog is not dismissed by finish().
         Intent i = new Intent(this, MainActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);

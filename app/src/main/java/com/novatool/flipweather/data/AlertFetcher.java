@@ -23,6 +23,25 @@ public final class AlertFetcher {
         return out;
     }
 
+    /** Alerts the user opted into (Menu → Options toggles). */
+    public static List<WeatherAlert> enabledOnly(List<WeatherAlert> alerts) {
+        List<WeatherAlert> out = new ArrayList<>();
+        if (alerts == null) return out;
+        for (WeatherAlert a : alerts) {
+            if (a == null) continue;
+            if (isAirQuality(a)) {
+                if (Prefs.airQualityAlertsEnabled()) out.add(a);
+            } else if (Prefs.severeAlertsEnabled()) {
+                out.add(a);
+            }
+        }
+        return out;
+    }
+
+    public static boolean isAirQuality(WeatherAlert a) {
+        return a != null && "AIR QUALITY".equalsIgnoreCase(a.source);
+    }
+
     private static List<WeatherAlert> fetchNws(Place place) {
         List<WeatherAlert> out = new ArrayList<>();
         try {

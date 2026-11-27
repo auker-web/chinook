@@ -66,7 +66,9 @@ public final class AlertNotifier {
     }
 
     public static void notifyNew(Context ctx, List<WeatherAlert> alerts) {
-        if (!Prefs.alertsEnabled() || alerts == null || alerts.isEmpty()) return;
+        if (!Prefs.alertsEnabled()) return;
+        List<WeatherAlert> enabled = AlertFetcher.enabledOnly(alerts);
+        if (enabled == null || enabled.isEmpty()) return;
         ensureChannel(ctx);
         Set<String> prev = new HashSet<>();
         String raw = Prefs.lastAlertIds();
@@ -77,7 +79,7 @@ public final class AlertNotifier {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         int n = 0;
-        for (WeatherAlert a : alerts) {
+        for (WeatherAlert a : enabled) {
             if (ids.length() > 0) ids.append('|');
             ids.append(a.id);
             if (prev.contains(a.id)) continue;

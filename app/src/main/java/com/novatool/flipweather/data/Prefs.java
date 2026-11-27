@@ -50,6 +50,23 @@ public final class Prefs {
             e.putBoolean("defaults_v29", true);
             e.apply();
         }
+        // 1.0.36+: split severe vs air-quality alert toggles; track GPS follow for place.
+        if (!sp.getBoolean("defaults_v36", false)) {
+            SharedPreferences.Editor e = sp.edit();
+            boolean legacyAlerts = sp.getBoolean("alerts_enabled", false);
+            if (!sp.contains("severe_alerts_enabled")) {
+                e.putBoolean("severe_alerts_enabled", legacyAlerts);
+            }
+            if (!sp.contains("aqi_alerts_enabled")) {
+                e.putBoolean("aqi_alerts_enabled", legacyAlerts);
+            }
+            // GPS reverse-geocode places use zipOrId "gps"; typed ZIP/city should stay sticky.
+            if (!sp.contains("place_follow_gps")) {
+                e.putBoolean("place_follow_gps", "gps".equals(sp.getString("zip", "")));
+            }
+            e.putBoolean("defaults_v36", true);
+            e.apply();
+        }
     }
 
     private static SharedPreferences sp() { return sp; }
@@ -68,8 +85,51 @@ public final class Prefs {
         sp().edit().putBoolean("asked_alerts_opt_in", v).apply();
     }
 
-    public static boolean alertsEnabled() { return sp().getBoolean("alerts_enabled", false); }
-    public static void setAlertsEnabled(boolean v) { sp().edit().putBoolean("alerts_enabled", v).apply(); }
+    /** True if either severe weather or air-quality notifications are on. */
+    public static boolean alertsEnabled() {
+        return severeAlertsEnabled() || airQualityAlertsEnabled();
+    }
+
+    /** Legacy setter — turns both alert types on or off together (onboarding). */
+    public static void setAlertsEnabled(boolean v) {
+        sp().edit()
+                .putBoolean("alerts_enabled", v)
+                .putBoolean("severe_alerts_enabled", v)
+                .putBoolean("aqi_alerts_enabled", v)
+                .apply();
+    }
+
+    public static boolean severeAlertsEnabled() {
+        return sp().getBoolean("severe_alerts_enabled", sp().getBoolean("alerts_enabled", false));
+    }
+    public static void setSevereAlertsEnabled(boolean v) {
+        sp().edit()
+                .putBoolean("severe_alerts_enabled", v)
+                .putBoolean("alerts_enabled", v || airQualityAlertsEnabled())
+                .apply();
+    }
+
+    public static boolean airQualityAlertsEnabled() {
+        return sp().getBoolean("aqi_alerts_enabled", sp().getBoolean("alerts_enabled", false));
+    }
+    public static void setAirQualityAlertsEnabled(boolean v) {
+        sp().edit()
+                .putBoolean("aqi_alerts_enabled", v)
+                .putBoolean("alerts_enabled", v || severeAlertsEnabled())
+                .apply();
+    }
+
+    /** When true, Home refreshes place from GPS periodically. False for typed ZIP/city. */
+    public static boolean placeFollowsGps() {
+        return sp().getBoolean("place_follow_gps", "gps".equals(sp().getString("zip", "")));
+    }
+    public static void setPlaceFollowsGps(boolean v) {
+        sp().edit().putBoolean("place_follow_gps", v).apply();
+    }
+    public static long lastGpsLocateAt() { return sp().getLong("last_gps_locate_at", 0L); }
+    public static void setLastGpsLocateAt(long at) {
+        sp().edit().putLong("last_gps_locate_at", at).apply();
+    }
 
     /** Last place key we already showed the NWS coverage tip for. */
     public static String nwsTipPlaceKey() { return sp().getString("nws_tip_place_key", ""); }
@@ -108,11 +168,18 @@ public final class Prefs {
     }
 
     public static void setPlace(Place place) {
+        setPlace(place, placeFollowsGps());
+    }
+
+    /** @param followGps true after Use my location / silent GPS refresh; false for ZIP/city. */
+    public static void setPlace(Place place, boolean followGps) {
         SharedPreferences.Editor e = sp().edit();
         e.putString("place", place.label);
         e.putString("zip", place.zipOrId);
         e.putLong("lat", Double.doubleToRawLongBits(place.lat));
         e.putLong("lon", Double.doubleToRawLongBits(place.lon));
+        e.putBoolean("place_follow_gps", followGps);
+        if (followGps) e.putLong("last_gps_locate_at", System.currentTimeMillis());
         String line = place.zipOrId + "|" + place.label + "|" +
                 String.format(java.util.Locale.US, "%.5f|%.5f", place.lat, place.lon);
         String raw = sp().getString("recent", "");
