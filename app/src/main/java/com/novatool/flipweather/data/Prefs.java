@@ -50,16 +50,12 @@ public final class Prefs {
             e.putBoolean("defaults_v29", true);
             e.apply();
         }
-        // 1.0.36+: split severe vs air-quality alert toggles; track GPS follow for place.
+        // 1.0.36+: track GPS follow for place; keep alert sub-flags in sync with master.
         if (!sp.getBoolean("defaults_v36", false)) {
             SharedPreferences.Editor e = sp.edit();
             boolean legacyAlerts = sp.getBoolean("alerts_enabled", false);
-            if (!sp.contains("severe_alerts_enabled")) {
-                e.putBoolean("severe_alerts_enabled", legacyAlerts);
-            }
-            if (!sp.contains("aqi_alerts_enabled")) {
-                e.putBoolean("aqi_alerts_enabled", legacyAlerts);
-            }
+            e.putBoolean("severe_alerts_enabled", legacyAlerts);
+            e.putBoolean("aqi_alerts_enabled", legacyAlerts);
             // GPS reverse-geocode places use zipOrId "gps"; typed ZIP/city should stay sticky.
             if (!sp.contains("place_follow_gps")) {
                 e.putBoolean("place_follow_gps", "gps".equals(sp.getString("zip", "")));
@@ -85,37 +81,14 @@ public final class Prefs {
         sp().edit().putBoolean("asked_alerts_opt_in", v).apply();
     }
 
-    /** True if either severe weather or air-quality notifications are on. */
-    public static boolean alertsEnabled() {
-        return severeAlertsEnabled() || airQualityAlertsEnabled();
-    }
+    public static boolean alertsEnabled() { return sp().getBoolean("alerts_enabled", false); }
 
-    /** Legacy setter — turns both alert types on or off together (onboarding). */
+    /** Master On/Off for severe weather + air quality notifications (Menu radio rows). */
     public static void setAlertsEnabled(boolean v) {
         sp().edit()
                 .putBoolean("alerts_enabled", v)
                 .putBoolean("severe_alerts_enabled", v)
                 .putBoolean("aqi_alerts_enabled", v)
-                .apply();
-    }
-
-    public static boolean severeAlertsEnabled() {
-        return sp().getBoolean("severe_alerts_enabled", sp().getBoolean("alerts_enabled", false));
-    }
-    public static void setSevereAlertsEnabled(boolean v) {
-        sp().edit()
-                .putBoolean("severe_alerts_enabled", v)
-                .putBoolean("alerts_enabled", v || airQualityAlertsEnabled())
-                .apply();
-    }
-
-    public static boolean airQualityAlertsEnabled() {
-        return sp().getBoolean("aqi_alerts_enabled", sp().getBoolean("alerts_enabled", false));
-    }
-    public static void setAirQualityAlertsEnabled(boolean v) {
-        sp().edit()
-                .putBoolean("aqi_alerts_enabled", v)
-                .putBoolean("alerts_enabled", v || severeAlertsEnabled())
                 .apply();
     }
 

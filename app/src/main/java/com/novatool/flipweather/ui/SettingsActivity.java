@@ -69,25 +69,19 @@ public class SettingsActivity extends BaseFlipActivity {
             render();
         });
 
-        addHeader(body, "Options", t);
-        TextView severe = row(body,
-                Prefs.severeAlertsEnabled()
-                        ? "● Severe weather alerts on\nNWS watches and warnings"
-                        : "○ Severe weather alerts off\nNWS watches and warnings", t);
-        severe.setOnClickListener(v -> {
-            Prefs.setSevereAlertsEnabled(!Prefs.severeAlertsEnabled());
-            if (Prefs.alertsEnabled()) AlertNotifier.schedule(this);
-            else AlertNotifier.cancel(this);
+        addHeader(body, "Severe weather alerts", t);
+        TextView alertsOn = row(body,
+                (Prefs.alertsEnabled() ? "● " : "○ ") + "On\nNWS watches/warnings and unhealthy air quality", t);
+        alertsOn.setOnClickListener(v -> {
+            Prefs.setAlertsEnabled(true);
+            AlertNotifier.schedule(this);
             render();
         });
-        TextView aqi = row(body,
-                Prefs.airQualityAlertsEnabled()
-                        ? "● Air quality alerts on\nUnhealthy AQI and worse"
-                        : "○ Air quality alerts off\nUnhealthy AQI and worse", t);
-        aqi.setOnClickListener(v -> {
-            Prefs.setAirQualityAlertsEnabled(!Prefs.airQualityAlertsEnabled());
-            if (Prefs.alertsEnabled()) AlertNotifier.schedule(this);
-            else AlertNotifier.cancel(this);
+        TextView alertsOff = row(body,
+                (Prefs.alertsEnabled() ? "○ " : "● ") + "Off\nNo alert notifications or Home banner", t);
+        alertsOff.setOnClickListener(v -> {
+            Prefs.setAlertsEnabled(false);
+            AlertNotifier.cancel(this);
             render();
         });
         TextView alertsScreen = row(body, "Open Alerts\nWatches, warnings, and air quality", t);
@@ -119,7 +113,7 @@ public class SettingsActivity extends BaseFlipActivity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             return pi.versionName;
         } catch (Exception e) {
-            return "1.0.36";
+            return "1.0.37";
         }
     }
 

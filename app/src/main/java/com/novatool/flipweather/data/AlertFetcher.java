@@ -23,23 +23,14 @@ public final class AlertFetcher {
         return out;
     }
 
-    /** Alerts the user opted into (Menu → Options toggles). */
+    /** Empty when severe weather alerts are Off in Menu. */
     public static List<WeatherAlert> enabledOnly(List<WeatherAlert> alerts) {
         List<WeatherAlert> out = new ArrayList<>();
-        if (alerts == null) return out;
+        if (!Prefs.alertsEnabled() || alerts == null) return out;
         for (WeatherAlert a : alerts) {
-            if (a == null) continue;
-            if (isAirQuality(a)) {
-                if (Prefs.airQualityAlertsEnabled()) out.add(a);
-            } else if (Prefs.severeAlertsEnabled()) {
-                out.add(a);
-            }
+            if (a != null) out.add(a);
         }
         return out;
-    }
-
-    public static boolean isAirQuality(WeatherAlert a) {
-        return a != null && "AIR QUALITY".equalsIgnoreCase(a.source);
     }
 
     private static List<WeatherAlert> fetchNws(Place place) {

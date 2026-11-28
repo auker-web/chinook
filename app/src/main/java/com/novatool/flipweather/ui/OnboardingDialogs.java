@@ -257,6 +257,6 @@ public final class OnboardingDialogs {
     }
 
     private static String versionLine() {
-        return "1.0.36";
+        return "1.0.37";
     }
 }
