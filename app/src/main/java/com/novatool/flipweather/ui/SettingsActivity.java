@@ -104,7 +104,7 @@ public class SettingsActivity extends BaseFlipActivity {
         String ver = versionName();
         TextView about = row(body, "About Chinook\nVersion " + ver, t);
         about.setOnClickListener(v -> OnboardingDialogs.showAbout(this));
-        TextView terms = row(body, "Terms of Use", t);
+        TextView terms = row(body, "License & Terms", t);
         terms.setOnClickListener(v -> OnboardingDialogs.showTermsReadonly(this));
     }
 
@@ -113,7 +113,7 @@ public class SettingsActivity extends BaseFlipActivity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             return pi.versionName;
         } catch (Exception e) {
-            return "1.0.37";
+            return "1.0.38";
         }
     }
 

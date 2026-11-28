@@ -4,30 +4,33 @@ package com.novatool.flipweather.ui;
 final class LegalText {
     private LegalText() {}
 
-    static final String TERMS_TITLE = "Terms of Use";
+    static final String TERMS_TITLE = "License & Terms";
+
+    static final String SOURCE_URL = "https://github.com/auker-web/chinook";
 
     static final String TERMS =
             "Welcome to Chinook\n"
                     + "\n"
-                    + "Chinook is a free weather application for flip phones. By using Chinook, you agree to these Terms of Use.\n"
+                    + "Chinook is free software for flip phones.\n"
                     + "\n"
-                    + "1. Free service\n"
-                    + "Chinook is provided at no charge for personal, non-commercial use. Features and data sources may change over time.\n"
+                    + "1. License (GPLv3)\n"
+                    + "Copyright © Jonathan Auker / NovaTool.\n"
+                    + "Chinook is licensed under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). You may use, study, share and change it under that license. A copy is at https://www.gnu.org/licenses/gpl-3.0.html\n"
                     + "\n"
-                    + "2. Weather information\n"
-                    + "Forecasts, radar, alerts, and related content come from third-party weather services. Conditions can change quickly. Always use your own judgment for safety, travel, outdoor activity, and emergency decisions.\n"
+                    + "2. Source code\n"
+                    + SOURCE_URL + "\n"
                     + "\n"
                     + "3. No warranty\n"
-                    + "Chinook is provided “as is,” without warranties of any kind. We do not guarantee accuracy, completeness, availability, or fitness for a particular purpose.\n"
+                    + "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for details. Chinook is provided “as is.”\n"
                     + "\n"
-                    + "4. Limitation of liability\n"
-                    + "To the fullest extent permitted by law, the developers and distributors of Chinook are not responsible for any loss, damage, injury, or expense arising from your use of the app or reliance on any information it displays.\n"
+                    + "4. Weather information\n"
+                    + "Forecasts, radar, alerts and maps come from third-party free services (National Weather Service, Open-Meteo, MET Norway, RainViewer, OpenStreetMap, Esri and others), each with its own terms. For example, Open-Meteo’s free tier is for non-commercial use only. Conditions can change quickly. Always use your own judgment for safety, travel, outdoor activity and emergency decisions.\n"
                     + "\n"
                     + "5. Location and network\n"
                     + "If you allow location access, Chinook may use it to suggest a nearby place. Data use is subject to your carrier’s rates and coverage.\n"
                     + "\n"
-                    + "6. Acceptance\n"
-                    + "By tapping Accept, you confirm that you have read and agree to these Terms of Use.\n";
+                    + "6. Continuing\n"
+                    + "Tap Accept to continue and confirm that you have read this notice.\n";
 
     static final String ABOUT =
             "Chinook\n"
@@ -41,9 +44,11 @@ final class LegalText {
                     + "• MET Norway\n"
                     + "• RainViewer (radar)\n"
                     + "• OpenStreetMap / Esri (map tiles)\n"
+                    + "These are free third-party services with their own terms (Open-Meteo’s free tier is non-commercial).\n"
                     + "\n"
                     + "Location on the E4830 uses Android LocationManager only (GPS / Network). It does not require Google Play Services.\n"
                     + "\n"
-                    + "© Chinook. All rights reserved.\n"
-                    + "This software is provided free of charge. See Terms of Use for important limitations.\n";
+                    + "© Jonathan Auker / NovaTool. Free software under the GNU GPL v3 or later, with NO WARRANTY.\n"
+                    + "Source: " + SOURCE_URL + "\n"
+                    + "See License & Terms for details.\n";
 }

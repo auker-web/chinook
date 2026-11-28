@@ -232,7 +232,7 @@ public final class OnboardingDialogs {
                 .setTitle("About Chinook")
                 .setView(scroll)
                 .setPositiveButton("OK", null)
-                .setNeutralButton("Terms", (di, w) -> showTermsReadonly(a))
+                .setNeutralButton("License", (di, w) -> showTermsReadonly(a))
                 .create();
         AppDialog.showRounded(d, t);
     }
@@ -257,6 +257,6 @@ public final class OnboardingDialogs {
     }
 
     private static String versionLine() {
-        return "1.0.37";
+        return "1.0.38";
     }
 }

@@ -1,0 +1,18 @@
+Chinook is a weather app built for Android keypad flip phones with a D-pad, such as the Kyocera DuraXE Epic (E4830) and similar phones without Google services. It is not designed for touchscreen smartphones: everything is driven by the D-pad, number keys and soft keys, and the radar map cannot be panned or zoomed by touch.
+
+<b>Features</b>
+<ul>
+<li>Current conditions, 48-hour hourly forecast and multi-day forecast (up to 16 days, depending on source)</li>
+<li>RainViewer weather radar with an animated loop, D-pad panning, zoom and color legend</li>
+<li>Hunting and fishing times (solunar, sun and moon based ratings)</li>
+<li>Severe weather alerts from the U.S. National Weather Service, plus unhealthy air quality alerts, with optional notifications</li>
+<li>Air quality (US AQI, PM2.5, PM10), sunrise and sunset, record highs and lows</li>
+<li>Offline cache: the last place and forecast open without signal</li>
+<li>Place search by ZIP, city or GPS/network location, using only Android LocationManager (no Google Play Services)</li>
+<li>Color themes, built-in help, HTTPS only, tiny download, no ads, no tracking, no accounts and no API keys</li>
+</ul>
+
+<b>Data sources</b>
+National Weather Service, Open-Meteo, MET Norway, RainViewer, OpenStreetMap/Nominatim, Esri map tiles, Zippopotam.us and BigDataCloud. These are free third-party services with their own terms; for example Open-Meteo's free API is for non-commercial use only.
+
+Requires Android 7.0 or newer. Free software under the GNU GPL v3 or later.

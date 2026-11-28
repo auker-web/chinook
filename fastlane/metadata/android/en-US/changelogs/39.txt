@@ -1,0 +1,3 @@
+- Licensing: the in-app About and License & Terms screens now carry the GPLv3 notice, no-warranty text and the source link (https://github.com/auker-web/chinook).
+- Network requests now identify Chinook with the project URL instead of a placeholder email address.
+- No other behavior changes.

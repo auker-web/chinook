@@ -21,7 +21,7 @@ for Android 7+ flip phones.
 - **Sunrise/sunset**, record highs and lows, plain-language summaries
 - **Offline cache**: the last place and forecast open instantly without signal, then refresh when online
 - **Place search** by ZIP, city, or GPS/network location (`LocationManager` only, works without Google location services)
-- Choice of color **themes**, built-in **Help** and **Terms** screens, HTTPS-only networking
+- Choice of color **themes**, built-in **Help** and **License & Terms** screens, HTTPS-only networking
 - Tiny: under 200 KB, no native libraries, no third-party dependencies
 
 ## Supported phones
