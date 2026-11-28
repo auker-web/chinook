@@ -1,9 +1,11 @@
 # Chinook: D-pad weather app for flip phones (Kyocera E4830 & other Android flip phones)
 
+> **Built for keypad flip phones with a D-pad, not for touchscreen smartphones.** Chinook is designed to be driven by the D-pad, number keys and soft keys. Taps work on some tabs, rows and buttons, but the radar map has no touch pan or zoom, several functions are key-only (`#` Menu, soft keys, `0`-`9`), and the text is small. On a touchscreen phone it will feel awkward, so it is not recommended there.
+
 **Chinook** is a free, open-source **weather app for Android keypad flip phones** such as the
 **Kyocera DuraXE Epic (E4830)** and other D-pad-only Android flip phones **without Google services**
 (no Google Play Services, no Google account, no API keys). Everything is driven by the **D-pad,
-number keys and soft keys**: no touchscreen required. A good **KaiOS-style weather app alternative**
+number keys and soft keys**: no touchscreen required (and not designed for one). A good **KaiOS-style weather app alternative**
 for Android 7+ flip phones.
 
 **[Download the latest APK](https://github.com/auker-web/chinook/releases/latest/download/chinook.apk)**
@@ -26,7 +28,7 @@ for Android 7+ flip phones.
 
 Built and tuned for the **Kyocera DuraXE Epic E4830** (240x320, Android 10, no touch, no GMS). It targets
 Android 11 (API 30) and runs on **Android 7.0+ (API 24+)**, so it should also work on similar Android
-flip phones (e.g. other Kyocera and Sonim models, and Android keypad phones in general).
+flip phones (other Android keypad phones in general).
 
 ## Data sources
 
