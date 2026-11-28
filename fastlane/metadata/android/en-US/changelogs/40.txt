@@ -1,0 +1,4 @@
+- Posted weather-alert notifications now use a stable ID per alert, so a new batch cannot leave stale or duplicated notifications behind.
+- Notifications and stored alert IDs are removed 30 days after they were posted, or sooner if the alert itself expires. The notification also times out after that remaining period on Android 8 and newer.
+- Background alert checks are more reliable when the phone is asleep (goAsync plus a short, always-released wake lock). The 20-minute schedule and boot reschedule are unchanged.
+- No other behavior changes. Radar and other caches are unchanged (no new memory cap).

@@ -8,7 +8,15 @@ public final class AlertAlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         Prefs.init(context);
-        HttpIO.run(() -> AlertNotifier.checkNow(context.getApplicationContext()));
+        final PendingResult result = goAsync();
+        final Context app = context.getApplicationContext();
+        HttpIO.run(() -> {
+            try {
+                AlertNotifier.checkNow(app);
+            } finally {
+                result.finish();
+            }
+        });
     }
 
     /** Tiny helper so we don't pull util.Http into receiver class loading oddly. */

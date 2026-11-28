@@ -47,6 +47,8 @@ public final class AlertFetcher {
                 JSONObject p = f.optJSONObject("properties");
                 if (p == null) continue;
                 String id = p.optString("id", f.optString("id", "nws-" + i));
+                long expires = PostedAlertLog.parseIsoMillis(p.optString("ends", ""));
+                if (expires <= 0) expires = PostedAlertLog.parseIsoMillis(p.optString("expires", ""));
                 out.add(new WeatherAlert(
                         id,
                         p.optString("event", "Weather Alert"),
@@ -54,7 +56,8 @@ public final class AlertFetcher {
                         p.optString("headline", p.optString("event", "Alert")),
                         p.optString("description", ""),
                         p.optString("instruction", ""),
-                        "NWS"
+                        "NWS",
+                        expires
                 ));
             }
         } catch (Exception ignored) {}

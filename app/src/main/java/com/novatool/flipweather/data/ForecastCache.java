@@ -178,6 +178,7 @@ public final class ForecastCache {
         o.put("description", a.description);
         o.put("instruction", a.instruction);
         o.put("source", a.source);
+        o.put("expiresAt", a.expiresAtMillis);
         return o;
     }
 
@@ -185,6 +186,7 @@ public final class ForecastCache {
         return new WeatherAlert(
                 o.optString("id", ""), o.optString("event", ""), o.optString("severity", ""),
                 o.optString("headline", ""), o.optString("description", ""),
-                o.optString("instruction", ""), o.optString("source", ""));
+                o.optString("instruction", ""), o.optString("source", ""),
+                o.optLong("expiresAt", 0L));
     }
 }

@@ -190,6 +190,16 @@ public final class Prefs {
     public static String lastAlertIds() { return sp().getString("last_alert_ids", ""); }
     public static void setLastAlertIds(String ids) { sp().edit().putString("last_alert_ids", ids).apply(); }
 
+    /** Posted-alert log (notifyId, postedAt, expireAt, id). Replaces last_alert_ids. */
+    public static String postedAlertsRaw() { return sp().getString("posted_alerts_v2", ""); }
+    public static void setPostedAlertsRaw(String raw) {
+        SharedPreferences.Editor e = sp().edit();
+        if (raw == null || raw.length() == 0) e.remove("posted_alerts_v2");
+        else e.putString("posted_alerts_v2", raw);
+        e.remove("last_alert_ids");
+        e.apply();
+    }
+
     public static boolean seenLocationAccuracyTip() {
         return sp().getBoolean("seen_location_accuracy_tip", false);
     }

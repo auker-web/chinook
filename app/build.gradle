@@ -11,8 +11,8 @@ android {
         applicationId "com.novatool.chinook"
         minSdk 24
         targetSdk 30
-        versionCode 39
-        versionName "1.0.38"
+        versionCode 40
+        versionName "1.0.39"
     }
 
     compileOptions {
@@ -65,4 +65,5 @@ android {
 // Explicitly NO Google Play Services / FusedLocationProviderClient dependencies.
 // Kyocera E4830 has no GMS — location uses android.location.LocationManager only.
 dependencies {
+    testImplementation "junit:junit:4.13.2"
 }
