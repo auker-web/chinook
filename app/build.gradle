@@ -20,12 +20,28 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 
+    // Release signing is read from a gitignored keystore.properties at the repo root
+    // (storeFile, storePassword, keyAlias, keyPassword) or from the environment variables
+    // CHINOOK_STORE_FILE, CHINOOK_STORE_PASSWORD, CHINOOK_KEY_ALIAS, CHINOOK_KEY_PASSWORD.
+    // With neither present the release build is left unsigned (sign it yourself with apksigner).
+    def keystoreProps = new Properties()
+    def keystoreFile = rootProject.file('keystore.properties')
+    if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
+    def signingValue = { String prop, String env -> keystoreProps.getProperty(prop) ?: System.getenv(env) }
+    def releaseStoreFile = signingValue('storeFile', 'CHINOOK_STORE_FILE')
+    def releaseSigningReady = releaseStoreFile != null &&
+            signingValue('storePassword', 'CHINOOK_STORE_PASSWORD') != null &&
+            signingValue('keyAlias', 'CHINOOK_KEY_ALIAS') != null &&
+            signingValue('keyPassword', 'CHINOOK_KEY_PASSWORD') != null
+
     signingConfigs {
-        release {
-            storeFile file('../packaging/chinook.jks')
-            storePassword '***REMOVED-PASSWORD***'
-            keyAlias 'chinook'
-            keyPassword '***REMOVED-PASSWORD***'
+        if (releaseSigningReady) {
+            release {
+                storeFile rootProject.file(releaseStoreFile)
+                storePassword signingValue('storePassword', 'CHINOOK_STORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'CHINOOK_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'CHINOOK_KEY_PASSWORD')
+            }
         }
     }
 
@@ -33,7 +49,7 @@ android {
         release {
             minifyEnabled true
             shrinkResources true
-            signingConfig signingConfigs.release
+            if (releaseSigningReady) signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {

@@ -1,0 +1,21 @@
+# Build output
+/build/
+/app/build/
+.gradle/
+*.apk
+*.aab
+!packaging/README.md
+
+# Local / machine-specific
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Signing material: NEVER commit
+keystore.properties
+signing-credentials*
+*.jks
+*.keystore
+*.p12
+*.pem

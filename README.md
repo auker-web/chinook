@@ -1,0 +1,104 @@
+# Chinook: D-pad weather app for flip phones (Kyocera E4830 & other Android flip phones)
+
+**Chinook** is a free, open-source **weather app for Android keypad flip phones** such as the
+**Kyocera DuraXE Epic (E4830)** and other D-pad-only Android flip phones **without Google services**
+(no Google Play Services, no Google account, no API keys). Everything is driven by the **D-pad,
+number keys and soft keys**: no touchscreen required. A good **KaiOS-style weather app alternative**
+for Android 7+ flip phones.
+
+**[Download the latest APK](https://github.com/auker-web/chinook/releases/latest/download/chinook.apk)**
+(stable link, always the newest release) · [All releases](https://github.com/auker-web/chinook/releases)
+
+## Features
+
+- **Current conditions**, **hourly forecast** (48 hours) and **multi-day forecast** (up to 16 days, depends on source)
+- **RainViewer weather radar** with animated loop, D-pad panning, zoom and a color legend
+- **Hunting and fishing times** (solunar, sun and moon based ratings)
+- **Severe weather alerts** from the **National Weather Service (NWS)** plus **unhealthy air quality** alerts, with optional notifications
+- **Air quality** (US AQI, PM2.5, PM10)
+- **Sunrise/sunset**, record highs and lows, plain-language summaries
+- **Offline cache**: the last place and forecast open instantly without signal, then refresh when online
+- **Place search** by ZIP, city, or GPS/network location (`LocationManager` only, works without Google location services)
+- Choice of color **themes**, built-in **Help** and **Terms** screens, HTTPS-only networking
+- Tiny: under 200 KB, no native libraries, no third-party dependencies
+
+## Supported phones
+
+Built and tuned for the **Kyocera DuraXE Epic E4830** (240x320, Android 10, no touch, no GMS). It targets
+Android 11 (API 30) and runs on **Android 7.0+ (API 24+)**, so it should also work on similar Android
+flip phones (e.g. other Kyocera and Sonim models, and Android keypad phones in general).
+
+## Data sources
+
+| Source | Used for |
+| --- | --- |
+| [National Weather Service (api.weather.gov)](https://www.weather.gov/documentation/services-web-api) | U.S. forecasts and severe weather alerts |
+| [Open-Meteo](https://open-meteo.com/) | Global forecasts, geocoding/city search, air quality, historical records |
+| [MET Norway (api.met.no)](https://api.met.no/) | Alternative forecast source (best for Nordic and Arctic regions) |
+| [RainViewer](https://www.rainviewer.com/api.html) | Weather radar tiles |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) / Nominatim | Radar base map and place lookup |
+| [Esri ArcGIS](https://www.arcgis.com/) | Street and topographic base map tiles |
+| [Zippopotam.us](https://zippopotam.us/) | ZIP code lookup |
+| [BigDataCloud](https://www.bigdatacloud.com/) | Reverse geocoding (nearest town for GPS fixes) |
+
+No API keys are needed or included.
+
+> **Open-Meteo licensing note:** Open-Meteo's free API is for **non-commercial use only**. If you
+> redistribute Chinook commercially (or ship it on a product you sell), you need your own
+> [Open-Meteo commercial plan](https://open-meteo.com/en/pricing) (and should check the terms of the
+> other providers above too). Please also keep request volume reasonable for NWS, MET Norway,
+> Nominatim and the map tile servers, and follow their attribution and usage policies.
+
+## Install
+
+1. On the phone, download the APK: <https://github.com/auker-web/chinook/releases/latest/download/chinook.apk>
+   (or copy it over by USB/SD card, or use `adb install chinook.apk`).
+2. Allow installs from your file manager or browser: *Settings > Apps & notifications > Special app access >
+   Install unknown apps* (on some phones *Settings > Security > Unknown sources*).
+3. Open the file and choose **Install**, then open **Chinook** from the app list.
+4. Accept the terms, pick a theme, and set your place (ZIP, city, or "Use my location").
+   For GPS, turn Location on with *High accuracy*.
+
+Upgrades install over the old version because every release is signed with the same key.
+Verify a download with `SHA256SUMS` from the release page: `sha256sum -c SHA256SUMS`.
+
+### Keys
+
+| Key | Action |
+| --- | --- |
+| Left / Right | Switch tabs (Place, Home, Days, Hourly, Hunt, Radar) |
+| Up / Down, OK | Select a row, open details |
+| `#` | Menu |
+| Radar: D-pad, `1`/`3`, `0`, `7`/`9`, `5`, `2` | Pan, zoom, play/pause, step frames, recenter, legend |
+| Back / Clear | Go back / return Home |
+
+## Build
+
+Requirements: JDK 17, Android SDK (platform 30, build-tools 34+), internet for Gradle.
+
+```bash
+echo "sdk.dir=/path/to/android-sdk" > local.properties   # or set ANDROID_HOME
+./gradlew assembleRelease     # unsigned release APK -> app/build/outputs/apk/release/
+./gradlew assembleDebug       # debug-signed APK
+```
+
+To sign a release with your own key, copy `keystore.properties.example` to `keystore.properties`
+(gitignored) or set `CHINOOK_STORE_FILE`, `CHINOOK_STORE_PASSWORD`, `CHINOOK_KEY_ALIAS` and
+`CHINOOK_KEY_PASSWORD`. Without them the release APK is left unsigned. The official release key is
+**not** in this repository, so your own builds have a different signature and cannot be installed
+over the official APK (uninstall first).
+
+## Project layout
+
+- `app/src/main/java/com/novatool/flipweather/` : data providers (NWS, Open-Meteo, MET Norway), UI activities, solunar and sun math
+- `app/src/main/res/` : layouts, drawables, themes
+
+## License
+
+Chinook is free software under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+You may use, study, modify and redistribute it under those terms.
+
+---
+Keywords: flip phone weather app, Kyocera E4830 weather, Kyocera DuraXE Epic apps, Android keypad phone,
+D-pad weather app, no Google Play Services weather, KaiOS alternative, NWS weather alerts, Open-Meteo,
+RainViewer radar, hunting and fishing times.
