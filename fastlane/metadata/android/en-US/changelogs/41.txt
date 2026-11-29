@@ -1,0 +1,3 @@
+- Added screenshots, a D-pad navigation demo and a 512x512 app icon to the README and F-Droid listing.
+- Reproducible build: the APK no longer carries the Gradle dependency metadata block.
+- No app behavior changes.
