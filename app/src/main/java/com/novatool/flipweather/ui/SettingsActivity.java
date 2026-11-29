@@ -3,6 +3,7 @@ package com.novatool.flipweather.ui;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -23,7 +24,7 @@ public class SettingsActivity extends BaseFlipActivity {
         ((TextView) findViewById(R.id.title)).setText("Menu");
         ((TextView) findViewById(R.id.softKeys)).setText("OK selects  ·  CLR / Back exits");
         TabBar.bind(this, TabBar.Tab.NONE);
-        render();
+        render(-1);
     }
 
     @Override
@@ -37,15 +38,22 @@ public class SettingsActivity extends BaseFlipActivity {
         finish();
     }
 
+    /** Rebuild after a selection and keep the highlight on the row that was just chosen. */
     private void render() {
+        LinearLayout body = findViewById(R.id.body);
+        View f = getCurrentFocus();
+        render(f == null ? -1 : body.indexOfChild(f));
+    }
+
+    /** @param restoreIndex body child to re-focus, or -1 to focus Help (first open) */
+    private void render(int restoreIndex) {
         LinearLayout body = findViewById(R.id.body);
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
 
-        // Help first — auto-focused when Menu opens
+        // Help first — focused when Menu opens
         helpRow = row(body, "Help\nHow to use Chinook, alerts, and forecast sources", t);
         helpRow.setOnClickListener(v -> startActivity(new Intent(this, HelpActivity.class)));
-        helpRow.post(helpRow::requestFocus);
 
         addHeader(body, "Forecast source", t);
         for (final WeatherProvider p : WeatherProviders.all()) {
@@ -106,6 +114,15 @@ public class SettingsActivity extends BaseFlipActivity {
         about.setOnClickListener(v -> OnboardingDialogs.showAbout(this));
         TextView terms = row(body, "License & Terms", t);
         terms.setOnClickListener(v -> OnboardingDialogs.showTermsReadonly(this));
+
+        boolean[] focusable = new boolean[body.getChildCount()];
+        for (int i = 0; i < focusable.length; i++) focusable[i] = body.getChildAt(i).isFocusable();
+        int idx = FocusRestore.pick(restoreIndex, focusable);
+        final View target = idx >= 0 ? body.getChildAt(idx) : helpRow;
+        target.post(() -> {
+            target.requestFocus();
+            FocusRows.ensureVisible(target);
+        });
     }
 
     private String versionName() {

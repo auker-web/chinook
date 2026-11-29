@@ -50,12 +50,15 @@ public abstract class BaseFlipActivity extends Activity {
         if (section != null && SectionNav.handleDpad(this, section, keyCode)) {
             return true;
         }
+        // Back, soft keys and # act once per physical press. A held key repeats ACTION_DOWN,
+        // which would otherwise close several screens (or reopen Menu) in a row.
+        boolean repeat = event != null && event.getRepeatCount() > 0;
         if (Keys.isOk(keyCode)) { onOk(); return true; }
-        if (Keys.isSoftLeft(keyCode)) { onSoftLeft(); return true; }
-        if (Keys.isSoftRight(keyCode)) { onSoftRight(); return true; }
-        if (Keys.isBack(keyCode)) { onFlipBack(); return true; }
+        if (Keys.isSoftLeft(keyCode)) { if (!repeat) onSoftLeft(); return true; }
+        if (Keys.isSoftRight(keyCode)) { if (!repeat) onSoftRight(); return true; }
+        if (Keys.isBack(keyCode)) { if (!repeat) onFlipBack(); return true; }
         if (Keys.isPound(keyCode) || keyCode == KeyEvent.KEYCODE_MENU) {
-            openMenu();
+            if (!repeat) openMenu();
             return true;
         }
         return super.onKeyDown(keyCode, event);

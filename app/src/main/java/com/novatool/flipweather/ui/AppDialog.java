@@ -4,8 +4,13 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
+import android.content.DialogInterface;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
+import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -95,6 +100,7 @@ public final class AppDialog {
         } catch (Exception ignored) {
             return;
         }
+        installKeys(d);
         Window w = d.getWindow();
         if (w == null || t == null) return;
         float dens = w.getContext().getResources().getDisplayMetrics().density;
@@ -103,5 +109,33 @@ public final class AppDialog {
         bg.setCornerRadius(18 * dens);
         bg.setStroke(Math.max(1, (int) (1 * dens)), t.bar);
         w.setBackgroundDrawable(bg);
+    }
+
+    /**
+     * Back / Clear / Esc dismiss on the first press, right soft key presses the positive
+     * button, OK does too when focus is on plain text. See {@link DialogKeyPolicy}.
+     */
+    private static void installKeys(final AlertDialog d) {
+        d.setOnKeyListener((dialog, keyCode, event) -> {
+            Button pos = d.getButton(DialogInterface.BUTTON_POSITIVE);
+            boolean hasPositive = pos != null && pos.getVisibility() == View.VISIBLE && pos.isEnabled();
+            View f = d.getCurrentFocus();
+            boolean content = f != null && !(f instanceof Button) && !(f instanceof CompoundButton)
+                    && !(f instanceof EditText);
+            int act = DialogKeyPolicy.decide(keyCode, event.getAction(), event.getRepeatCount(),
+                    content, hasPositive);
+            switch (act) {
+                case DialogKeyPolicy.POSITIVE:
+                    pos.performClick();
+                    return true;
+                case DialogKeyPolicy.BACK:
+                    d.onBackPressed();   // honours setCancelable(false)
+                    return true;
+                case DialogKeyPolicy.CONSUME:
+                    return true;
+                default:
+                    return false;
+            }
+        });
     }
 }

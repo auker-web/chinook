@@ -39,7 +39,7 @@ public final class RadarMapView extends View {
     private double lat = 41.88, lon = -87.63;
     private double centerX, centerY;
     /** Start a bit more zoomed out so rural users see wider coverage. */
-    int zoom = 5;
+    int zoom = RadarZoom.DEFAULT;
     private String host, framePath;
     private final Paint crossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pinPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -112,11 +112,15 @@ public final class RadarMapView extends View {
 
     public int getZoom() { return zoom; }
 
-    public void nudgeZoom(int delta) {
-        zoom = Math.max(2, Math.min(11, zoom + delta));
+    /** Changes zoom within {@link RadarZoom#MIN}..{@link RadarZoom#MAX}; returns false at a limit. */
+    public boolean nudgeZoom(int delta) {
+        int next = RadarZoom.apply(zoom, delta);
+        if (next == zoom) return false;
+        zoom = next;
         lastRadar.clear();
         project();
         invalidate();
+        return true;
     }
 
     public void pan(int dx, int dy) {

@@ -45,7 +45,8 @@ public final class OnboardingDialogs {
         int pad = (int) (14 * dens);
 
         TextView tv = new TextView(a);
-        tv.setText(LegalText.TERMS);
+        tv.setText(LegalText.TERMS
+                + "\n\nRight soft key (or OK) accepts.\nChoose Exit to close Chinook.");
         tv.setTextColor(t.text);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         tv.setPadding(pad, pad, pad, pad);

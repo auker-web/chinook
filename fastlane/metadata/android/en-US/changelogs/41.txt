@@ -1,3 +1,5 @@
-- Added screenshots, a D-pad navigation demo and a 512x512 app icon to the README and F-Droid listing.
-- Reproducible build: the APK no longer carries the Gradle dependency metadata block.
-- No app behavior changes.
+- Radar: zoom now stops at Z7, the closest level with radar data, and shows a short message instead of "Zoom Level Not Supported".
+- Back, Clear and Esc close dialogs on the first press; the right soft key accepts Terms and other dialogs.
+- Menu keeps your place after you pick an option.
+- Holding Back no longer skips several screens.
+- Added screenshots and a 512x512 icon to the listing.

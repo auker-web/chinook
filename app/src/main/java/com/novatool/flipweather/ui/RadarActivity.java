@@ -40,6 +40,7 @@ public class RadarActivity extends BaseFlipActivity {
     private boolean playing;
     private String banner = "Loading radar…";
     private long loadedAt;
+    private android.widget.Toast limitToast;
 
     private final Runnable playTick = new Runnable() {
         @Override public void run() {
@@ -184,7 +185,8 @@ public class RadarActivity extends BaseFlipActivity {
         TextView controls = new TextView(this);
         controls.setText("Controls\n"
                 + "D-Pad pans the map\n"
-                + "1 / 3 zoom out / in\n"
+                + "1 / 3 zoom out / in (Z"
+                + RadarZoom.MIN + "-Z" + RadarZoom.MAX + ")\n"
                 + "OK also zooms in\n"
                 + "0 play or pause loop\n"
                 + "7 / 9 step frames\n"
@@ -313,7 +315,8 @@ public class RadarActivity extends BaseFlipActivity {
     }
 
     private void updateStatus() {
-        StringBuilder sb = new StringBuilder("Z").append(map.getZoom()).append(' ');
+        StringBuilder sb = new StringBuilder("Z").append(map.getZoom())
+                .append(RadarZoom.statusTag(map.getZoom())).append(' ');
         if (banner != null) sb.append(banner);
         else if (frame >= 0 && frame < times.size()) {
             sb.append(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(times.get(frame) * 1000)));
@@ -331,7 +334,20 @@ public class RadarActivity extends BaseFlipActivity {
         showFrame();
     }
 
-    @Override protected void onOk() { map.nudgeZoom(1); updateStatus(); }
+    @Override protected void onOk() { zoomBy(1); }
+
+    /** Zoom in/out; at the limit nothing changes and a short message says why. */
+    private void zoomBy(int delta) {
+        String limit = RadarZoom.limitMessage(map.getZoom(), delta);
+        if (limit != null) {
+            if (limitToast != null) limitToast.cancel();
+            limitToast = android.widget.Toast.makeText(this, limit, android.widget.Toast.LENGTH_SHORT);
+            limitToast.show();
+            return;
+        }
+        map.nudgeZoom(delta);
+        updateStatus();
+    }
     @Override protected void onSoftLeft() { startActivity(new Intent(this, SettingsActivity.class)); }
     @Override protected void onSoftRight() { exitToHome(); }
     @Override protected void onFlipBack() { exitToHome(); }
@@ -347,8 +363,8 @@ public class RadarActivity extends BaseFlipActivity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         int digit = Keys.digitOf(keyCode);
         if (digit == 2) { showLegendDialog(); return true; }
-        if (digit == 1) { map.nudgeZoom(-1); updateStatus(); return true; }
-        if (digit == 3) { map.nudgeZoom(1); updateStatus(); return true; }
+        if (digit == 1) { zoomBy(-1); return true; }
+        if (digit == 3) { zoomBy(1); return true; }
         if (digit == 5) {
             map.goHome();
             if (paths.isEmpty() || System.currentTimeMillis() - loadedAt > 60000) {
