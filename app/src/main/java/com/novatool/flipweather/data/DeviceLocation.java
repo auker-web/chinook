@@ -23,15 +23,27 @@ public final class DeviceLocation {
 
     private DeviceLocation() {}
 
+    /** The request currently running, if any. A new press cancels it first. */
+    private static Runnable cancelActive;
+
+    /** Cancel any pending request: listeners are removed and its callbacks never fire. */
+    public static synchronized void cancelPending() {
+        Runnable c = cancelActive;
+        cancelActive = null;
+        if (c != null) c.run();
+    }
+
     /**
-     * Asks the phone for a FRESH fix every time. A fix older than {@link FixPolicy#MAX_AGE_MS}
-     * is never used, so repeated presses while driving keep following the car. The first fresh
-     * fix (network or GPS) is delivered right away via {@link Callback#onFix}; we keep listening
-     * for up to {@link FixPolicy#TIMEOUT_MS} and call {@link Callback#onRefined} if GPS then
-     * gives a better one. If nothing fresh arrives, {@link Callback#onError} is called and the
-     * caller keeps the old place.
+     * Asks the phone for a FRESH fix every time. Any request still pending from an earlier
+     * press is cancelled first (listener removed, timer cancelled), so nothing can get stuck
+     * "in flight" for the rest of the app run. A fix older than {@link FixPolicy#MAX_AGE_MS}
+     * is never used. The first fresh fix (network or GPS) is delivered right away via
+     * {@link Callback#onFix}; we keep listening up to {@link FixPolicy#TIMEOUT_MS} and call
+     * {@link Callback#onRefined} if GPS then gives a better one. If nothing fresh arrives,
+     * {@link Callback#onError} is always called and the caller keeps the old place.
      */
     public static void requestFix(Context ctx, Callback cb) {
+        cancelPending();
         final LocationManager lm = (LocationManager) ctx.getApplicationContext()
                 .getSystemService(Context.LOCATION_SERVICE);
         if (lm == null) {
@@ -40,39 +52,34 @@ public final class DeviceLocation {
         }
 
         final Handler ui = new Handler(Looper.getMainLooper());
-        final Location[] delivered = {null};
-        final boolean[] done = {false};
+        final FixSession session = new FixSession();
         final LocationListener[] holder = new LocationListener[1];
+        final Runnable[] timeoutRef = new Runnable[1];
 
-        final Runnable stop = () -> {
-            if (done[0]) return;
-            done[0] = true;
+        final Runnable cancel = () -> {
+            session.cancel();
             try { lm.removeUpdates(holder[0]); } catch (Exception ignored) {}
-            ui.removeCallbacksAndMessages(null);
+            if (timeoutRef[0] != null) ui.removeCallbacks(timeoutRef[0]);
         };
-        final Runnable timeout = () -> {
-            if (done[0]) return;
-            boolean had = delivered[0] != null;
-            stop.run();
-            if (!had) cb.onError("No fresh GPS or network fix after a minute. "
-                    + "Try near a window or outdoors.");
-        };
-        // Handles one candidate fix: first fresh one is delivered, GPS may upgrade it.
+
         final java.util.function.Consumer<Location> offer = (loc) -> {
-            if (done[0] || loc == null) return;
-            if (!FixPolicy.isFresh(ageOf(loc))) return;            // stale: ignore
+            if (loc == null) return;
             boolean isGps = LocationManager.GPS_PROVIDER.equals(loc.getProvider());
-            if (delivered[0] == null) {
-                delivered[0] = loc;
-                cb.onFix(loc.getLatitude(), loc.getLongitude());
-                if (isGps || FixPolicy.isGoodEnough(loc.getAccuracy())) stop.run();
-                return;
-            }
-            Location d = delivered[0];
-            boolean dGps = LocationManager.GPS_PROVIDER.equals(d.getProvider());
-            if (FixPolicy.shouldUpgrade(isGps, loc.getAccuracy(), dGps, d.getAccuracy())) {
-                stop.run();
-                cb.onRefined(loc.getLatitude(), loc.getLongitude());
+            FixSession.Action act = session.onFix(ageOf(loc), loc.getAccuracy(), isGps);
+            switch (act) {
+                case DELIVER:
+                    cb.onFix(loc.getLatitude(), loc.getLongitude());
+                    break;
+                case DELIVER_AND_STOP:
+                    cancel.run();
+                    cb.onFix(loc.getLatitude(), loc.getLongitude());
+                    break;
+                case UPGRADE_AND_STOP:
+                    cancel.run();
+                    cb.onRefined(loc.getLatitude(), loc.getLongitude());
+                    break;
+                default:
+                    break;
             }
         };
 
@@ -97,12 +104,24 @@ public final class DeviceLocation {
             } catch (Exception ignored) {}
         }
         if (started == 0) {
-            done[0] = true;
+            session.cancel();
             cb.onError("Turn on Location in system settings, then try again.");
             return;
         }
 
-        ui.postDelayed(timeout, FixPolicy.TIMEOUT_MS);
+        // The timer is what guarantees the request ends: it always fires on the main thread,
+        // removes the listeners, and reports an error if no fresh fix ever came.
+        timeoutRef[0] = () -> {
+            FixSession.TimeoutAction t = session.onTimeout();
+            try { lm.removeUpdates(holder[0]); } catch (Exception ignored) {}
+            synchronized (DeviceLocation.class) { if (cancelActive == cancel) cancelActive = null; }
+            if (t == FixSession.TimeoutAction.REPORT_ERROR) {
+                cb.onError("No fresh GPS or network fix after a minute. "
+                        + "Try near a window or outdoors.");
+            }
+        };
+        synchronized (DeviceLocation.class) { cancelActive = cancel; }
+        ui.postDelayed(timeoutRef[0], FixPolicy.TIMEOUT_MS);
 
         // A saved fix is acceptable only if it is under 2 minutes old.
         offer.accept(bestLastKnown(lm));

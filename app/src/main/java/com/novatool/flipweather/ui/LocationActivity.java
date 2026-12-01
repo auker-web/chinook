@@ -290,34 +290,48 @@ public class LocationActivity extends BaseFlipActivity {
         else status.setText("Location permission denied. Enter a ZIP or city instead.");
     }
 
+    /** Bumped on every press so answers to an older press are ignored. */
+    private int fixGeneration;
+    private boolean fixDelivered;
+
     /**
-     * E4830 path: LocationManager only via {@link DeviceLocation}. Every press asks for a fresh
-     * fix (nothing older than 2 minutes) and looks the place name up again for the new spot.
+     * E4830 path: LocationManager only via {@link DeviceLocation}. EVERY press cancels whatever
+     * was pending and starts a fresh request (nothing older than 2 minutes is used, and the
+     * place name is looked up again for the new spot). There is no "already busy" guard that
+     * could stay stuck for the whole app run.
      */
     private void requestLocationFix() {
-        if (busy) {
-            status.setText("Still finding your location…");
-            return;
-        }
+        final int gen = ++fixGeneration;
+        fixDelivered = false;
         busy = true;
         final Place before = Prefs.getPlace();
+        final String keep = before != null && before.label.length() > 0
+                ? "\nStill showing " + before.label + "." : "";
         status.setText("Finding location…");
         ui.postDelayed(() -> {
-            if (busy && !isFinishing()) status.setText(
+            if (gen == fixGeneration && busy && !isFinishing()) status.setText(
                     "Still looking. GPS can take up to a minute. A window or outdoors helps.");
         }, 12000);
         DeviceLocation.requestFix(this, new DeviceLocation.Callback() {
             @Override public void onFix(double lat, double lon) {
+                if (gen != fixGeneration) return;
+                fixDelivered = true;
                 status.setText("Resolving place name…");
+                // If the name lookup hangs on a weak signal, give up instead of waiting forever.
+                ui.postDelayed(() -> {
+                    if (gen == fixGeneration && busy && !isFinishing()) {
+                        fixGeneration++;
+                        busy = false;
+                        status.setText("Place lookup timed out. Press Use my location again." + keep);
+                    }
+                }, 25000);
                 Http.IO.execute(() -> {
                     Place place = LocationLookup.reverse(lat, lon);
                     ui.post(() -> {
-                        if (isFinishing()) return;
+                        if (isFinishing() || gen != fixGeneration) return;
                         if (place == null) {
                             busy = false;
-                            status.setText("Got a fix but no place name. Showing "
-                                    + (before != null ? before.label : "your old place")
-                                    + ". Try again or enter a ZIP.");
+                            status.setText("Got a fix but no place name. Try again or enter a ZIP." + keep);
                             return;
                         }
                         usePlace(place, true);
@@ -336,11 +350,19 @@ public class LocationActivity extends BaseFlipActivity {
                 });
             }
             @Override public void onError(String message) {
+                if (gen != fixGeneration) return;
                 busy = false;
-                status.setText(message + (before != null && before.label.length() > 0
-                        ? "\nStill showing " + before.label + "." : ""));
+                status.setText(message + keep);
             }
         });
+    }
+
+    @Override
+    protected void onPause() {
+        // Leaving this screen without a result: stop listening so nothing lingers.
+        // (after a fix was delivered we keep listening so GPS can still upgrade the place)
+        if (isFinishing() && !fixDelivered) DeviceLocation.cancelPending();
+        super.onPause();
     }
 
     private void applyMode() {

@@ -39,7 +39,11 @@ import com.novatool.flipweather.util.WeatherIcons;
 
 public class MainActivity extends BaseFlipActivity {
     /** Avoid overlapping GPS requests; time throttle lives in Prefs.lastGpsLocateAt. */
-    private static boolean locateInFlight;
+    /** When the silent locate started (0 = none). Expires, so it can never stay stuck. */
+    private static long locateStartedAt;
+    private static boolean locateInFlight() {
+        return locateStartedAt != 0 && System.currentTimeMillis() - locateStartedAt < 90_000L;
+    }
     /** Re-check GPS at most this often when place follows device location. */
     private static final long LOCATE_MIN_INTERVAL_MS = 15 * 60 * 1000L;
     private ForecastBundle lastBundle;
@@ -186,7 +190,7 @@ public class MainActivity extends BaseFlipActivity {
      */
     private void maybeAutoLocate() {
         if (!Prefs.placeFollowsGps()) return;
-        if (locateInFlight) return;
+        if (locateInFlight()) return;
         long ago = System.currentTimeMillis() - Prefs.lastGpsLocateAt();
         if (Prefs.lastGpsLocateAt() > 0 && ago < LOCATE_MIN_INTERVAL_MS) return;
         if (Build.VERSION.SDK_INT >= 23) {
@@ -195,7 +199,7 @@ public class MainActivity extends BaseFlipActivity {
                 return; // do not prompt on every Home open — Place tab owns permission UX
             }
         }
-        locateInFlight = true;
+        locateStartedAt = System.currentTimeMillis();
         DeviceLocation.requestFix(this, new DeviceLocation.Callback() {
             @Override public void onFix(double lat, double lon) {
                 Prefs.setLocateFailCount(0);
@@ -205,7 +209,7 @@ public class MainActivity extends BaseFlipActivity {
                 applyAutoFix(lat, lon, false);
             }
             @Override public void onError(String message) {
-                locateInFlight = false;
+                locateStartedAt = 0;
                 // Throttle retries the same as a successful fix so we do not hammer GPS.
                 Prefs.setLastGpsLocateAt(System.currentTimeMillis());
                 Prefs.setLocateFailCount(Prefs.locateFailCount() + 1);
@@ -235,7 +239,7 @@ public class MainActivity extends BaseFlipActivity {
                     if (first) OnboardingDialogs.maybeNwsCoverageTip(MainActivity.this, found, () -> load(true));
                 });
             } finally {
-                if (first) locateInFlight = false;
+                if (first) locateStartedAt = 0;
             }
         });
     }
