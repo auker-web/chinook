@@ -1,6 +1,8 @@
-- Sunrise, sunset and hourly times now use the place's time zone, not the phone's.
-- Radar zoom stops at Z7 with a short message instead of "Zoom Level Not Supported".
-- Back and Clear close dialogs on the first press; the right soft key accepts Terms.
-- Menu keeps your place after a choice.
-- Calm days say "Temperatures stay steady" instead of a swing; "Tap OK" is now "Press OK".
-- Added screenshots and a 512x512 icon.
+- Sunrise, sunset and hourly times use the place's time zone.
+- Use my location gets a fresh fix on every press (waits up to 60 s).
+- ZIP and GPS places show City, ST. Old saved forecasts still show after updating.
+- Smarter clothing tips: temperature bands, cooling days, ice, frostbite and heat notes.
+- Radar zoom stops at Z7 with a message.
+- Back closes dialogs on first press; right soft key accepts Terms.
+- Menu keeps your place. "Press OK" wording.
+- Screenshots and 512px icon.
