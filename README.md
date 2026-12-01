@@ -24,6 +24,18 @@ for Android 7+ flip phones.
 - Choice of color **themes**, built-in **Help** and **License & Terms** screens, HTTPS-only networking
 - Tiny: under 200 KB, no native libraries, no third-party dependencies
 
+## Screenshots
+
+<img src="docs/dpad-navigation.gif" alt="Animated demo: switching Chinook tabs with the D-pad, ending on the radar loop" width="240">
+
+Driven with the D-pad only: Home, Days, Hourly, Hunt / Fish, then the animated radar.
+
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_home.png" alt="Chinook Home: current conditions" title="Home: current conditions" width="170"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_days.png" alt="Chinook Days: 8-day forecast" title="Days: 8-day forecast" width="170"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_hourly.png" alt="Chinook Hourly: 48-hour forecast" title="Hourly: 48-hour forecast" width="170"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_hunt_fish.png" alt="Chinook Hunt / Fish ratings" title="Hunt / Fish ratings" width="170"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05_radar.png" alt="Chinook Radar loop with precipitation" title="Radar loop with precipitation" width="170">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06_radar_zoomed_out.png" alt="Chinook Radar zoomed out" title="Radar zoomed out" width="170"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07_alerts.png" alt="Chinook Alerts list" title="Alerts list" width="170"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08_alert_banner.png" alt="Chinook Home alert banner" title="Home alert banner" width="170"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09_alert_detail.png" alt="Chinook Alert details" title="Alert details" width="170"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10_menu.png" alt="Chinook Menu: forecast source, units, alerts" title="Menu: forecast source, units, alerts" width="170">
+
+Left to right: Home, Days, Hourly, Hunt / Fish, Radar, Radar zoomed out, Alerts, Home with an alert banner, Alert details, Menu.
+Captured on a 240x320 keypad-phone screen (Android emulator; sample places Neillsville, WI, and Pueblo, CO for the alerts).
+
 ## Supported phones
 
 Built and tuned for the **Kyocera DuraXE Epic E4830** (240x320, Android 10, no touch, no GMS). It targets
