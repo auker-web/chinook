@@ -1,6 +1,7 @@
 package com.novatool.flipweather.data;
 
 import com.novatool.flipweather.model.Place;
+import com.novatool.flipweather.util.AddressLabel;
 import com.novatool.flipweather.util.Http;
 
 import org.json.JSONArray;
@@ -8,6 +9,8 @@ import org.json.JSONObject;
 
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 
@@ -32,12 +35,22 @@ public final class LocationLookup {
         // Nominatim postal-code fallback (HTTPS + User-Agent)
         String q = URLEncoder.encode(zip, "UTF-8");
         String url = "https://nominatim.openstreetmap.org/search?postalcode=" + q
-                + "&countrycodes=us&format=jsonv2&limit=1";
+                + "&countrycodes=us&format=jsonv2&limit=1&addressdetails=1";
         JSONArray arr = new JSONArray(Http.getString(url, "application/json"));
         if (arr.length() == 0) return null;
         JSONObject r = arr.getJSONObject(0);
-        String label = settlementLabelFromNominatim(r, zip);
-        return new Place(zip, label, r.getDouble("lat"), r.getDouble("lon"));
+        double lat = r.getDouble("lat"), lon = r.getDouble("lon");
+        // The result's own name is the postcode ("95501"); never show that as the place.
+        String label = AddressLabel.label(addressMap(r.optJSONObject("address")));
+        if (label.length() == 0) {
+            Place near = reverseNominatim(lat, lon);        // nearest town for the ZIP's centre
+            if (near != null) label = near.label;
+        }
+        if (label.length() == 0) {
+            label = AddressLabel.labelOrCounty(addressMap(r.optJSONObject("address")));
+        }
+        if (label.length() == 0) label = "ZIP " + zip;
+        return new Place(zip, label, lat, lon);
     }
 
     public static List<Place> searchCities(String query, int limit) throws Exception {
@@ -158,30 +171,32 @@ public final class LocationLookup {
     }
 
     private static String settlementLabelFromNominatim(JSONObject root, String fallback) {
-        JSONObject addr = root.optJSONObject("address");
-        String name = "";
-        String admin = "";
-        if (addr != null) {
-            name = firstNonEmpty(addr,
-                    "city", "town", "village", "municipality", "hamlet",
-                    "suburb", "neighbourhood", "county");
-            admin = firstNonEmpty(addr, "state", "region");
-            // Prefer short US state if present in ISO code fields
-            String iso = addr.optString("ISO3166-2-lvl4", "");
-            if (iso.contains("-")) {
-                String abbr = iso.substring(iso.lastIndexOf('-') + 1);
-                if (abbr.length() == 2) admin = abbr;
+        Map<String, String> addr = addressMap(root.optJSONObject("address"));
+        String label = AddressLabel.label(addr);
+        if (label.length() == 0) {
+            // Only use the top-level name if it looks like a settlement type (never a postcode)
+            String type = root.optString("type", root.optString("addresstype", ""));
+            String name = isSettlementType(type) ? root.optString("name", "").trim() : "";
+            if (name.length() > 0) {
+                String st = AddressLabel.labelOrCounty(addr);
+                int comma = st.lastIndexOf(", ");
+                label = comma > 0 ? name + st.substring(comma) : name;
             }
         }
-        if (name.length() == 0) {
-            // Only use top-level name if it looks like a settlement type
-            String type = root.optString("type", root.optString("addresstype", ""));
-            if (isSettlementType(type)) name = root.optString("name", "").trim();
+        if (label.length() == 0) label = AddressLabel.labelOrCounty(addr);
+        if (label.length() == 0) label = fallback == null ? "" : fallback;
+        return label;
+    }
+
+    private static Map<String, String> addressMap(JSONObject addr) {
+        Map<String, String> m = new HashMap<>();
+        if (addr == null) return m;
+        java.util.Iterator<String> it = addr.keys();
+        while (it.hasNext()) {
+            String k = it.next();
+            m.put(k, addr.optString(k, ""));
         }
-        if (name.length() == 0) name = fallback;
-        if (name.length() == 0) return "";
-        if (admin.length() > 0 && !name.equals(admin)) return name + ", " + admin;
-        return name;
+        return m;
     }
 
     private static boolean isSettlementType(String type) {
@@ -191,13 +206,5 @@ public final class LocationLookup {
                 || t.equals("municipality") || t.equals("hamlet")
                 || t.equals("suburb") || t.equals("neighbourhood")
                 || t.equals("administrative");
-    }
-
-    private static String firstNonEmpty(JSONObject o, String... keys) {
-        for (String k : keys) {
-            String v = o.optString(k, "").trim();
-            if (v.length() > 0) return v;
-        }
-        return "";
     }
 }

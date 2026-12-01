@@ -69,10 +69,19 @@ public class MainActivity extends BaseFlipActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        front = this;
+        Place now = Prefs.getPlace();
+        if (now != null && lastPlace != null && !roughlySame(now, lastPlace)) load(true);
         if (Prefs.getPlace() != null) {
             TabBar.bind(this, TabBar.Tab.HOME);
             maybeAutoLocate();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        if (front == this) front = null;
+        super.onPause();
     }
 
     @Override
@@ -190,26 +199,10 @@ public class MainActivity extends BaseFlipActivity {
         DeviceLocation.requestFix(this, new DeviceLocation.Callback() {
             @Override public void onFix(double lat, double lon) {
                 Prefs.setLocateFailCount(0);
-                Http.IO.execute(() -> {
-                    try {
-                        Place found = LocationLookup.reverse(lat, lon);
-                        if (found == null) return;
-                        Place cur = Prefs.getPlace();
-                        // Still mark locate time even if we did not move far enough to reload.
-                        if (cur != null && roughlySame(cur, found)) {
-                            Prefs.setLastGpsLocateAt(System.currentTimeMillis());
-                            return;
-                        }
-                        Prefs.setPlace(found, true);
-                        runOnUiThread(() -> {
-                            if (isFinishing()) return;
-                            load(true);
-                            OnboardingDialogs.maybeNwsCoverageTip(MainActivity.this, found, () -> load(true));
-                        });
-                    } finally {
-                        locateInFlight = false;
-                    }
-                });
+                applyAutoFix(lat, lon, true);
+            }
+            @Override public void onRefined(double lat, double lon) {
+                applyAutoFix(lat, lon, false);
             }
             @Override public void onError(String message) {
                 locateInFlight = false;
@@ -221,6 +214,39 @@ public class MainActivity extends BaseFlipActivity {
                 });
             }
         });
+    }
+
+    /** Looks up the place name for a fix and reloads Home if the place really changed. */
+    private void applyAutoFix(double lat, double lon, boolean first) {
+        Http.IO.execute(() -> {
+            try {
+                Place found = LocationLookup.reverse(lat, lon);
+                if (found == null) return;
+                Place cur = Prefs.getPlace();
+                // Still mark locate time even if we did not move far enough to reload.
+                if (cur != null && roughlySame(cur, found)) {
+                    Prefs.setLastGpsLocateAt(System.currentTimeMillis());
+                    return;
+                }
+                Prefs.setPlace(found, true);
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    load(true);
+                    if (first) OnboardingDialogs.maybeNwsCoverageTip(MainActivity.this, found, () -> load(true));
+                });
+            } finally {
+                if (first) locateInFlight = false;
+            }
+        });
+    }
+
+    /** The Home screen currently in front, if any (for late GPS upgrades). */
+    private static MainActivity front;
+
+    /** Called when a better GPS fix replaced the saved place after Home was already showing. */
+    static void placeRefined() {
+        MainActivity m = front;
+        if (m != null && !m.isFinishing()) m.load(true);
     }
 
     private static boolean roughlySame(Place a, Place b) {

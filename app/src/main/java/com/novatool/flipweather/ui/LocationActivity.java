@@ -290,11 +290,22 @@ public class LocationActivity extends BaseFlipActivity {
         else status.setText("Location permission denied. Enter a ZIP or city instead.");
     }
 
-    /** E4830 path: LocationManager only via {@link DeviceLocation}. */
+    /**
+     * E4830 path: LocationManager only via {@link DeviceLocation}. Every press asks for a fresh
+     * fix (nothing older than 2 minutes) and looks the place name up again for the new spot.
+     */
     private void requestLocationFix() {
-        if (busy) return;
+        if (busy) {
+            status.setText("Still finding your location…");
+            return;
+        }
         busy = true;
-        status.setText("Finding your location (GPS/Network)…");
+        final Place before = Prefs.getPlace();
+        status.setText("Finding location…");
+        ui.postDelayed(() -> {
+            if (busy && !isFinishing()) status.setText(
+                    "Still looking. GPS can take up to a minute. A window or outdoors helps.");
+        }, 12000);
         DeviceLocation.requestFix(this, new DeviceLocation.Callback() {
             @Override public void onFix(double lat, double lon) {
                 status.setText("Resolving place name…");
@@ -304,16 +315,30 @@ public class LocationActivity extends BaseFlipActivity {
                         if (isFinishing()) return;
                         if (place == null) {
                             busy = false;
-                            status.setText("Could not resolve a place name. Try ZIP or city.");
+                            status.setText("Got a fix but no place name. Showing "
+                                    + (before != null ? before.label : "your old place")
+                                    + ". Try again or enter a ZIP.");
                             return;
                         }
                         usePlace(place, true);
                     });
                 });
             }
+            @Override public void onRefined(double lat, double lon) {
+                // A better GPS fix arrived after the quick network one: update the saved place.
+                Http.IO.execute(() -> {
+                    Place better = LocationLookup.reverse(lat, lon);
+                    if (better == null) return;
+                    ui.post(() -> {
+                        Prefs.setPlace(better, true);
+                        MainActivity.placeRefined();
+                    });
+                });
+            }
             @Override public void onError(String message) {
                 busy = false;
-                status.setText(message);
+                status.setText(message + (before != null && before.label.length() > 0
+                        ? "\nStill showing " + before.label + "." : ""));
             }
         });
     }

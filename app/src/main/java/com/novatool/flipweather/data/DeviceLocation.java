@@ -16,76 +16,109 @@ import android.os.Looper;
 public final class DeviceLocation {
     public interface Callback {
         void onFix(double lat, double lon);
+        /** Called later if a more accurate GPS fix arrives after {@link #onFix}. */
+        void onRefined(double lat, double lon);
         void onError(String message);
     }
 
     private DeviceLocation() {}
 
+    /**
+     * Asks the phone for a FRESH fix every time. A fix older than {@link FixPolicy#MAX_AGE_MS}
+     * is never used, so repeated presses while driving keep following the car. The first fresh
+     * fix (network or GPS) is delivered right away via {@link Callback#onFix}; we keep listening
+     * for up to {@link FixPolicy#TIMEOUT_MS} and call {@link Callback#onRefined} if GPS then
+     * gives a better one. If nothing fresh arrives, {@link Callback#onError} is called and the
+     * caller keeps the old place.
+     */
     public static void requestFix(Context ctx, Callback cb) {
-        final LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+        final LocationManager lm = (LocationManager) ctx.getApplicationContext()
+                .getSystemService(Context.LOCATION_SERVICE);
         if (lm == null) {
             cb.onError("Location services unavailable.");
             return;
         }
 
-        Location cached = bestLastKnown(lm);
-        if (cached != null && System.currentTimeMillis() - cached.getTime() < 24L * 60 * 60 * 1000) {
-            cb.onFix(cached.getLatitude(), cached.getLongitude());
-            return;
-        }
-
-        final boolean[] settled = {false};
         final Handler ui = new Handler(Looper.getMainLooper());
-        final LocationListener listener = new LocationListener() {
-            @Override public void onLocationChanged(Location location) {
-                if (location == null || settled[0]) return;
-                settled[0] = true;
-                try { lm.removeUpdates(this); } catch (Exception ignored) {}
-                cb.onFix(location.getLatitude(), location.getLongitude());
+        final Location[] delivered = {null};
+        final boolean[] done = {false};
+        final LocationListener[] holder = new LocationListener[1];
+
+        final Runnable stop = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            try { lm.removeUpdates(holder[0]); } catch (Exception ignored) {}
+            ui.removeCallbacksAndMessages(null);
+        };
+        final Runnable timeout = () -> {
+            if (done[0]) return;
+            boolean had = delivered[0] != null;
+            stop.run();
+            if (!had) cb.onError("No fresh GPS or network fix after a minute. "
+                    + "Try near a window or outdoors.");
+        };
+        // Handles one candidate fix: first fresh one is delivered, GPS may upgrade it.
+        final java.util.function.Consumer<Location> offer = (loc) -> {
+            if (done[0] || loc == null) return;
+            if (!FixPolicy.isFresh(ageOf(loc))) return;            // stale: ignore
+            boolean isGps = LocationManager.GPS_PROVIDER.equals(loc.getProvider());
+            if (delivered[0] == null) {
+                delivered[0] = loc;
+                cb.onFix(loc.getLatitude(), loc.getLongitude());
+                if (isGps || FixPolicy.isGoodEnough(loc.getAccuracy())) stop.run();
+                return;
             }
+            Location d = delivered[0];
+            boolean dGps = LocationManager.GPS_PROVIDER.equals(d.getProvider());
+            if (FixPolicy.shouldUpgrade(isGps, loc.getAccuracy(), dGps, d.getAccuracy())) {
+                stop.run();
+                cb.onRefined(loc.getLatitude(), loc.getLongitude());
+            }
+        };
+
+        holder[0] = new LocationListener() {
+            @Override public void onLocationChanged(Location location) { offer.accept(location); }
             @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
             @Override public void onProviderEnabled(String provider) {}
             @Override public void onProviderDisabled(String provider) {}
         };
 
         int started = 0;
-        started += listen(lm, LocationManager.NETWORK_PROVIDER, listener);
-        started += listen(lm, LocationManager.GPS_PROVIDER, listener);
-        started += listen(lm, LocationManager.PASSIVE_PROVIDER, listener);
+        started += listen(lm, LocationManager.GPS_PROVIDER, holder[0]);
+        started += listen(lm, LocationManager.NETWORK_PROVIDER, holder[0]);
+        started += listen(lm, LocationManager.PASSIVE_PROVIDER, holder[0]);
         if (started == 0) {
             try {
                 Criteria criteria = new Criteria();
                 criteria.setAccuracy(Criteria.ACCURACY_COARSE);
                 criteria.setPowerRequirement(Criteria.POWER_LOW);
-                String best = lm.getBestProvider(criteria, true);
-                if (best != null) started += listen(lm, best, listener);
+                String bestProvider = lm.getBestProvider(criteria, true);
+                if (bestProvider != null) started += listen(lm, bestProvider, holder[0]);
             } catch (Exception ignored) {}
         }
-
         if (started == 0) {
-            if (cached != null) {
-                cb.onFix(cached.getLatitude(), cached.getLongitude());
-            } else {
-                cb.onError("Turn on Location in system settings, then try again.");
-            }
+            done[0] = true;
+            cb.onError("Turn on Location in system settings, then try again.");
             return;
         }
 
-        ui.postDelayed(() -> {
-            if (settled[0]) return;
-            settled[0] = true;
-            try { lm.removeUpdates(listener); } catch (Exception ignored) {}
-            Location last = bestLastKnown(lm);
-            if (last != null) cb.onFix(last.getLatitude(), last.getLongitude());
-            else cb.onError("Could not get a fix. Try outdoors, or enter ZIP/city.");
-        }, 25000);
+        ui.postDelayed(timeout, FixPolicy.TIMEOUT_MS);
+
+        // A saved fix is acceptable only if it is under 2 minutes old.
+        offer.accept(bestLastKnown(lm));
+    }
+
+    /** Age of a Location in ms, using the monotonic clock when the provider supplies it. */
+    private static long ageOf(Location loc) {
+        return FixPolicy.ageMs(android.os.SystemClock.elapsedRealtimeNanos(),
+                loc.getElapsedRealtimeNanos(), System.currentTimeMillis(), loc.getTime());
     }
 
     private static int listen(LocationManager lm, String provider, LocationListener listener) {
         try {
             if (lm == null || provider == null) return 0;
             // Do not require isProviderEnabled — some Flip builds report it incorrectly.
-            lm.requestLocationUpdates(provider, 500, 0, listener, Looper.getMainLooper());
+            lm.requestLocationUpdates(provider, 0, 0, listener, Looper.getMainLooper());
             return 1;
         } catch (SecurityException se) {
             return 0;
@@ -105,7 +138,7 @@ public final class DeviceLocation {
             try {
                 Location loc = lm.getLastKnownLocation(p);
                 if (loc == null) continue;
-                if (best == null || loc.getTime() > best.getTime()) best = loc;
+                if (best == null || ageOf(loc) < ageOf(best)) best = loc;
             } catch (Exception ignored) {}
         }
         return best;

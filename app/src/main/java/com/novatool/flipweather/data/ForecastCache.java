@@ -6,12 +6,14 @@ import com.novatool.flipweather.model.ForecastBundle;
 import com.novatool.flipweather.model.HourForecast;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.WeatherAlert;
+import com.novatool.flipweather.util.CacheRepair;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TimeZone;
 
 /**
  * Persists the last successful forecast so Home can open offline.
@@ -33,7 +35,7 @@ public final class ForecastCache {
         String json = Prefs.forecastCacheJson();
         if (json == null || json.length() == 0) return null;
         try {
-            return fromJson(new JSONObject(json));
+            return fromJson(new JSONObject(json), place, Prefs.forecastCacheAt());
         } catch (Exception e) {
             return null;
         }
@@ -77,10 +79,16 @@ public final class ForecastCache {
         return root;
     }
 
-    private static ForecastBundle fromJson(JSONObject root) throws Exception {
-        // Caches written before 1.0.40 have no "zoneId" and hold sunrise/sunset/hour labels in the
-        // phone's time zone, which can be wrong for the place. Ignore them; a fresh fetch fixes it.
-        if (!root.has("zoneId")) throw new Exception("old cache format");
+    /** Reads a saved forecast; one saved before 1.0.40 (no "zoneId") is repaired, not dropped. */
+    public static ForecastBundle fromJson(JSONObject root, Place place, long savedAtMs) throws Exception {
+        ForecastBundle b = parse(root);
+        if (!root.has("zoneId") && place != null) {
+            b = CacheRepair.repair(b, place.lat, place.lon, savedAtMs, TimeZone.getDefault());
+        }
+        return b;
+    }
+
+    private static ForecastBundle parse(JSONObject root) throws Exception {
         CurrentWeather cur = currentFrom(root.getJSONObject("current"));
         List<DayForecast> days = new ArrayList<>();
         JSONArray dj = root.optJSONArray("days");
@@ -143,6 +151,7 @@ public final class ForecastCache {
         o.put("moon", d.moon);
         o.put("sunrise", d.sunrise);
         o.put("sunset", d.sunset);
+        o.put("date", d.date);
         return o;
     }
 
@@ -153,7 +162,7 @@ public final class ForecastCache {
                 o.optInt("precipChance"), o.optDouble("precipIn"), o.optDouble("windMph"),
                 o.optString("bestHunt", ""), o.optString("bestFish", ""),
                 o.optInt("huntScore"), o.optInt("fishScore"), o.optString("moon", ""),
-                o.optString("sunrise", ""), o.optString("sunset", ""));
+                o.optString("sunrise", ""), o.optString("sunset", ""), o.optString("date", ""));
     }
 
     private static JSONObject hourJson(HourForecast h) throws Exception {
@@ -164,13 +173,16 @@ public final class ForecastCache {
         o.put("weatherCode", h.weatherCode);
         o.put("precipChance", h.precipChance);
         o.put("windMph", h.windMph);
+        o.put("date", h.date);
+        o.put("hour", h.hour);
         return o;
     }
 
     private static HourForecast hourFrom(JSONObject o) {
         return new HourForecast(
                 o.optString("label", ""), o.optDouble("tempF"), o.optString("summary", ""),
-                o.optInt("weatherCode"), o.optInt("precipChance"), o.optDouble("windMph"));
+                o.optInt("weatherCode"), o.optInt("precipChance"), o.optDouble("windMph"),
+                o.optString("date", ""), o.optInt("hour", -1));
     }
 
     private static JSONObject alertJson(WeatherAlert a) throws Exception {
