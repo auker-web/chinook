@@ -7,6 +7,8 @@ import com.novatool.flipweather.model.HourForecast;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
+import com.novatool.flipweather.util.LocalTime;
+import com.novatool.flipweather.util.PlaceZone;
 import com.novatool.flipweather.util.Solunar;
 import com.novatool.flipweather.util.SunTimes;
 import com.novatool.flipweather.util.WeatherIcons;
@@ -20,6 +22,7 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 
 /** MET Norway Locationforecast 2.0 over HTTPS with User-Agent (required by api.met.no). */
 public final class MetNoProvider implements WeatherProvider {
@@ -36,6 +39,8 @@ public final class MetNoProvider implements WeatherProvider {
                 place.lat, place.lon);
         JSONObject root = new JSONObject(Http.getString(url));
         JSONArray series = root.getJSONObject("properties").getJSONArray("timeseries");
+        // MET Norway gives UTC instants and no zone name, so estimate the place's zone.
+        final TimeZone tz = PlaceZone.resolve("", place.lat, place.lon);
         if (series.length() == 0) throw new Exception("Empty MET Norway series");
 
         JSONObject first = series.getJSONObject(0).getJSONObject("data").getJSONObject("instant").getJSONObject("details");
@@ -50,7 +55,7 @@ public final class MetNoProvider implements WeatherProvider {
         for (int i = 0; i < series.length(); i++) {
             JSONObject row = series.getJSONObject(i);
             String time = row.getString("time");
-            String day = time.length() >= 10 ? time.substring(0, 10) : time;
+            String day = LocalTime.localDate(time, tz);   // the place's calendar day, not UTC's
             JSONObject data = row.getJSONObject("data");
             JSONObject d = data.getJSONObject("instant").getJSONObject("details");
             double tF = Format.num(d.opt("air_temperature")) * 9 / 5 + 32;
@@ -76,7 +81,7 @@ public final class MetNoProvider implements WeatherProvider {
             String summary = Format.summary(wc);
             Solunar sol = Solunar.forDay(idx, place.lat, wc, a[2], 20);
             String label = idx == 0 ? "Today" : dayLabel(e.getKey());
-            String[] sun = SunTimes.forDay(place.lat, place.lon, idx);
+            String[] sun = SunTimes.forDay(place.lat, place.lon, idx, tz);
             days.add(new DayForecast(label, a[0], a[1], summary, wc, 20, 0, a[2],
                     sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon,
                     sun[0], sun[1]));
@@ -91,18 +96,18 @@ public final class MetNoProvider implements WeatherProvider {
             double tF = Format.num(d.opt("air_temperature")) * 9 / 5 + 32;
             double w = Format.num(d.opt("wind_speed")) * 2.23694;
             int wc = WeatherIcons.fromMetNoSymbol(symbolOf(data));
-            hours.add(new HourForecast(hourLabel(row.getString("time")), tF, Format.summary(wc), wc, 0, w));
+            hours.add(new HourForecast(LocalTime.hourLabelFromUtc(row.getString("time"), tz), tF, Format.summary(wc), wc, 0, w));
         }
 
         int nowCode = hours.isEmpty() ? 3 : hours.get(0).weatherCode;
-        String[] todaySun = SunTimes.forDay(place.lat, place.lon, 0);
+        String[] todaySun = SunTimes.forDay(place.lat, place.lon, 0, tz);
         CurrentWeather current = new CurrentWeather(
                 tempF, tempF, humidity, windMph, windMph, windDir, Format.summary(nowCode), nowCode,
                 days.isEmpty() ? tempF : days.get(0).highF,
                 days.isEmpty() ? tempF : days.get(0).lowF,
                 todaySun[0], todaySun[1]
         );
-        return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName());
+        return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName(), tz.getID());
     }
 
     private static String symbolOf(JSONObject data) {
@@ -123,23 +128,6 @@ public final class MetNoProvider implements WeatherProvider {
             return new SimpleDateFormat("EEE M/d", Locale.US).format(d);
         } catch (Exception e) {
             return iso;
-        }
-    }
-
-    private static String hourLabel(String iso) {
-        try {
-            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
-            in.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-            Date d = in.parse(iso.length() >= 20 ? iso.substring(0, 20) : iso);
-            return new SimpleDateFormat("EEE h a", Locale.US).format(d);
-        } catch (Exception e) {
-            try {
-                SimpleDateFormat in2 = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
-                Date d = in2.parse(iso.substring(0, Math.min(16, iso.length())));
-                return new SimpleDateFormat("EEE h a", Locale.US).format(d);
-            } catch (Exception e2) {
-                return iso;
-            }
         }
     }
 }

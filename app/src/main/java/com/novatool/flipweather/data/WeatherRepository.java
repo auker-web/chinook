@@ -44,7 +44,7 @@ public final class WeatherRepository {
         }
         List<WeatherAlert> alerts = new ArrayList<>();
         try { alerts = AlertFetcher.fetch(place); } catch (Exception ignored) {}
-        bundle = new ForecastBundle(bundle.current, bundle.days, bundle.hours, alerts, bundle.providerName);
+        bundle = new ForecastBundle(bundle.current, bundle.days, bundle.hours, alerts, bundle.providerName, bundle.zoneId);
         cache = bundle;
         cacheKey = key;
         cacheAt = System.currentTimeMillis();

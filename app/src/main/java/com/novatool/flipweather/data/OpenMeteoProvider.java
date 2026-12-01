@@ -7,6 +7,8 @@ import com.novatool.flipweather.model.HourForecast;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
+import com.novatool.flipweather.util.LocalTime;
+import com.novatool.flipweather.util.PlaceZone;
 import com.novatool.flipweather.util.Solunar;
 import com.novatool.flipweather.util.SunTimes;
 
@@ -39,6 +41,9 @@ public final class OpenMeteoProvider implements WeatherProvider {
                         + "&timezone=auto&forecast_days=16",
                 place.lat, place.lon);
         JSONObject root = new JSONObject(Http.getString(url));
+        // timezone=auto: all times below are the PLACE's local wall clock; "timezone" names the zone.
+        final String zoneId = root.optString("timezone", "");
+        final TimeZone tz = PlaceZone.resolve(zoneId, place.lat, place.lon);
         JSONObject cur = root.getJSONObject("current");
         JSONObject daily = root.getJSONObject("daily");
         JSONObject hourly = root.getJSONObject("hourly");
@@ -58,10 +63,10 @@ public final class OpenMeteoProvider implements WeatherProvider {
         double gust = Format.num(cur.opt("wind_gusts_10m"));
         if (gust == 0) gust = wind;
 
-        String curRise = shortTime(dSunr.optString(0, ""));
-        String curSet = shortTime(dSuns.optString(0, ""));
+        String curRise = LocalTime.clock(dSunr.optString(0, ""));
+        String curSet = LocalTime.clock(dSuns.optString(0, ""));
         if (!SunTimes.usable(curRise) || !SunTimes.usable(curSet)) {
-            String[] computed = SunTimes.forDay(place.lat, place.lon, 0);
+            String[] computed = SunTimes.forDay(place.lat, place.lon, 0, tz);
             if (!SunTimes.usable(curRise)) curRise = computed[0];
             if (!SunTimes.usable(curSet)) curSet = computed[1];
         }
@@ -82,10 +87,10 @@ public final class OpenMeteoProvider implements WeatherProvider {
             int precip = Format.numInt(dPrecipP.opt(i));
             double windMph = Format.num(dWind.opt(i));
             Solunar sol = Solunar.forDay(i, place.lat, wc, windMph, precip);
-            String rise = shortTime(dSunr.optString(i, ""));
-            String set = shortTime(dSuns.optString(i, ""));
+            String rise = LocalTime.clock(dSunr.optString(i, ""));
+            String set = LocalTime.clock(dSuns.optString(i, ""));
             if (!SunTimes.usable(rise) || !SunTimes.usable(set)) {
-                String[] computed = SunTimes.forDay(place.lat, place.lon, i);
+                String[] computed = SunTimes.forDay(place.lat, place.lon, i, tz);
                 if (!SunTimes.usable(rise)) rise = computed[0];
                 if (!SunTimes.usable(set)) set = computed[1];
             }
@@ -110,43 +115,20 @@ public final class OpenMeteoProvider implements WeatherProvider {
             if (nowIso.length() > 0 && t.compareTo(nowIso) < 0) continue;
             int wc = Format.numInt(hCode.opt(i));
             hours.add(new HourForecast(
-                    hourLabel(t), Format.num(hTemp.opt(i)), Format.summary(wc), wc,
+                    LocalTime.hourLabel(t), Format.num(hTemp.opt(i)), Format.summary(wc), wc,
                     Format.numInt(hPrecip.opt(i)), Format.num(hWind.opt(i))
             ));
         }
 
-        return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName());
+        return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName(), zoneId);
     }
 
     private static String dayLabel(String iso, int index) {
         if (index == 0) return "Today";
         try {
-            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-            Date d = in.parse(iso.length() >= 10 ? iso.substring(0, 10) : iso);
-            return new SimpleDateFormat("EEE M/d", Locale.US).format(d);
+            return LocalTime.dayLabel(iso);
         } catch (Exception e) {
             return iso;
-        }
-    }
-
-    private static String hourLabel(String iso) {
-        try {
-            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
-            Date d = in.parse(iso.length() >= 16 ? iso.substring(0, 16) : iso);
-            // Include weekday once hourly stretches past today
-            return new SimpleDateFormat("EEE h a", Locale.US).format(d);
-        } catch (Exception e) {
-            return iso.length() > 5 ? iso.substring(iso.length() - 5) : iso;
-        }
-    }
-
-    private static String shortTime(String iso) {
-        try {
-            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
-            Date d = in.parse(iso.length() >= 16 ? iso.substring(0, 16) : iso);
-            return new SimpleDateFormat("h:mm a", Locale.US).format(d);
-        } catch (Exception e) {
-            return "—";
         }
     }
 }

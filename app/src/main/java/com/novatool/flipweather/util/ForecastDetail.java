@@ -221,12 +221,22 @@ public final class ForecastDetail {
     }
 
     private static String tempAdvice(double highF, double lowF) {
-        boolean c = Prefs.celsius();
+        return tempAdvice(highF, lowF, Prefs.celsius());
+    }
+
+    /** Below this daily range (in degrees F) the day counts as steady: no "swing" wording. */
+    static final double STEADY_RANGE_F = 5.0;
+
+    static String tempAdvice(double highF, double lowF, boolean c) {
         String u = c ? "°C" : "°F";
+        double hi = Math.max(highF, lowF), lo = Math.min(highF, lowF);
+        if (hi - lo < STEADY_RANGE_F) {
+            return "Temperatures stay steady around " + Format.temp((hi + lo) / 2.0, c) + u + ".";
+        }
         StringBuilder sb = new StringBuilder("Dress for a swing from ");
-        sb.append(Format.temp(lowF, c)).append(u).append(" overnight/early to ");
-        sb.append(Format.temp(highF, c)).append(u).append(" in the afternoon.");
-        if (highF - lowF >= 25) sb.append(" That is a wide daily range—layers help.");
+        sb.append(Format.temp(lo, c)).append(u).append(" overnight/early to ");
+        sb.append(Format.temp(hi, c)).append(u).append(" in the afternoon.");
+        if (hi - lo >= 25) sb.append(" That is a wide daily range—layers help.");
         return sb.toString();
     }
 

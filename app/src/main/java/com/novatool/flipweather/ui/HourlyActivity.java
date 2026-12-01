@@ -187,7 +187,7 @@ public class HourlyActivity extends BaseFlipActivity {
         if (h.weatherCode == 2) return "Sun and cloud mix.";
         if (h.weatherCode == 3) return "Cloudy / overcast.";
         if (h.weatherCode == 45 || h.weatherCode == 48) return "Fog may cut visibility.";
-        return "Tap OK for the full write-up.";
+        return "Press OK for the full write-up.";
     }
 
     private void add(LinearLayout body, String text, int color) {

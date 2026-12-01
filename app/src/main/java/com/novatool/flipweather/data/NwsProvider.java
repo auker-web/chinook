@@ -7,6 +7,8 @@ import com.novatool.flipweather.model.HourForecast;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.util.Format;
 import com.novatool.flipweather.util.Http;
+import com.novatool.flipweather.util.LocalTime;
+import com.novatool.flipweather.util.PlaceZone;
 import com.novatool.flipweather.util.Solunar;
 import com.novatool.flipweather.util.SunTimes;
 import com.novatool.flipweather.util.WeatherIcons;
@@ -14,10 +16,9 @@ import com.novatool.flipweather.util.WeatherIcons;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /** U.S. NWS api.weather.gov — HTTPS + User-Agent required. */
 public final class NwsProvider implements WeatherProvider {
@@ -35,6 +36,9 @@ public final class NwsProvider implements WeatherProvider {
         JSONObject props = points.getJSONObject("properties");
         String forecastUrl = props.getString("forecast");
         String hourlyUrl = props.getString("forecastHourly");
+        // The place's own zone (e.g. America/Los_Angeles), NOT the phone's.
+        final String zoneId = props.optString("timeZone", "");
+        final TimeZone tz = PlaceZone.resolve(zoneId, place.lat, place.lon);
         requireHttps(forecastUrl);
         requireHttps(hourlyUrl);
 
@@ -68,7 +72,7 @@ public final class NwsProvider implements WeatherProvider {
             int wc = WeatherIcons.fromText(summary);
             int dayIdx = days.size();
             Solunar sol = Solunar.forDay(dayIdx, place.lat, wc, windMph, precip);
-            String[] sun = SunTimes.forDay(place.lat, place.lon, dayIdx);
+            String[] sun = SunTimes.forDay(place.lat, place.lon, dayIdx, tz);
             days.add(new DayForecast(label, high, low, summary,
                     wc, precip, 0, windMph, sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon,
                     sun[0], sun[1]));
@@ -78,7 +82,7 @@ public final class NwsProvider implements WeatherProvider {
         double nowTemp = toF(now);
         String nowSummary = now.optString("shortForecast", "Weather");
         int nowCode = WeatherIcons.fromText(nowSummary);
-        String[] todaySun = SunTimes.forDay(place.lat, place.lon, 0);
+        String[] todaySun = SunTimes.forDay(place.lat, place.lon, 0, tz);
         CurrentWeather current = new CurrentWeather(
                 nowTemp, nowTemp,
                 now.optJSONObject("relativeHumidity") != null
@@ -94,10 +98,10 @@ public final class NwsProvider implements WeatherProvider {
         for (int h = 0; h < hPeriods.length() && hours.size() < 48; h++) {
             JSONObject p = hPeriods.getJSONObject(h);
             String hs = p.optString("shortForecast", "");
-            hours.add(new HourForecast(hourLabel(p.optString("startTime", "")),
+            hours.add(new HourForecast(LocalTime.hourLabel(p.optString("startTime", "")),
                     toF(p), hs, WeatherIcons.fromText(hs), precip(p), wind(p)));
         }
-        return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName());
+        return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName(), zoneId);
     }
 
     private static void requireHttps(String url) throws Exception {
@@ -124,15 +128,5 @@ public final class NwsProvider implements WeatherProvider {
     private static int precip(JSONObject p) {
         JSONObject pop = p.optJSONObject("probabilityOfPrecipitation");
         return pop == null ? 0 : pop.optInt("value", 0);
-    }
-
-    private static String hourLabel(String iso) {
-        try {
-            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
-            Date d = in.parse(iso);
-            return new SimpleDateFormat("EEE h a", Locale.US).format(d);
-        } catch (Exception e) {
-            return iso.length() > 5 ? iso.substring(iso.length() - 5) : iso;
-        }
     }
 }

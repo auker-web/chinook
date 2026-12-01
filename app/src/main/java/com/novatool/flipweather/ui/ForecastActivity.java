@@ -195,7 +195,7 @@ public class ForecastActivity extends BaseFlipActivity {
         if (d.weatherCode == 2) return "Sun and cloud mix.";
         if (d.weatherCode == 3) return "Cloudy / overcast.";
         if (d.weatherCode == 45 || d.weatherCode == 48) return "Fog may cut visibility.";
-        return "Tap OK for the full write-up.";
+        return "Press OK for the full write-up.";
     }
 
     private void openDayDetails(DayForecast d, Place place, int dayIndex) {

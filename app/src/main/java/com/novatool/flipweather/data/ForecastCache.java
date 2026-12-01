@@ -63,6 +63,7 @@ public final class ForecastCache {
     private static JSONObject toJson(ForecastBundle b) throws Exception {
         JSONObject root = new JSONObject();
         root.put("providerName", b.providerName);
+        root.put("zoneId", b.zoneId);
         root.put("current", currentJson(b.current));
         JSONArray days = new JSONArray();
         for (DayForecast d : b.days) days.put(dayJson(d));
@@ -77,6 +78,9 @@ public final class ForecastCache {
     }
 
     private static ForecastBundle fromJson(JSONObject root) throws Exception {
+        // Caches written before 1.0.40 have no "zoneId" and hold sunrise/sunset/hour labels in the
+        // phone's time zone, which can be wrong for the place. Ignore them; a fresh fetch fixes it.
+        if (!root.has("zoneId")) throw new Exception("old cache format");
         CurrentWeather cur = currentFrom(root.getJSONObject("current"));
         List<DayForecast> days = new ArrayList<>();
         JSONArray dj = root.optJSONArray("days");
@@ -93,7 +97,7 @@ public final class ForecastCache {
         if (aj != null) {
             for (int i = 0; i < aj.length(); i++) alerts.add(alertFrom(aj.getJSONObject(i)));
         }
-        return new ForecastBundle(cur, days, hours, alerts, root.optString("providerName", "Cached"));
+        return new ForecastBundle(cur, days, hours, alerts, root.optString("providerName", "Cached"), root.optString("zoneId", ""));
     }
 
     private static JSONObject currentJson(CurrentWeather c) throws Exception {

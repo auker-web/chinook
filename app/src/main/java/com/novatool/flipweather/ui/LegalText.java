@@ -30,7 +30,7 @@ final class LegalText {
                     + "If you allow location access, Chinook may use it to suggest a nearby place. Data use is subject to your carrier’s rates and coverage.\n"
                     + "\n"
                     + "6. Continuing\n"
-                    + "Tap Accept to continue and confirm that you have read this notice.\n";
+                    + "Press Accept to continue and confirm that you have read this notice.\n";
 
     static final String ABOUT =
             "Chinook\n"

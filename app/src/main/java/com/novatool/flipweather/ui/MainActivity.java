@@ -279,7 +279,8 @@ public class MainActivity extends BaseFlipActivity {
         String set = b.current.sunset;
         if (!com.novatool.flipweather.util.SunTimes.usable(rise)
                 || !com.novatool.flipweather.util.SunTimes.usable(set)) {
-            String[] sun = com.novatool.flipweather.util.SunTimes.forDay(place.lat, place.lon, 0);
+            String[] sun = com.novatool.flipweather.util.SunTimes.forDay(place.lat, place.lon, 0,
+                    com.novatool.flipweather.util.PlaceZone.resolve(b.zoneId, place.lat, place.lon));
             if (!com.novatool.flipweather.util.SunTimes.usable(rise)) rise = sun[0];
             if (!com.novatool.flipweather.util.SunTimes.usable(set)) set = sun[1];
         }

@@ -1,9 +1,6 @@
 package com.novatool.flipweather.util;
 
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Date;
-import java.util.Locale;
 import java.util.TimeZone;
 
 /**
@@ -14,28 +11,34 @@ import java.util.TimeZone;
 public final class SunTimes {
     private SunTimes() {}
 
-    /** Local sunrise/sunset strings for today + dayOffset (0 = today). */
-    public static String[] forDay(double lat, double lon, int dayOffset) {
+    /** Sunrise/sunset for today + dayOffset in the PLACE's zone; see {@link PlaceZone}. */
+    public static String[] forDay(double lat, double lon, int dayOffset, TimeZone tz) {
+        return forDay(lat, lon, dayOffset, tz, System.currentTimeMillis());
+    }
+
+    /** Same, for an explicit "now" (used by tests). */
+    public static String[] forDay(double lat, double lon, int dayOffset, TimeZone tz, long nowMillis) {
         try {
-            Calendar cal = Calendar.getInstance();
+            Calendar cal = Calendar.getInstance(tz);
+            cal.setTimeInMillis(nowMillis);
             cal.add(Calendar.DAY_OF_YEAR, dayOffset);
             int year = cal.get(Calendar.YEAR);
             double dayOfYear = cal.get(Calendar.DAY_OF_YEAR);
-
-            // Approximate timezone from longitude, then refine with device TZ offset
-            TimeZone tz = TimeZone.getDefault();
+            cal.set(Calendar.HOUR_OF_DAY, 12);
             double tzHours = tz.getOffset(cal.getTimeInMillis()) / 3600000.0;
 
             double[] hours = riseSetLocalHours(lat, lon, year, dayOfYear, tzHours);
             if (hours == null) return new String[]{"—", "—"};
-
-            return new String[]{
-                    formatHour(cal, hours[0], tz),
-                    formatHour(cal, hours[1], tz)
-            };
+            return new String[]{clock(hours[0]), clock(hours[1])};
         } catch (Exception e) {
             return new String[]{"—", "—"};
         }
+    }
+
+    /** Estimated zone (no forecast zone id known). Prefer the 4-argument form. */
+    public static String[] forDay(double lat, double lon, int dayOffset) {
+        return forDay(lat, lon, dayOffset, PlaceZone.estimate(lon, TimeZone.getDefault(),
+                System.currentTimeMillis()));
     }
 
     public static String sunrise(double lat, double lon, int dayOffset) {
@@ -98,20 +101,13 @@ public final class SunTimes {
         return mod24(UT + tzHours);
     }
 
-    private static String formatHour(Calendar day, double localHour, TimeZone tz) {
-        int h = (int) Math.floor(localHour);
-        int m = (int) Math.round((localHour - h) * 60.0);
-        if (m >= 60) { m -= 60; h += 1; }
-        h = ((h % 24) + 24) % 24;
-        Calendar c = (Calendar) day.clone();
-        c.setTimeZone(tz);
-        c.set(Calendar.HOUR_OF_DAY, h);
-        c.set(Calendar.MINUTE, m);
-        c.set(Calendar.SECOND, 0);
-        c.set(Calendar.MILLISECOND, 0);
-        SimpleDateFormat fmt = new SimpleDateFormat("h:mm a", Locale.US);
-        fmt.setTimeZone(tz);
-        return fmt.format(c.getTime());
+    /** Hours on a 0-24 clock to "7:12 AM" (rounded to the nearest minute). */
+    static String clock(double localHour) {
+        int total = (int) Math.round(localHour * 60.0);
+        total = ((total % 1440) + 1440) % 1440;
+        int h24 = total / 60, m = total % 60;
+        int h12 = h24 % 12 == 0 ? 12 : h24 % 12;
+        return h12 + ":" + (m < 10 ? "0" : "") + m + (h24 < 12 ? " AM" : " PM");
     }
 
     private static double mod360(double x) {
