@@ -354,7 +354,7 @@ public class MainActivity extends BaseFlipActivity {
                 if (isFinishing()) return;
                 if (soft != null && softPrev != null) soft.setText(softPrev);
                 DetailDialog.show(this, "Current conditions",
-                        ForecastDetail.forCurrent(bundle.current, place, bundle.providerName, rec));
+                        ForecastDetail.forCurrent(bundle.current, place, bundle.providerName, rec, bundle.hours));
             });
         });
     }

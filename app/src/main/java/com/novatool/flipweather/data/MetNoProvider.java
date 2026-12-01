@@ -84,7 +84,7 @@ public final class MetNoProvider implements WeatherProvider {
             String[] sun = SunTimes.forDay(place.lat, place.lon, idx, tz);
             days.add(new DayForecast(label, a[0], a[1], summary, wc, 20, 0, a[2],
                     sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon,
-                    sun[0], sun[1]));
+                    sun[0], sun[1], e.getKey()));
             idx++;
         }
 
@@ -96,7 +96,9 @@ public final class MetNoProvider implements WeatherProvider {
             double tF = Format.num(d.opt("air_temperature")) * 9 / 5 + 32;
             double w = Format.num(d.opt("wind_speed")) * 2.23694;
             int wc = WeatherIcons.fromMetNoSymbol(symbolOf(data));
-            hours.add(new HourForecast(LocalTime.hourLabelFromUtc(row.getString("time"), tz), tF, Format.summary(wc), wc, 0, w));
+            String iso = row.getString("time");
+            hours.add(new HourForecast(LocalTime.hourLabelFromUtc(iso, tz), tF, Format.summary(wc), wc, 0, w,
+                    LocalTime.localDate(iso, tz), LocalTime.localHour(iso, tz)));
         }
 
         int nowCode = hours.isEmpty() ? 3 : hours.get(0).weatherCode;

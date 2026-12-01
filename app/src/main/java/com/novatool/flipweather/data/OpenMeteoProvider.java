@@ -99,7 +99,7 @@ public final class OpenMeteoProvider implements WeatherProvider {
                     Format.num(dMax.opt(i)), Format.num(dMin.opt(i)),
                     Format.summary(wc), wc, precip, Format.num(dPrecip.opt(i)), windMph,
                     sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon,
-                    rise, set
+                    rise, set, dTimes.getString(i).substring(0, Math.min(10, dTimes.getString(i).length()))
             ));
         }
 
@@ -116,7 +116,8 @@ public final class OpenMeteoProvider implements WeatherProvider {
             int wc = Format.numInt(hCode.opt(i));
             hours.add(new HourForecast(
                     LocalTime.hourLabel(t), Format.num(hTemp.opt(i)), Format.summary(wc), wc,
-                    Format.numInt(hPrecip.opt(i)), Format.num(hWind.opt(i))
+                    Format.numInt(hPrecip.opt(i)), Format.num(hWind.opt(i)),
+                    t.length() >= 10 ? t.substring(0, 10) : "", hourOf(t)
             ));
         }
 
@@ -130,5 +131,10 @@ public final class OpenMeteoProvider implements WeatherProvider {
         } catch (Exception e) {
             return iso;
         }
+    }
+
+    /** "2026-12-01T07:00" to 7 (the place's local hour), or -1. */
+    static int hourOf(String iso) {
+        try { return Integer.parseInt(iso.substring(11, 13)); } catch (Exception e) { return -1; }
     }
 }

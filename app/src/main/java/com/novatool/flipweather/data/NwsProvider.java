@@ -75,7 +75,7 @@ public final class NwsProvider implements WeatherProvider {
             String[] sun = SunTimes.forDay(place.lat, place.lon, dayIdx, tz);
             days.add(new DayForecast(label, high, low, summary,
                     wc, precip, 0, windMph, sol.bestHunt, sol.bestFish, sol.hunt, sol.fish, sol.moon,
-                    sun[0], sun[1]));
+                    sun[0], sun[1], dateOf(p.optString("startTime", ""))));
         }
 
         JSONObject now = hPeriods.length() > 0 ? hPeriods.getJSONObject(0) : new JSONObject();
@@ -98,8 +98,10 @@ public final class NwsProvider implements WeatherProvider {
         for (int h = 0; h < hPeriods.length() && hours.size() < 48; h++) {
             JSONObject p = hPeriods.getJSONObject(h);
             String hs = p.optString("shortForecast", "");
-            hours.add(new HourForecast(LocalTime.hourLabel(p.optString("startTime", "")),
-                    toF(p), hs, WeatherIcons.fromText(hs), precip(p), wind(p)));
+            String st = p.optString("startTime", "");
+            hours.add(new HourForecast(LocalTime.hourLabel(st),
+                    toF(p), hs, WeatherIcons.fromText(hs), precip(p), wind(p),
+                    dateOf(st), hourOf(st)));
         }
         return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName(), zoneId);
     }
@@ -128,5 +130,15 @@ public final class NwsProvider implements WeatherProvider {
     private static int precip(JSONObject p) {
         JSONObject pop = p.optJSONObject("probabilityOfPrecipitation");
         return pop == null ? 0 : pop.optInt("value", 0);
+    }
+
+    /** "2026-12-01T06:00:00-08:00" to "2026-12-01" (the place's own local date). */
+    static String dateOf(String iso) {
+        return iso != null && iso.length() >= 10 ? iso.substring(0, 10) : "";
+    }
+
+    /** "2026-12-01T06:00:00-08:00" to 6 (local hour), or -1. */
+    static int hourOf(String iso) {
+        try { return Integer.parseInt(iso.substring(11, 13)); } catch (Exception e) { return -1; }
     }
 }

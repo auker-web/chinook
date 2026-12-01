@@ -100,7 +100,7 @@ public class ForecastActivity extends BaseFlipActivity {
         for (int i = 0; i < b.days.size(); i++) {
             final DayForecast d = b.days.get(i);
             final int dayIndex = i;
-            final LinearLayout row = FocusRows.row(this, () -> openDayDetails(d, place, dayIndex));
+            final LinearLayout row = FocusRows.row(this, () -> openDayDetails(d, place, dayIndex, b.hours));
 
             LinearLayout textCol = new LinearLayout(this);
             textCol.setOrientation(LinearLayout.VERTICAL);
@@ -198,7 +198,8 @@ public class ForecastActivity extends BaseFlipActivity {
         return "Press OK for the full write-up.";
     }
 
-    private void openDayDetails(DayForecast d, Place place, int dayIndex) {
+    private void openDayDetails(DayForecast d, Place place, int dayIndex,
+                                java.util.List<com.novatool.flipweather.model.HourForecast> hours) {
         final TextView soft = findViewById(R.id.softKeys);
         final CharSequence softPrev = soft != null ? soft.getText() : null;
         if (soft != null) soft.setText("Loading record temps…");
@@ -208,7 +209,7 @@ public class ForecastActivity extends BaseFlipActivity {
                 if (isFinishing()) return;
                 if (soft != null && softPrev != null) soft.setText(softPrev);
                 DetailDialog.show(this, d.label,
-                        ForecastDetail.forDay(d, place, dayIndex, rec));
+                        ForecastDetail.forDay(d, place, dayIndex, rec, hours));
             });
         });
     }

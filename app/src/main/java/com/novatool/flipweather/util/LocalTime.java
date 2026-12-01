@@ -79,4 +79,18 @@ public final class LocalTime {
             return isoUtc.length() >= 10 ? isoUtc.substring(0, 10) : isoUtc;
         }
     }
+
+    /** Local hour of day (0-23) in zone tz of a UTC instant, or -1. */
+    public static int localHour(String isoUtc, TimeZone tz) {
+        try {
+            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
+            in.setTimeZone(UTC);
+            Date d = in.parse(isoUtc.substring(0, 16));
+            SimpleDateFormat out = new SimpleDateFormat("H", Locale.US);
+            out.setTimeZone(tz);
+            return Integer.parseInt(out.format(d));
+        } catch (Exception e) {
+            return -1;
+        }
+    }
 }

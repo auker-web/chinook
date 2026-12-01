@@ -6,6 +6,9 @@ import com.novatool.flipweather.model.DayForecast;
 import com.novatool.flipweather.model.HourForecast;
 import com.novatool.flipweather.model.Place;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Builds longer plain-text forecasts for detail dialogs. */
 public final class ForecastDetail {
     private ForecastDetail() {}
@@ -16,6 +19,11 @@ public final class ForecastDetail {
 
     public static String forCurrent(CurrentWeather cur, Place place, String providerName,
                                     RecordTemps.Result records) {
+        return forCurrent(cur, place, providerName, records, null);
+    }
+
+    public static String forCurrent(CurrentWeather cur, Place place, String providerName,
+                                    RecordTemps.Result records, List<HourForecast> hours) {
         if (cur == null) return "No current conditions available.";
         boolean c = Prefs.celsius();
         String u = c ? "°C" : "°F";
@@ -47,7 +55,7 @@ public final class ForecastDetail {
         sb.append("  ·  Sunset ").append(sun[1]).append("\n\n");
 
         sb.append(windAdvice(cur.windMph)).append('\n');
-        sb.append(tempAdvice(cur.highF, cur.lowF)).append('\n');
+        sb.append(currentClothing(cur, hours, c)).append('\n');
         sb.append(feelsAdvice(cur.tempF, cur.feelsF)).append('\n');
         if (providerName != null && providerName.length() > 0) {
             sb.append("\nSource: ").append(providerName);
@@ -71,6 +79,11 @@ public final class ForecastDetail {
     }
 
     public static String forDay(DayForecast d, Place place, int dayOffset, RecordTemps.Result records) {
+        return forDay(d, place, dayOffset, records, null);
+    }
+
+    public static String forDay(DayForecast d, Place place, int dayOffset, RecordTemps.Result records,
+                                List<HourForecast> hours) {
         boolean c = Prefs.celsius();
         String u = c ? "°C" : "°F";
         int offset = dayOffset >= 0 ? dayOffset : dayOffsetHint(d.label);
@@ -96,7 +109,7 @@ public final class ForecastDetail {
         sb.append("Wind: about ").append(Math.round(d.windMph)).append(" mph\n\n");
         sb.append(precipAdvice(d.precipChance)).append('\n');
         sb.append(windAdvice(d.windMph)).append('\n');
-        sb.append(tempAdvice(d.highF, d.lowF));
+        sb.append(dayClothing(d, hours, c));
         return sb.toString();
     }
 
@@ -220,24 +233,42 @@ public final class ForecastDetail {
         return "Winds look light.";
     }
 
-    private static String tempAdvice(double highF, double lowF) {
-        return tempAdvice(highF, lowF, Prefs.celsius());
+    /** Clothing line for the "Right now" popup (uses the rest of today's hours when known). */
+    static String currentClothing(CurrentWeather cur, List<HourForecast> hours, boolean c) {
+        ClothingAdvice.Input in = new ClothingAdvice.Input();
+        in.highF = cur.highF; in.lowF = cur.lowF; in.celsius = c;
+        in.fromNow = true;
+        String today = hours != null && !hours.isEmpty() ? hours.get(0).date : "";
+        in.trend = trendFor(hours, today);
+        in.windChillF = ClothingAdvice.windChillF(cur.tempF, cur.windMph);
+        in.heatIndexF = ClothingAdvice.heatIndexF(cur.tempF, cur.humidity);
+        in.icy = cur.tempF <= 34 && ClothingAdvice.wetCode(cur.weatherCode);
+        // Frostbite check uses today's coldest value too, so a mild afternoon does not hide it.
+        return ClothingAdvice.advise(in);
     }
 
-    /** Below this daily range (in degrees F) the day counts as steady: no "swing" wording. */
-    static final double STEADY_RANGE_F = 5.0;
+    /** Clothing line for a day card. */
+    static String dayClothing(DayForecast d, List<HourForecast> hours, boolean c) {
+        ClothingAdvice.Input in = new ClothingAdvice.Input();
+        in.highF = d.highF; in.lowF = d.lowF; in.celsius = c;
+        in.trend = trendFor(hours, d.date);
+        in.windChillF = ClothingAdvice.windChillF(d.lowF, d.windMph);
+        in.icy = d.lowF <= 34 && (d.precipChance >= 30 || ClothingAdvice.wetCode(d.weatherCode));
+        return ClothingAdvice.advise(in);
+    }
 
-    static String tempAdvice(double highF, double lowF, boolean c) {
-        String u = c ? "°C" : "°F";
-        double hi = Math.max(highF, lowF), lo = Math.min(highF, lowF);
-        if (hi - lo < STEADY_RANGE_F) {
-            return "Temperatures stay steady around " + Format.temp((hi + lo) / 2.0, c) + u + ".";
+    /** Trend from the hourly entries on one local date; NONE when no date or no hourly data. */
+    static ClothingAdvice.Trend trendFor(List<HourForecast> hours, String date) {
+        if (hours == null || date == null || date.length() == 0) return ClothingAdvice.Trend.NONE;
+        List<Double> temps = new ArrayList<>();
+        List<Integer> hrs = new ArrayList<>();
+        for (HourForecast h : hours) {
+            if (date.equals(h.date) && h.hour >= 0) {
+                temps.add(h.tempF);
+                hrs.add(h.hour);
+            }
         }
-        StringBuilder sb = new StringBuilder("Dress for a swing from ");
-        sb.append(Format.temp(lo, c)).append(u).append(" overnight/early to ");
-        sb.append(Format.temp(hi, c)).append(u).append(" in the afternoon.");
-        if (hi - lo >= 25) sb.append(" That is a wide daily range—layers help.");
-        return sb.toString();
+        return ClothingAdvice.Trend.from(temps, hrs);
     }
 
     private static String huntAdvice(int score) {
