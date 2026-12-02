@@ -6,3 +6,4 @@
 - Back closes dialogs on first press; right soft key accepts Terms.
 - Menu keeps your place. "Press OK" wording.
 - Screenshots and 512px icon.
+- About and License & Terms credit RekwaSoftware.

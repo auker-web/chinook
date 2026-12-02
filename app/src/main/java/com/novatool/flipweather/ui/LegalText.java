@@ -14,7 +14,7 @@ final class LegalText {
                     + "Chinook is free software for flip phones.\n"
                     + "\n"
                     + "1. License (GPLv3)\n"
-                    + "Copyright © Jonathan Auker / NovaTool.\n"
+                    + "Copyright © RekwaSoftware.\n"
                     + "Chinook is licensed under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). You may use, study, share and change it under that license. A copy is at https://www.gnu.org/licenses/gpl-3.0.html\n"
                     + "\n"
                     + "2. Source code\n"
@@ -48,7 +48,7 @@ final class LegalText {
                     + "\n"
                     + "Location on the E4830 uses Android LocationManager only (GPS / Network). It does not require Google Play Services.\n"
                     + "\n"
-                    + "© Jonathan Auker / NovaTool. Free software under the GNU GPL v3 or later, with NO WARRANTY.\n"
+                    + "© RekwaSoftware. Free software under the GNU GPL v3 or later, with NO WARRANTY.\n"
                     + "Source: " + SOURCE_URL + "\n"
                     + "See License & Terms for details.\n";
 }
