@@ -195,14 +195,18 @@ public final class LocationLookup {
     }
 
     private static String nearestPlaceName(double lat, double lon) throws Exception {
-        String name = tigerNearest(4, "city", NearestPlace.INCORPORATED_RADIUS_M, lat, lon);
-        if (name.length() == 0) {
-            name = tigerNearest(5, "hamlet", NearestPlace.HAMLET_RADIUS_M, lat, lon);
-        }
-        return name;
+        List<NearestPlace.Candidate> list = new ArrayList<>();
+        // Incorporated places are required for the lookup to count as successful; the CDP
+        // layer is best effort so a CDP outage still leaves the incorporated result.
+        tigerCandidates(4, "city", NearestPlace.INCORPORATED_RADIUS_M, lat, lon, list);
+        try {
+            tigerCandidates(5, "hamlet", NearestPlace.HAMLET_RADIUS_M, lat, lon, list);
+        } catch (Exception ignored) {}
+        return NearestPlace.pick(list, lat, lon);
     }
 
-    private static String tigerNearest(int layer, String kind, int radiusM, double lat, double lon)
+    private static void tigerCandidates(int layer, String kind, int radiusM, double lat,
+                                        double lon, List<NearestPlace.Candidate> list)
             throws Exception {
         String url = TIGER + layer + "/query?f=json&returnGeometry=false&inSR=4326"
                 + "&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects"
@@ -212,25 +216,22 @@ public final class LocationLookup {
         JSONObject root = new JSONObject(Http.getString(url, "application/json", 8000, 15000));
         if (root.has("error")) throw new Exception("TIGERweb error");
         JSONArray feats = root.optJSONArray("features");
-        List<NearestPlace.Candidate> list = new ArrayList<>();
-        if (feats != null) {
-            for (int i = 0; i < feats.length(); i++) {
-                JSONObject f = feats.optJSONObject(i);
-                JSONObject a = f == null ? null : f.optJSONObject("attributes");
-                if (a == null) continue;
-                String lsad = a.optString("LSADC", "");
-                // Only real places: city 25, village 47, town 43, borough 21, CDP 57.
-                String k = layer == 4 ? incorporatedKind(lsad) : (lsad.equals("57") ? kind : "");
-                if (k.length() == 0) continue;
-                String name = a.optString("BASENAME", "").trim();
-                if (name.length() == 0) name = a.optString("NAME", "").trim();
-                double clat = parseCoord(a.optString("CENTLAT", ""));
-                double clon = parseCoord(a.optString("CENTLON", ""));
-                if (Double.isNaN(clat) || Double.isNaN(clon)) continue;
-                list.add(new NearestPlace.Candidate(name, k, clat, clon));
-            }
+        if (feats == null) return;
+        for (int i = 0; i < feats.length(); i++) {
+            JSONObject f = feats.optJSONObject(i);
+            JSONObject a = f == null ? null : f.optJSONObject("attributes");
+            if (a == null) continue;
+            String lsad = a.optString("LSADC", "");
+            // Only real places: city 25, village 47, town 43, borough 21, CDP 57.
+            String k = layer == 4 ? incorporatedKind(lsad) : (lsad.equals("57") ? kind : "");
+            if (k.length() == 0) continue;
+            String name = a.optString("BASENAME", "").trim();
+            if (name.length() == 0) name = a.optString("NAME", "").trim();
+            double clat = parseCoord(a.optString("CENTLAT", ""));
+            double clon = parseCoord(a.optString("CENTLON", ""));
+            if (Double.isNaN(clat) || Double.isNaN(clon)) continue;
+            list.add(new NearestPlace.Candidate(name, k, clat, clon));
         }
-        return NearestPlace.pick(list, lat, lon);
     }
 
     private static String incorporatedKind(String lsad) {
