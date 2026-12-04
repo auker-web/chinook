@@ -18,11 +18,50 @@ public final class AddressLabel {
     /** The place name only (no state), or "" if the address has no settlement. */
     public static String settlement(Map<String, String> addr) {
         if (addr == null) return "";
+        String civil = "";
         for (String k : SETTLEMENT_KEYS) {
-            String v = clean(addr.get(k));
-            if (v.length() > 0) return v;
+            String v = plainName(addr.get(k));
+            if (v.length() == 0) continue;
+            if (!isCivilDivision(v)) return v;        // a real place beats a township
+            if (civil.length() == 0) civil = v;       // keep it as the last resort
         }
-        return "";
+        return civil;
+    }
+
+    /**
+     * True for a civil township name ("Town of Unity", "Township of Lee", "Lee Township"),
+     * which is a land division, not a place people name as where they are.
+     */
+    public static boolean isCivilDivision(String name) {
+        String n = clean(name).toLowerCase(java.util.Locale.US);
+        return n.startsWith("town of ") || n.startsWith("township of ")
+                || n.startsWith("charter township of ")
+                || n.endsWith(" township") || n.endsWith(" twp") || n.endsWith(" twp.");
+    }
+
+    /** Drops a leading "Village of " ("Village of Unity" becomes "Unity"). */
+    public static String plainName(String name) {
+        String n = clean(name);
+        String l = n.toLowerCase(java.util.Locale.US);
+        String[] pre = {"village of "};
+        for (String p : pre) {
+            if (l.startsWith(p) && n.length() > p.length()) return n.substring(p.length()).trim();
+        }
+        return n;
+    }
+
+    /** True when a "Name, ST" label (or bare name) is a civil township. */
+    public static boolean labelIsCivilDivision(String label) {
+        String n = clean(label);
+        int comma = n.lastIndexOf(", ");
+        return isCivilDivision(comma > 0 ? n.substring(0, comma) : n);
+    }
+
+    /** Replaces the place part of a "Name, ST" label, keeping its ", ST" suffix. */
+    public static String withName(String label, String newName) {
+        String n = clean(label);
+        int comma = n.lastIndexOf(", ");
+        return comma > 0 ? newName + n.substring(comma) : newName;
     }
 
     /** "Eureka, CA" from address fields; "" when there is no settlement name. */

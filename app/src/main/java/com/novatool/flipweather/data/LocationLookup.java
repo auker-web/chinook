@@ -3,6 +3,7 @@ package com.novatool.flipweather.data;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.util.AddressLabel;
 import com.novatool.flipweather.util.Http;
+import com.novatool.flipweather.util.NearestPlace;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -50,6 +51,7 @@ public final class LocationLookup {
             label = AddressLabel.labelOrCounty(addressMap(r.optJSONObject("address")));
         }
         if (label.length() == 0) label = "ZIP " + zip;
+        else label = nearbyVillageLabel(label, lat, lon);
         return new Place(zip, label, lat, lon);
     }
 
@@ -104,6 +106,7 @@ public final class LocationLookup {
                 admin = root.optString("principalSubdivision", "");
             }
             String label = admin.length() > 0 && !city.equals(admin) ? city + ", " + admin : city;
+            label = nearbyVillageLabel(label, lat, lon);
             return new Place("gps", label, lat, lon);
         } catch (Exception e) {
             return null;
@@ -165,9 +168,87 @@ public final class LocationLookup {
             JSONObject root = new JSONObject(Http.getString(url, "application/json"));
             String label = settlementLabelFromNominatim(root, "");
             if (label.length() == 0) return null;
+            label = nearbyVillageLabel(label, lat, lon);
             return new Place("gps", label, lat, lon);
         } catch (Exception ignored) {}
         return null;
+    }
+
+    /** US Census TIGERweb: incorporated places (layer 4) and census-designated places (layer 5). */
+    private static final String TIGER =
+            "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/"
+                    + "Places_CouSub_ConCity_SubMCD/MapServer/";
+
+    /**
+     * Rural Wisconsin spots come back from OpenStreetMap as the civil township ("Town of Unity").
+     * Swap that for the nearest village / city (or, failing that, a nearby unincorporated
+     * community) and keep the ", ST". If the lookup fails or finds nothing (for example outside
+     * the US) the original label is kept.
+     */
+    static String nearbyVillageLabel(String label, double lat, double lon) {
+        if (label == null || !AddressLabel.labelIsCivilDivision(label)) return label;
+        try {
+            String name = nearestPlaceName(lat, lon);
+            if (name.length() > 0) return AddressLabel.withName(label, name);
+        } catch (Exception ignored) {}
+        return label;
+    }
+
+    private static String nearestPlaceName(double lat, double lon) throws Exception {
+        String name = tigerNearest(4, "city", NearestPlace.INCORPORATED_RADIUS_M, lat, lon);
+        if (name.length() == 0) {
+            name = tigerNearest(5, "hamlet", NearestPlace.HAMLET_RADIUS_M, lat, lon);
+        }
+        return name;
+    }
+
+    private static String tigerNearest(int layer, String kind, int radiusM, double lat, double lon)
+            throws Exception {
+        String url = TIGER + layer + "/query?f=json&returnGeometry=false&inSR=4326"
+                + "&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects"
+                + "&units=esriSRUnit_Meter&distance=" + radiusM
+                + "&outFields=" + URLEncoder.encode("BASENAME,NAME,LSADC,CENTLAT,CENTLON", "UTF-8")
+                + "&geometry=" + String.format(Locale.US, "%.5f,%.5f", lon, lat);
+        JSONObject root = new JSONObject(Http.getString(url, "application/json", 8000, 15000));
+        if (root.has("error")) throw new Exception("TIGERweb error");
+        JSONArray feats = root.optJSONArray("features");
+        List<NearestPlace.Candidate> list = new ArrayList<>();
+        if (feats != null) {
+            for (int i = 0; i < feats.length(); i++) {
+                JSONObject f = feats.optJSONObject(i);
+                JSONObject a = f == null ? null : f.optJSONObject("attributes");
+                if (a == null) continue;
+                String lsad = a.optString("LSADC", "");
+                // Only real places: city 25, village 47, town 43, borough 21, CDP 57.
+                String k = layer == 4 ? incorporatedKind(lsad) : (lsad.equals("57") ? kind : "");
+                if (k.length() == 0) continue;
+                String name = a.optString("BASENAME", "").trim();
+                if (name.length() == 0) name = a.optString("NAME", "").trim();
+                double clat = parseCoord(a.optString("CENTLAT", ""));
+                double clon = parseCoord(a.optString("CENTLON", ""));
+                if (Double.isNaN(clat) || Double.isNaN(clon)) continue;
+                list.add(new NearestPlace.Candidate(name, k, clat, clon));
+            }
+        }
+        return NearestPlace.pick(list, lat, lon);
+    }
+
+    private static String incorporatedKind(String lsad) {
+        switch (lsad) {
+            case "25": return "city";
+            case "47": return "village";
+            case "43": return "town";
+            case "21": return "borough";
+            default: return "";
+        }
+    }
+
+    private static double parseCoord(String s) {
+        try {
+            return Double.parseDouble(s.trim().replace("+", ""));
+        } catch (Exception e) {
+            return Double.NaN;
+        }
     }
 
     private static String settlementLabelFromNominatim(JSONObject root, String fallback) {

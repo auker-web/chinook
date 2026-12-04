@@ -18,7 +18,7 @@ import java.util.concurrent.Executors;
 public final class Http {
     /** Identify Chinook on Flip / E4830 — required by NWS, Nominatim, MET Norway, OSM tiles. */
     public static final String USER_AGENT =
-            "Chinook/1.0.40 (+https://github.com/auker-web/chinook)";
+            "Chinook/1.0.41 (+https://github.com/auker-web/chinook)";
 
     public static final ExecutorService IO = Executors.newFixedThreadPool(3);
 
@@ -29,8 +29,16 @@ public final class Http {
     }
 
     public static String getString(String url, String accept) throws Exception {
+        return getString(url, accept, 15000, 20000);
+    }
+
+    /** Same as {@link #getString(String, String)} with explicit timeouts (milliseconds). */
+    public static String getString(String url, String accept, int connectMs, int readMs)
+            throws Exception {
         requireHttps(url);
         HttpURLConnection c = open(url, accept);
+        c.setConnectTimeout(connectMs);
+        c.setReadTimeout(readMs);
         try {
             int code = c.getResponseCode();
             InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();

@@ -77,4 +77,32 @@ public class AddressLabelTest {
     @Test public void stateNotRepeatedWhenNameIsState() {
         assertEquals("Wisconsin", AddressLabel.label(m("city", "Wisconsin", "state", "Wisconsin")));
     }
+
+    @Test public void wisconsinTownshipIsDetected() {
+        assertTrue(AddressLabel.isCivilDivision("Town of Unity"));
+        assertTrue(AddressLabel.isCivilDivision("Township of Lee"));
+        assertTrue(AddressLabel.isCivilDivision("South Chicago Township"));
+        assertFalse(AddressLabel.isCivilDivision("Unity"));
+        assertFalse(AddressLabel.isCivilDivision("Townsend"));
+        assertFalse(AddressLabel.isCivilDivision("Township"));
+        assertTrue(AddressLabel.labelIsCivilDivision("Town of Sherman, WI"));
+        assertFalse(AddressLabel.labelIsCivilDivision("Unity, WI"));
+        assertEquals("Unity, WI", AddressLabel.withName("Town of Unity, WI", "Unity"));
+        assertEquals("Unity", AddressLabel.withName("Town of Unity", "Unity"));
+    }
+
+    @Test public void townshipUnderCityKeyIsKeptOnlyAsLastResort() {
+        // Nominatim files Wisconsin towns under "city": {"city": "Town of Sherman"}
+        Map<String, String> onlyTownship = m("city", "Town of Sherman", "county", "Clark County",
+                "state", "Wisconsin", "ISO3166-2-lvl4", "US-WI");
+        assertEquals("Town of Sherman, WI", AddressLabel.label(onlyTownship));
+        // ...but a real place in the same address wins over it
+        assertEquals("Withee, WI", AddressLabel.label(m("city", "Town of Sherman",
+                "hamlet", "Withee", "state", "Wisconsin", "ISO3166-2-lvl4", "US-WI")));
+    }
+
+    @Test public void villageOfPrefixIsDropped() {
+        assertEquals("Unity, WI", AddressLabel.label(m("village", "Village of Unity",
+                "state", "Wisconsin", "ISO3166-2-lvl4", "US-WI")));
+    }
 }

@@ -1,0 +1,1 @@
+- Rural places now show the nearest village or city ("Unity, WI") instead of the township ("Town of Unity, WI").
