@@ -13,6 +13,9 @@ import com.novatool.flipweather.data.Prefs;
 import com.novatool.flipweather.data.WeatherProvider;
 import com.novatool.flipweather.data.WeatherProviders;
 import com.novatool.flipweather.model.ThemeColors;
+import com.theonionsarewatching.yapchik.SoftkeyMode;
+import com.theonionsarewatching.yapchik.SoftkeyProfileChooser;
+import com.theonionsarewatching.yapchik.Yapchik;
 
 public class SettingsActivity extends BaseFlipActivity {
     private TextView helpRow;
@@ -37,6 +40,10 @@ public class SettingsActivity extends BaseFlipActivity {
     protected void onSoftLeft() {
         finish();
     }
+
+    /** On Menu the left soft key closes Menu. */
+    @Override
+    protected String softLeftLabel() { return "Close"; }
 
     /** Rebuild after a selection and keep the highlight on the row that was just chosen. */
     private void render() {
@@ -117,6 +124,15 @@ public class SettingsActivity extends BaseFlipActivity {
         TextView terms = row(body, "License & Terms", t);
         terms.setOnClickListener(v -> OnboardingDialogs.showTermsReadonly(this));
 
+        // Softkey bar (yapchik): labels the two soft keys at the bottom of every screen.
+        addHeader(body, "Softkey bar", t);
+        SoftkeyMode mode = Yapchik.INSTANCE.getMode();
+        softkeyModeRow(body, t, mode, SoftkeyMode.AUTO, "Automatic\nShown on keypad phones");
+        softkeyModeRow(body, t, mode, SoftkeyMode.ON, "On\nAlways show Menu / Back labels");
+        softkeyModeRow(body, t, mode, SoftkeyMode.OFF, "Off\nNo bar; keys work the same");
+        TextView keyLayout = row(body, "Softkey key layout\nIf the bar's keys don't respond", t);
+        keyLayout.setOnClickListener(v -> SoftkeyProfileChooser.show(this));
+
         boolean[] focusable = new boolean[body.getChildCount()];
         for (int i = 0; i < focusable.length; i++) focusable[i] = body.getChildAt(i).isFocusable();
         int idx = FocusRestore.pick(restoreIndex, focusable);
@@ -124,6 +140,16 @@ public class SettingsActivity extends BaseFlipActivity {
         target.post(() -> {
             target.requestFocus();
             FocusRows.ensureVisible(target);
+        });
+    }
+
+    private void softkeyModeRow(LinearLayout body, ThemeColors t, SoftkeyMode current,
+                                final SoftkeyMode value, String text) {
+        TextView row = row(body, (current == value ? "● " : "○ ") + text, t);
+        row.setOnClickListener(v -> {
+            Yapchik.INSTANCE.setMode(value);
+            SoftkeyBarStyle.apply(this);
+            render();
         });
     }
 

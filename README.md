@@ -106,11 +106,21 @@ over the official APK (uninstall first).
 
 - `app/src/main/java/com/novatool/flipweather/` : data providers (NWS, Open-Meteo, MET Norway), UI activities, solunar and sun math
 - `app/src/main/res/` : layouts, drawables, themes
+- `yapchik/` : the yapchik softkey library (vendored source, LGPL-3.0-or-later)
 
 ## License
 
 Chinook is free software under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
 You may use, study, modify and redistribute it under those terms.
+
+## Credits
+
+- **yapchik** softkey library 1.0.2, Copyright (C) 2026 theOnionsAreWatching,
+  <https://github.com/theOnionsAreWatching/yapchik>. Licensed under the
+  **GNU Lesser General Public License v3.0 or later**; see [yapchik/LICENSE](yapchik/LICENSE) and
+  [yapchik/NOTICE](yapchik/NOTICE). Chinook uses it for the Menu / Back softkey bar. Its source is
+  included unmodified in `yapchik/` (only the build file is adapted), so you can change or replace it
+  and rebuild Chinook. See also [NOTICE](NOTICE).
 
 ---
 Keywords: flip phone weather app, Kyocera E4830 weather, Kyocera DuraXE Epic apps, Android keypad phone,

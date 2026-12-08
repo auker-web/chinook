@@ -1,0 +1,30 @@
+// Yapchik softkey library 1.0.2 (LGPL-3.0-or-later), vendored as a local module.
+// Source: https://github.com/theOnionsAreWatching/yapchik (tag 1.0.2, commit 6f298419).
+// The Kotlin sources under src/ are unmodified. Only this build file differs from upstream:
+// compileSdk 30 (the SDK Chinook builds with) and the JitPack maven-publish block removed.
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.theonionsarewatching.yapchik'
+    compileSdk 30
+
+    defaultConfig {
+        minSdk 21
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    // Intentionally empty upstream: framework only (the Kotlin plugin adds kotlin-stdlib).
+}

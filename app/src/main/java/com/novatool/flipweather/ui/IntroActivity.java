@@ -48,6 +48,12 @@ public class IntroActivity extends BaseFlipActivity {
         finish();
     }
 
+    /** Launch gate (splash / first-run dialogs): no softkey bar here; keys behave as before. */
+    @Override
+    public void onCreateSoftkeys(com.theonionsarewatching.yapchik.SoftkeyConfig softkeys) {
+        softkeys.setScreenMode(com.theonionsarewatching.yapchik.SoftkeyMode.OFF);
+    }
+
     @Override protected void onOk() {
         if (!Prefs.seenIntro()) beginOnboarding();
     }

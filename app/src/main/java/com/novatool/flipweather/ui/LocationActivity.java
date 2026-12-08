@@ -668,6 +668,7 @@ public class LocationActivity extends BaseFlipActivity {
     }
 
     @Override protected void onSoftLeft() { toggleMode(); }
+    @Override protected String softLeftLabel() { return "ZIP/City"; }
     @Override protected void onSoftRight() { finish(); }
 
     @Override

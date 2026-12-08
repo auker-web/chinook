@@ -1,0 +1,13 @@
+Chinook
+Copyright (C) RekwaSoftware
+Licensed under the GNU General Public License v3.0 or later (see LICENSE).
+
+This product includes third-party software:
+
+yapchik (Softkey Integration) 1.0.2
+Copyright (C) 2026 theOnionsAreWatching
+https://github.com/theOnionsAreWatching/yapchik
+Licensed under the GNU Lesser General Public License v3.0 or later.
+Full license text: yapchik/LICENSE. Upstream notice: yapchik/NOTICE.
+Source is included in the yapchik/ folder of this repository. The Kotlin sources are
+unmodified from upstream tag 1.0.2; only yapchik/build.gradle is adapted for this build.

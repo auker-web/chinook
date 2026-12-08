@@ -443,4 +443,7 @@ public class MainActivity extends BaseFlipActivity {
     }
 
     @Override protected void onFlipBack() { moveTaskToBack(true); }
+
+    /** Right soft key on Home closes Chinook (finish), so say so. */
+    @Override protected String softRightLabel() { return "Exit"; }
 }
