@@ -82,7 +82,8 @@ Verify a download with `SHA256SUMS` from the release page: `sha256sum -c SHA256S
 | --- | --- |
 | Left / Right | Switch tabs (Place, Home, Days, Hourly, Hunt, Radar) |
 | Up / Down, OK | Select a row, open details |
-| `#` | Menu |
+| `#` or the phone's Menu key | Menu |
+| Left / right soft key | What the softkey bar says (usually Menu / Back; on Place the left key is ZIP/City). Set the bar in Menu > Softkey bar: Automatic, On or Off |
 | Radar: D-pad, `1`/`3`, `0`, `7`/`9`, `5`, `2` | Pan, zoom, play/pause, step frames, recenter, legend |
 | Back / Clear | Go back / return Home |
 
