@@ -22,7 +22,7 @@ for Android 7+ flip phones.
 - **Offline cache**: the last place and forecast open instantly without signal, then refresh when online
 - **Place search** by ZIP, city, or GPS/network location (`LocationManager` only, works without Google location services)
 - Choice of color **themes**, built-in **Help** and **License & Terms** screens, HTTPS-only networking
-- Tiny: under 200 KB, no native libraries, no third-party dependencies
+- Small: about 232 KB, no native libraries. The only third-party code is one small open-source library, [yapchik](https://github.com/theOnionsAreWatching/yapchik) (LGPL-3.0, used for the Menu / Back softkey bar), plus the few small Kotlin standard library pieces it needs
 
 ## Screenshots
 

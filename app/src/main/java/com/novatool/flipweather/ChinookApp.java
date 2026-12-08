@@ -5,6 +5,7 @@ import android.app.Application;
 import com.novatool.flipweather.data.AlertNotifier;
 import com.novatool.flipweather.data.Prefs;
 import com.novatool.flipweather.ui.SoftkeyBarStyle;
+import com.novatool.flipweather.ui.SoftkeyKeys;
 import com.theonionsarewatching.yapchik.Yapchik;
 
 public final class ChinookApp extends Application {
@@ -14,6 +15,8 @@ public final class ChinookApp extends Application {
         Prefs.init(this);
         // Menu / Back softkey bar. Mode (Automatic / On / Off) is chosen in Menu.
         Yapchik.install(this);
+        // Only the two soft keys belong to the bar; the Menu key keeps opening Menu everywhere.
+        Yapchik.INSTANCE.setKeyProfile(SoftkeyKeys.profile());
         SoftkeyBarStyle.init();
         AlertNotifier.ensureChannel(this);
         AlertNotifier.schedule(this);

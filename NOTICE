@@ -11,3 +11,8 @@ Licensed under the GNU Lesser General Public License v3.0 or later.
 Full license text: yapchik/LICENSE. Upstream notice: yapchik/NOTICE.
 Source is included in the yapchik/ folder of this repository. The Kotlin sources are
 unmodified from upstream tag 1.0.2; only yapchik/build.gradle is adapted for this build.
+
+Kotlin standard library (a few small parts, needed by yapchik, which is written in Kotlin)
+Copyright (C) JetBrains s.r.o. and Kotlin Programming Language contributors
+https://kotlinlang.org/
+Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0

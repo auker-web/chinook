@@ -14,7 +14,6 @@ import com.novatool.flipweather.data.WeatherProvider;
 import com.novatool.flipweather.data.WeatherProviders;
 import com.novatool.flipweather.model.ThemeColors;
 import com.theonionsarewatching.yapchik.SoftkeyMode;
-import com.theonionsarewatching.yapchik.SoftkeyProfileChooser;
 import com.theonionsarewatching.yapchik.Yapchik;
 
 public class SettingsActivity extends BaseFlipActivity {
@@ -130,8 +129,6 @@ public class SettingsActivity extends BaseFlipActivity {
         softkeyModeRow(body, t, mode, SoftkeyMode.AUTO, "Automatic\nShown on keypad phones");
         softkeyModeRow(body, t, mode, SoftkeyMode.ON, "On\nAlways show Menu / Back labels");
         softkeyModeRow(body, t, mode, SoftkeyMode.OFF, "Off\nNo bar; keys work the same");
-        TextView keyLayout = row(body, "Softkey key layout\nIf the bar's keys don't respond", t);
-        keyLayout.setOnClickListener(v -> SoftkeyProfileChooser.show(this));
 
         boolean[] focusable = new boolean[body.getChildCount()];
         for (int i = 0; i < focusable.length; i++) focusable[i] = body.getChildAt(i).isFocusable();

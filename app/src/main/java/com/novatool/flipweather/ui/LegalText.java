@@ -13,7 +13,8 @@ final class LegalText {
             "Chinook includes the yapchik softkey library, version 1.0.2, Copyright © 2026 theOnionsAreWatching, "
                     + "used under the GNU Lesser General Public License, version 3 or (at your option) any later version (LGPL-3.0-or-later). "
                     + "Its source is at https://github.com/theOnionsAreWatching/yapchik and in Chinook's source code. "
-                    + "A copy of the LGPL is at https://www.gnu.org/licenses/lgpl-3.0.html";
+                    + "A copy of the LGPL is at https://www.gnu.org/licenses/lgpl-3.0.html. "
+                    + "yapchik is written in Kotlin, so a few small parts of the Kotlin standard library (Apache License 2.0, JetBrains) are also included.";
 
     static final String TERMS =
             "Welcome to Chinook\n"
