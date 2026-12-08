@@ -112,6 +112,8 @@ public class SettingsActivity extends BaseFlipActivity {
         String ver = versionName();
         TextView about = row(body, "About Chinook\nVersion " + ver, t);
         about.setOnClickListener(v -> OnboardingDialogs.showAbout(this));
+        TextView updates = row(body, "Check for updates", t);
+        updates.setOnClickListener(v -> UpdateCheckDialog.show(this));
         TextView terms = row(body, "License & Terms", t);
         terms.setOnClickListener(v -> OnboardingDialogs.showTermsReadonly(this));
 
