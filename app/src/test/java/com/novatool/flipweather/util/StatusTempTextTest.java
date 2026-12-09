@@ -7,25 +7,25 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class StatusTempTextTest {
-    @Test public void fahrenheitOneAndTwoDigitsKeepDegree() {
-        assertEquals("29°", StatusTempText.iconText(29.0, false));
-        assertEquals("0°", StatusTempText.iconText(0.2, false));
-        assertEquals("7°", StatusTempText.iconText(7.4, false));
-        assertEquals("99°", StatusTempText.iconText(99.4, false));
+    @Test public void fahrenheitOneAndTwoDigits() {
+        assertEquals("29", StatusTempText.iconText(29.0, false));
+        assertEquals("0", StatusTempText.iconText(0.2, false));
+        assertEquals("7", StatusTempText.iconText(7.4, false));
+        assertEquals("99", StatusTempText.iconText(99.4, false));
     }
 
     @Test public void roundsToWholeNumber() {
-        assertEquals("30°", StatusTempText.iconText(29.5, false));
-        assertEquals("29°", StatusTempText.iconText(29.49, false));
+        assertEquals("30", StatusTempText.iconText(29.5, false));
+        assertEquals("29", StatusTempText.iconText(29.49, false));
         assertEquals("100", StatusTempText.iconText(99.5, false));
     }
 
-    @Test public void threeDigitsDropDegree() {
+    @Test public void threeDigits() {
         assertEquals("100", StatusTempText.iconText(100, false));
         assertEquals("120", StatusTempText.iconText(120, false));
     }
 
-    @Test public void negativesDropDegree() {
+    @Test public void negatives() {
         assertEquals("-1", StatusTempText.iconText(-1, false));
         assertEquals("-40", StatusTempText.iconText(-40, false));
         assertEquals("-12", StatusTempText.iconText(-12.3, false));
@@ -41,11 +41,11 @@ public class StatusTempTextTest {
     }
 
     @Test public void celsiusConversion() {
-        assertEquals("0°", StatusTempText.iconText(32, true));
+        assertEquals("0", StatusTempText.iconText(32, true));
         assertEquals("-2", StatusTempText.iconText(29, true));   // -1.67 rounds to -2
         assertEquals("-40", StatusTempText.iconText(-40, true));
-        assertEquals("49°", StatusTempText.iconText(120, true));  // 48.9
-        assertEquals("37°", StatusTempText.iconText(98.6, true));
+        assertEquals("49", StatusTempText.iconText(120, true));  // 48.9
+        assertEquals("37", StatusTempText.iconText(98.6, true));
         assertEquals("100", StatusTempText.iconText(212, true));
     }
 

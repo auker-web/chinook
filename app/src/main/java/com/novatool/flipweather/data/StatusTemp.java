@@ -206,7 +206,8 @@ public final class StatusTemp {
     /**
      * White digits on a transparent square, as tall as the square allows. The status bar draws
      * the icon in a square slot, so wide text is squeezed horizontally (condensed bold, then
-     * text scale X) instead of shrinking it.
+     * text scale X) rather than shrunk. No degree sign: on a 240x320 phone the icon is about
+     * 12 px tall, and a degree sign there cost the digits a third of their width.
      */
     static Bitmap drawIcon(String text) {
         Bitmap bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888);
@@ -215,11 +216,7 @@ public final class StatusTemp {
         p.setColor(Color.WHITE);
         p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
         p.setTextAlign(Paint.Align.LEFT);
-
-        boolean degree = text.endsWith("°");
-        String digits = degree ? text.substring(0, text.length() - 1) : text;
         float edge = ICON_PX;
-        float degScale = 0.55f;
 
         // Size so the digits' ink fills the full height.
         p.setTextSize(100f);
@@ -228,48 +225,27 @@ public final class StatusTemp {
         float size = 100f * edge / Math.max(1, r.height());
         p.setTextSize(size);
 
-        float width = measure(p, digits, degree, degScale);
+        float width = p.measureText(text);
         if (width > edge) {
             float sx = edge / width;
             if (sx < 0.62f) {
-                // Too squeezed: shrink the text instead of going below 0.62 width.
+                // Too squeezed (3 characters): shrink the text instead of going below 0.62 width.
                 size = size * sx / 0.62f;
                 p.setTextSize(size);
                 sx = 0.62f;
             }
             p.setTextScaleX(sx);
-            width = measure(p, digits, degree, degScale);
+            width = p.measureText(text);
             if (width > edge) {
                 size *= edge / width;
                 p.setTextSize(size);
-                width = measure(p, digits, degree, degScale);
+                width = p.measureText(text);
             }
         }
-        // Vertically center the digit ink.
+        // Center the digit ink.
         p.getTextBounds("0123456789", 0, 10, r);
         float baseline = (edge - r.height()) / 2f - r.top;
-        float x = (edge - width) / 2f;
-        cv.drawText(digits, x, baseline, p);
-        if (degree) {
-            float dw = p.measureText(digits);
-            Paint dp = new Paint(p);
-            dp.setTextSize(size * degScale);
-            Rect dr = new Rect();
-            dp.getTextBounds("°", 0, 1, dr);
-            cv.drawText("°", x + dw - dr.left, (edge - r.height()) / 2f - dr.top, dp);
-        }
+        cv.drawText(text, (edge - width) / 2f, baseline, p);
         return bmp;
-    }
-
-    private static float measure(Paint p, String digits, boolean degree, float degScale) {
-        float w = p.measureText(digits);
-        if (degree) {
-            Paint dp = new Paint(p);
-            dp.setTextSize(p.getTextSize() * degScale);
-            Rect dr = new Rect();
-            dp.getTextBounds("°", 0, 1, dr);
-            w += dr.right;
-        }
-        return w;
     }
 }

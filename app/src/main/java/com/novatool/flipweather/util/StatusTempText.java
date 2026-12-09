@@ -20,17 +20,14 @@ public final class StatusTempText {
     }
 
     /**
-     * Characters for the status-bar icon. One or two digits keep a degree sign ("29°", "7°");
-     * three digits and negatives drop it so the number stays as large as possible
-     * ("102", "-5", "-40"). Unknown gives "--".
+     * Characters for the status-bar icon: just the whole number ("29", "7", "102", "-5",
+     * "-40"), so the digits can be as large as the tiny icon allows. The shade title carries
+     * the unit. Unknown gives "--".
      */
     public static String iconText(double tempF, boolean celsius) {
         Long w = whole(tempF, celsius);
         if (w == null) return NO_DATA;
-        long v = w;
-        String digits = String.valueOf(v);
-        if (v >= 0 && v <= 99) return digits + "°";
-        return digits;
+        return String.valueOf(w.longValue());
     }
 
     /** Shade title, e.g. "29°F Clear · Nekoosa, WI". Missing parts are left out. */
