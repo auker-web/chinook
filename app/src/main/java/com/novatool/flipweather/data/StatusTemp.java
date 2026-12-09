@@ -107,7 +107,10 @@ public final class StatusTemp {
             wl.acquire(WAKELOCK_MS);
         }
         try {
-            boolean fetch = RefreshPlan.needsFetch(ForecastCache.ageMs(), Prefs.statusTempIntervalMin(), tickMs);
+            Place place = Prefs.getPlace();
+            boolean fetch = RefreshPlan.needsFetch(ForecastCache.ageMs(), Prefs.statusTempIntervalMin(), tickMs)
+                    // No saved forecast for this place and source (e.g. source just changed).
+                    || (place != null && WeatherRepository.peekCached(place) == null);
             if (fetch) refresh(ctx, true);
             else repostFromCache(ctx);
         } finally {
