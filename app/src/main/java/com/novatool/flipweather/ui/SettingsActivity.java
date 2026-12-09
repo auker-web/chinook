@@ -123,11 +123,18 @@ public class SettingsActivity extends BaseFlipActivity {
             render();
         });
         TextView tempEvery = row(body, "Update every " + Prefs.statusTempIntervalMin()
-                + " min\nOK changes it: 20, 30 or 60 min", t);
+                + " min\nOK changes it: 5, 20, 40 or 60 min", t);
         tempEvery.setOnClickListener(v -> {
-            Prefs.setStatusTempIntervalMin(RefreshPlan.nextInterval(Prefs.statusTempIntervalMin()));
+            int next = RefreshPlan.nextInterval(Prefs.statusTempIntervalMin());
+            Prefs.setStatusTempIntervalMin(next);
             if (Prefs.statusTempEnabled()) StatusTemp.settingChanged(this);
             render();
+            if (next == 5) {
+                AppDialog.showText(this, "Every 5 minutes",
+                        "Checking every 5 minutes uses more battery and data. "
+                        + "When the phone is idle, Android may delay checks, so updates can come "
+                        + "less often than every 5 minutes.");
+            }
         });
 
         addHeader(body, "Appearance", t);

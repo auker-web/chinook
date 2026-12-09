@@ -120,12 +120,18 @@ public final class Prefs {
     public static void setStatusTempEnabled(boolean v) {
         sp().edit().putBoolean("status_temp_enabled", v).apply();
     }
-    /** Refresh interval in minutes: 20, 30 (default) or 60. */
+    /** Refresh interval in minutes: 5, 20 (default), 40 or 60. A saved 30 reads as 20. */
     public static int statusTempIntervalMin() {
         return RefreshPlan.normalizeInterval(sp().getInt("status_temp_interval_min", RefreshPlan.DEFAULT_TEMP_INTERVAL));
     }
     public static void setStatusTempIntervalMin(int minutes) {
         sp().edit().putInt("status_temp_interval_min", RefreshPlan.normalizeInterval(minutes)).apply();
+    }
+
+    /** Last time the shared alarm checked severe weather alerts (0 = never). */
+    public static long lastAlertAlarmCheckAt() { return sp().getLong("last_alert_alarm_check_at", 0L); }
+    public static void setLastAlertAlarmCheckAt(long at) {
+        sp().edit().putLong("last_alert_alarm_check_at", at).apply();
     }
 
     public static boolean celsius() { return sp().getBoolean("celsius", false); }

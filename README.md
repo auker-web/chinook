@@ -16,7 +16,7 @@ for Android 7+ flip phones.
 - **Current conditions**, **hourly forecast** (48 hours) and **multi-day forecast** (up to 16 days, depends on source)
 - **RainViewer weather radar** with animated loop, D-pad panning, zoom and a color legend
 - **Hunting and fishing times** (solunar, sun and moon based ratings)
-- **Status bar temperature** (optional, off by default): the current temperature as a number in the phone's top bar, updated every 20, 30 or 60 minutes
+- **Status bar temperature** (optional, off by default): the current temperature as a number in the phone's top bar, updated every 5, 20, 40 or 60 minutes
 - **Severe weather alerts** from the **National Weather Service (NWS)** plus **unhealthy air quality** alerts, with optional notifications
 - **Air quality** (US AQI, PM2.5, PM10)
 - **Sunrise/sunset**, record highs and lows, plain-language summaries

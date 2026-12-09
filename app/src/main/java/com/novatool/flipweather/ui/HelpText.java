@@ -44,7 +44,7 @@ final class HelpText {
                     + "Alerts are guidance only; always follow official local guidance.\n"
                     + "\n"
                     + "Status bar temperature\n"
-                    + "In Menu, turn Status bar temperature On to show the current temperature as a number in the top bar. It updates about every 20, 30 or 60 minutes (your choice) for your saved place, and whenever Chinook loads a forecast.\n"
+                    + "In Menu, turn Status bar temperature On to show the current temperature as a number in the top bar. It updates about every 5, 20, 40 or 60 minutes (your choice) for your saved place, and whenever Chinook loads a forecast.\n"
                     + "\n"
                     + "Place / location\n"
                     + "Use my location follows your GPS and refreshes periodically on Home.\n"

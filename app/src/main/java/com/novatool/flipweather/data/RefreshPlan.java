@@ -11,18 +11,21 @@ public final class RefreshPlan {
     /** Alerts have always checked every 20 minutes. */
     public static final int ALERT_INTERVAL_MIN = 20;
     /** Status bar temperature interval choices, in Menu order. */
-    public static final int[] TEMP_INTERVALS = {20, 30, 60};
-    public static final int DEFAULT_TEMP_INTERVAL = 30;
+    public static final int[] TEMP_INTERVALS = {5, 20, 40, 60};
+    public static final int DEFAULT_TEMP_INTERVAL = 20;
     /** A cached forecast younger than this is reused instead of fetching again. */
     public static final long FRESH_CACHE_MS = 15 * MINUTE;
 
-    /** Any saved value that is not one of the choices becomes the default (30). */
+    /**
+     * Any saved value that is not one of the choices becomes the default (20). The old 30-minute
+     * choice (test build) becomes 20 too.
+     */
     public static int normalizeInterval(int minutes) {
         for (int m : TEMP_INTERVALS) if (m == minutes) return m;
         return DEFAULT_TEMP_INTERVAL;
     }
 
-    /** Next choice when OK is pressed on the interval row: 20 → 30 → 60 → 20. */
+    /** Next choice when OK is pressed on the interval row: 5 → 20 → 40 → 60 → 5. */
     public static int nextInterval(int minutes) {
         int cur = normalizeInterval(minutes);
         for (int i = 0; i < TEMP_INTERVALS.length; i++) {
@@ -32,9 +35,10 @@ public final class RefreshPlan {
     }
 
     /**
-     * Repeat interval for the shared alarm, or 0 when nothing needs it (alarm cancelled).
-     * With alerts on, the alarm keeps its 20-minute pace (the shortest choice), and the
-     * temperature refreshes on the ticks where it is due.
+     * Repeat interval for the shared alarm, or 0 when nothing needs it (alarm cancelled):
+     * the shorter of the alerts pace (20 min) and the temperature interval. With a 5-minute
+     * temperature the shared alarm runs every 5 minutes, and each job runs only when it is due
+     * ({@link #needsFetch}, {@link #alertsDue}).
      */
     public static long alarmIntervalMs(boolean alertsOn, boolean tempOn, int tempIntervalMin) {
         int t = normalizeInterval(tempIntervalMin);
@@ -55,9 +59,31 @@ public final class RefreshPlan {
      */
     public static boolean needsFetch(long cacheAgeMs, int tempIntervalMin, long tickMs) {
         if (cacheAgeMs < 0) cacheAgeMs = Long.MAX_VALUE; // clock moved back: treat as old
-        if (cacheAgeMs < FRESH_CACHE_MS) return false;
+        if (cacheAgeMs < freshCacheMs(tempIntervalMin)) return false;
         long due = normalizeInterval(tempIntervalMin) * MINUTE;
         if (cacheAgeMs >= due) return true;
         return cacheAgeMs + tickMs / 2 >= due;
+    }
+
+    /**
+     * On an alarm tick: should the severe weather alerts be checked over the network? Only when
+     * alerts are on, and only when about 20 minutes have passed since the last alert check, so a
+     * faster shared alarm (5-minute temperature) does not mean extra alert fetches.
+     *
+     * @param sinceLastCheckMs time since the last alert check from the alarm (Long.MAX_VALUE if none)
+     * @param tickMs           the shared alarm's repeat interval
+     */
+    public static boolean alertsDue(boolean alertsOn, long sinceLastCheckMs, long tickMs) {
+        if (!alertsOn) return false;
+        if (sinceLastCheckMs < 0) return true; // clock moved back
+        long due = ALERT_INTERVAL_MIN * MINUTE;
+        if (sinceLastCheckMs >= due) return true;
+        return sinceLastCheckMs + tickMs / 2 >= due;
+    }
+
+    /** A cache counts as fresh (reuse, no fetch) while younger than this. */
+    public static long freshCacheMs(int tempIntervalMin) {
+        // Three quarters of the interval leaves room for an early inexact tick to count as due.
+        return Math.min(FRESH_CACHE_MS, normalizeInterval(tempIntervalMin) * MINUTE * 3 / 4);
     }
 }

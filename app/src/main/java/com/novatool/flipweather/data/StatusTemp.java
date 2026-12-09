@@ -132,7 +132,7 @@ public final class StatusTemp {
             post(ctx, null, null, 0L);
             return;
         }
-        if (!dueByAlarm && ForecastCache.ageMs() < RefreshPlan.FRESH_CACHE_MS
+        if (!dueByAlarm && ForecastCache.ageMs() < RefreshPlan.freshCacheMs(Prefs.statusTempIntervalMin())
                 && WeatherRepository.peekCached(place) != null) {
             repostFromCache(ctx);
             return;
