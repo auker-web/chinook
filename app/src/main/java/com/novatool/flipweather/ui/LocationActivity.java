@@ -42,7 +42,7 @@ public class LocationActivity extends BaseFlipActivity {
     private static final int REQ_LOC = 42;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private EditText input;
+    private StarEditText input;
     private TextView status, modeLabel, modeNote, resultsLabel, recentLabel;
     private Button btnGo, btnMyLocation, btnModeToggle, btnModeZip, btnModeCity;
     private LinearLayout results, recent;
@@ -53,7 +53,7 @@ public class LocationActivity extends BaseFlipActivity {
     private int multitapDigit = -1;
     private int multitapIndex;
     private long multitapAt;
-    private long lastStarToggleAt;
+    private final StarPress starPress = new StarPress();
 
     private final Runnable searchTask = new Runnable() {
         @Override public void run() {
@@ -121,6 +121,7 @@ public class LocationActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_location);
         input = findViewById(R.id.input);
+        installStarHooks();
         status = findViewById(R.id.status);
         modeLabel = findViewById(R.id.modeLabel);
         modeNote = findViewById(R.id.modeNote);
@@ -181,6 +182,10 @@ public class LocationActivity extends BaseFlipActivity {
         btnMyLocation.post(btnMyLocation::requestFocus);
         // Belt-and-suspenders: EditText must not keep left/right for the caret.
         input.setOnKeyListener((v, keyCode, event) -> {
+            if (StarEditText.isStar(event)) {
+                starKey(event);
+                return true;
+            }
             if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
                 return false;
             }
@@ -235,6 +240,54 @@ public class LocationActivity extends BaseFlipActivity {
 
     private void toggleMode() {
         setMode(mode == MODE_ZIP ? MODE_CITY : MODE_ZIP);
+    }
+
+    /**
+     * One physical "*" = one toggle, whichever path delivered it: Activity.dispatchKeyEvent, the
+     * field's onKeyPreIme / key listener, a key the IME sends back, or "*" text from the IME.
+     * The same press seen twice within 400 ms counts once.
+     */
+    /** @param kind StarPress.DOWN / UP / TEXT */
+    private void starPressed(int kind, int repeatCount) {
+        if (starPress.onEvent(kind, repeatCount, System.currentTimeMillis())) {
+            toggleMode();
+        }
+        stripStarsFromInput();
+    }
+
+    private void starKey(KeyEvent event) {
+        int a = event.getAction();
+        if (a == KeyEvent.ACTION_DOWN) starPressed(StarPress.DOWN, event.getRepeatCount());
+        else if (a == KeyEvent.ACTION_UP) starPressed(StarPress.UP, 0);
+    }
+
+    private final StarText.StarFilter starFilter = new StarText.StarFilter(() -> {
+        // Filter runs inside the text change; toggle after it finishes.
+        ui.post(() -> starPressed(StarPress.TEXT, 0));
+    });
+
+    private void stripStarsFromInput() {
+        if (input == null) return;
+        Editable ed = input.getText();
+        if (ed == null) return;
+        for (int i = ed.length() - 1; i >= 0; i--) {
+            if (StarText.isStarChar(ed.charAt(i))) ed.delete(i, i + 1);
+        }
+    }
+
+    private void installStarHooks() {
+        input.setStarListener(new StarEditText.StarListener() {
+            @Override
+            public boolean onStarKey(KeyEvent event) {
+                starKey(event);
+                return true;
+            }
+
+            @Override
+            public void onStarText() {
+                ui.post(() -> starPressed(StarPress.TEXT, 0));
+            }
+        });
     }
 
     private void setMode(int newMode) {
@@ -384,7 +437,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setHint("5-digit ZIP");
             input.setInputType(InputType.TYPE_CLASS_NUMBER);
             input.setKeyListener(DigitsKeyListener.getInstance("0123456789"));
-            input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(5) });
+            input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(5), starFilter });
             String t = input.getText().toString().replaceAll("\\D", "");
             if (t.length() > 5) t = t.substring(0, 5);
             input.setText(t);
@@ -397,7 +450,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS
                     | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             input.setKeyListener(TextKeyListener.getInstance(false, TextKeyListener.Capitalize.WORDS));
-            input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
+            input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40), starFilter });
             input.setRawInputType(InputType.TYPE_CLASS_TEXT);
             if (btnModeToggle != null) btnModeToggle.setText("Press * for ZIP");
             status.setText("Type a city name.");
@@ -603,19 +656,8 @@ public class LocationActivity extends BaseFlipActivity {
         // * must flip both ways. In City (text) mode some Flip firmwares send
         // '*' as a character with a non-STAR keycode — catch all variants.
         if (isStarPress(event)) {
-            if (down) {
-                long now = System.currentTimeMillis();
-                // One physical press can deliver STAR + unicode *; debounce
-                if (now - lastStarToggleAt > 400) {
-                    lastStarToggleAt = now;
-                    toggleMode();
-                    // Don't leave a typed '*' in the city field
-                    Editable ed = input.getText();
-                    if (ed != null && ed.length() > 0 && ed.charAt(ed.length() - 1) == '*') {
-                        ed.delete(ed.length() - 1, ed.length());
-                    }
-                }
-            }
+            // DOWN and UP both count; StarPress makes one physical press toggle once.
+            starKey(event);
             return true;
         }
         int digit = Keys.digitOf(code);

@@ -96,7 +96,7 @@
                 android:textStyle="bold"
                 android:focusable="false"
                 android:focusableInTouchMode="false" />
-            <EditText
+            <com.novatool.flipweather.ui.StarEditText
                 android:id="@+id/input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
