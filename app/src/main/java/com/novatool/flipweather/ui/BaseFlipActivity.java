@@ -55,7 +55,7 @@ public abstract class BaseFlipActivity extends Activity implements SoftkeyProvid
 
     protected void onOk() {}
 
-    /** Soft-left opens Menu unless a screen overrides (e.g. Place search). */
+    /** Soft-left opens Menu on every screen (Place included); the Menu screen overrides it to Close. */
     protected void onSoftLeft() {
         openMenu();
     }

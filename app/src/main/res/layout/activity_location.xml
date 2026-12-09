@@ -81,7 +81,7 @@
                 android:layout_marginTop="8dp"
                 android:background="@drawable/focus_btn"
                 android:padding="12dp"
-                android:text="Press upper left key to switch"
+                android:text="Press * to switch"
                 android:textAllCaps="false"
                 android:textColor="@color/navy_text"
                 android:textSize="15sp" />

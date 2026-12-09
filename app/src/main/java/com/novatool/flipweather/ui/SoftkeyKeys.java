@@ -12,7 +12,7 @@ import java.util.Set;
 /**
  * Which physical keys the softkey bar (yapchik) may take. Only the two soft keys: yapchik's
  * default "universal" layout also grabs the dedicated Menu key as a left soft key, which would
- * stop that key opening Menu (on Place it would switch ZIP/City, on Menu it would close it).
+ * stop that key opening Menu (on Menu it would close it).
  * Chinook's own handling of Menu, #, Back, Clear, Call/End, D-pad, OK and digits is untouched.
  */
 public final class SoftkeyKeys {

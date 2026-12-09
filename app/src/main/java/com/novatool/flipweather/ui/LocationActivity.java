@@ -143,7 +143,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setText(existing.zipOrId);
             input.setSelection(input.getText().length());
         }
-        // Switch never requires highlight — * / left soft key / this button always toggle
+        // Switch never requires highlight — * / this button always toggle (left soft key opens Menu)
         if (btnModeToggle != null) {
             btnModeToggle.setFocusable(true);
             btnModeToggle.setFocusableInTouchMode(true);
@@ -174,7 +174,7 @@ public class LocationActivity extends BaseFlipActivity {
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
         TextView soft = findViewById(R.id.softKeys);
-        soft.setText("←→ tabs  ·  upper left switches ZIP/City  ·  type to search");
+        soft.setText("←→ tabs  ·  * switches ZIP/City  ·  type to search");
         // Default focus at top: Use my location
         btnMyLocation.post(btnMyLocation::requestFocus);
         // Belt-and-suspenders: EditText must not keep left/right for the caret.
@@ -194,7 +194,7 @@ public class LocationActivity extends BaseFlipActivity {
             modeLabel.setText(mode == MODE_ZIP ? "Or search by ZIP" : "Or search by city");
         }
         if (modeNote != null) {
-            modeNote.setText("Results appear as you type. Press upper left key to switch ZIP ↔ City.");
+            modeNote.setText("Results appear as you type. Press * to switch ZIP ↔ City.");
         }
     }
 
@@ -380,7 +380,7 @@ public class LocationActivity extends BaseFlipActivity {
             if (t.length() > 5) t = t.substring(0, 5);
             input.setText(t);
             input.setSelection(input.getText().length());
-            if (btnModeToggle != null) btnModeToggle.setText("Press upper left key to switch");
+            if (btnModeToggle != null) btnModeToggle.setText("Press * to switch");
             status.setText("Type a ZIP — matches appear below.");
             if (t.length() == 5) ui.postDelayed(searchTask, 100);
         } else {
@@ -390,7 +390,7 @@ public class LocationActivity extends BaseFlipActivity {
             input.setKeyListener(TextKeyListener.getInstance(false, TextKeyListener.Capitalize.WORDS));
             input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
             input.setRawInputType(InputType.TYPE_CLASS_TEXT);
-            if (btnModeToggle != null) btnModeToggle.setText("Press upper left key to switch");
+            if (btnModeToggle != null) btnModeToggle.setText("Press * to switch");
             status.setText("Type a city — matches appear below.");
             if (input.getText().length() >= 2) ui.postDelayed(searchTask, 100);
         }
@@ -626,11 +626,6 @@ public class LocationActivity extends BaseFlipActivity {
         } else {
             multitapDigit = -1;
         }
-        // Left soft key ALWAYS switches ZIP↔City (no highlight required)
-        if (Keys.isSoftLeft(code)) {
-            if (down) toggleMode();
-            return true;
-        }
         if (Keys.isOk(code)) {
             View focused = getCurrentFocus();
             if (focused != null && focused.isClickable() && focused != input
@@ -667,8 +662,6 @@ public class LocationActivity extends BaseFlipActivity {
         lookupZipOrFirst();
     }
 
-    @Override protected void onSoftLeft() { toggleMode(); }
-    @Override protected String softLeftLabel() { return "ZIP/City"; }
     @Override protected void onSoftRight() { finish(); }
 
     @Override
