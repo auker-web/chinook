@@ -49,6 +49,7 @@ public final class WeatherRepository {
         cacheKey = key;
         cacheAt = System.currentTimeMillis();
         ForecastCache.save(place, bundle); // clears previous, writes new
+        StatusTemp.onFreshForecast(place, bundle); // no-op unless Status bar temperature is On
         return bundle;
     }
 

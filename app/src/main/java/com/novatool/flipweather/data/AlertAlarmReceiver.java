@@ -12,7 +12,12 @@ public final class AlertAlarmReceiver extends BroadcastReceiver {
         final Context app = context.getApplicationContext();
         HttpIO.run(() -> {
             try {
-                AlertNotifier.checkNow(app);
+                try {
+                    AlertNotifier.checkNow(app);
+                } catch (Exception ignored) {}
+                // Same alarm also refreshes the status bar temperature when it is on.
+                StatusTemp.onAlarmTick(app, AlertNotifier.currentIntervalMs());
+            } catch (Exception ignored) {
             } finally {
                 result.finish();
             }

@@ -23,7 +23,6 @@ import java.util.Set;
 public final class AlertNotifier {
     public static final String CHANNEL_ID = "chinook_severe";
     private static final int ALARM_REQ = 7101;
-    private static final long INTERVAL_MS = 20 * 60 * 1000L;
     private static final long WAKELOCK_MS = 60_000L;
 
     private AlertNotifier() {}
@@ -37,6 +36,11 @@ public final class AlertNotifier {
         nm.createNotificationChannel(ch);
     }
 
+    /**
+     * (Re)arms the one shared inexact repeating alarm that serves severe weather alerts and/or
+     * the status bar temperature, at the interval {@link RefreshPlan} picks; cancels it when
+     * neither is on.
+     */
     public static void schedule(Context ctx) {
         ensureChannel(ctx);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -45,18 +49,24 @@ public final class AlertNotifier {
         PendingIntent pi = PendingIntent.getBroadcast(ctx, ALARM_REQ, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
         am.cancel(pi);
-        if (!Prefs.alertsEnabled()) return;
+        long interval = currentIntervalMs();
+        if (interval <= 0) return;
         am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                SystemClock.elapsedRealtime() + 15_000L, INTERVAL_MS, pi);
+                SystemClock.elapsedRealtime() + 15_000L, interval, pi);
     }
 
+    /** Shared alarm interval for the current settings, or 0 when nothing needs it. */
+    public static long currentIntervalMs() {
+        return RefreshPlan.alarmIntervalMs(Prefs.alertsEnabled(), Prefs.statusTempEnabled(),
+                Prefs.statusTempIntervalMin());
+    }
+
+    /**
+     * Alerts were turned off. The shared alarm is re-evaluated rather than simply cancelled,
+     * so it keeps running when the status bar temperature still needs it.
+     */
     public static void cancel(Context ctx) {
-        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-        Intent i = new Intent(ctx, AlertAlarmReceiver.class);
-        PendingIntent pi = PendingIntent.getBroadcast(ctx, ALARM_REQ, i,
-                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
-        am.cancel(pi);
+        schedule(ctx);
     }
 
     public static void checkNow(Context ctx) {

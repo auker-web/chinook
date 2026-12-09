@@ -115,6 +115,19 @@ public final class Prefs {
     public static long locateReminderAt() { return sp().getLong("locate_reminder_at", 0L); }
     public static void setLocateReminderAt(long at) { sp().edit().putLong("locate_reminder_at", at).apply(); }
 
+    /** Opt-in status bar temperature (ongoing notification). Off by default. */
+    public static boolean statusTempEnabled() { return sp().getBoolean("status_temp_enabled", false); }
+    public static void setStatusTempEnabled(boolean v) {
+        sp().edit().putBoolean("status_temp_enabled", v).apply();
+    }
+    /** Refresh interval in minutes: 20, 30 (default) or 60. */
+    public static int statusTempIntervalMin() {
+        return RefreshPlan.normalizeInterval(sp().getInt("status_temp_interval_min", RefreshPlan.DEFAULT_TEMP_INTERVAL));
+    }
+    public static void setStatusTempIntervalMin(int minutes) {
+        sp().edit().putInt("status_temp_interval_min", RefreshPlan.normalizeInterval(minutes)).apply();
+    }
+
     public static boolean celsius() { return sp().getBoolean("celsius", false); }
     public static void setCelsius(boolean v) { sp().edit().putBoolean("celsius", v).apply(); }
 

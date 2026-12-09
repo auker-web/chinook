@@ -10,6 +10,8 @@ import android.widget.TextView;
 import com.novatool.flipweather.R;
 import com.novatool.flipweather.data.AlertNotifier;
 import com.novatool.flipweather.data.Prefs;
+import com.novatool.flipweather.data.RefreshPlan;
+import com.novatool.flipweather.data.StatusTemp;
 import com.novatool.flipweather.data.WeatherProvider;
 import com.novatool.flipweather.data.WeatherProviders;
 import com.novatool.flipweather.model.ThemeColors;
@@ -75,11 +77,13 @@ public class SettingsActivity extends BaseFlipActivity {
         TextView fRow = row(body, (Prefs.celsius() ? "○ " : "● ") + "Fahrenheit (°F)", t);
         fRow.setOnClickListener(v -> {
             Prefs.setCelsius(false);
+            StatusTemp.repostFromCache(this);
             render();
         });
         TextView cRow = row(body, (Prefs.celsius() ? "● " : "○ ") + "Celsius (°C)", t);
         cRow.setOnClickListener(v -> {
             Prefs.setCelsius(true);
+            StatusTemp.repostFromCache(this);
             render();
         });
 
@@ -100,6 +104,31 @@ public class SettingsActivity extends BaseFlipActivity {
         });
         TextView alertsScreen = row(body, "Open Alerts\nWatches, warnings, and air quality", t);
         alertsScreen.setOnClickListener(v -> startActivity(new Intent(this, AlertsActivity.class)));
+
+        // Status bar temperature: the number in the top bar (ongoing silent notification).
+        addHeader(body, "Status bar temperature", t);
+        boolean tempOn = Prefs.statusTempEnabled();
+        TextView tempOnRow = row(body,
+                (tempOn ? "● " : "○ ") + "On\nShows the temperature in the top bar", t);
+        tempOnRow.setOnClickListener(v -> {
+            Prefs.setStatusTempEnabled(true);
+            StatusTemp.settingChanged(this);
+            render();
+        });
+        TextView tempOffRow = row(body,
+                (tempOn ? "○ " : "● ") + "Off\nNo temperature in the top bar", t);
+        tempOffRow.setOnClickListener(v -> {
+            Prefs.setStatusTempEnabled(false);
+            StatusTemp.settingChanged(this);
+            render();
+        });
+        TextView tempEvery = row(body, "Update every " + Prefs.statusTempIntervalMin()
+                + " min\nOK changes it: 20, 30 or 60 min", t);
+        tempEvery.setOnClickListener(v -> {
+            Prefs.setStatusTempIntervalMin(RefreshPlan.nextInterval(Prefs.statusTempIntervalMin()));
+            if (Prefs.statusTempEnabled()) StatusTemp.settingChanged(this);
+            render();
+        });
 
         addHeader(body, "Appearance", t);
         for (final ThemeColors th : ThemeColors.all()) {
