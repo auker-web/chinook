@@ -145,8 +145,10 @@ public class LocationActivity extends BaseFlipActivity {
         }
         // Switch never requires highlight — * / this button always toggle (left soft key opens Menu)
         if (btnModeToggle != null) {
-            btnModeToggle.setFocusable(true);
-            btnModeToggle.setFocusableInTouchMode(true);
+            // Hint only: keep it out of D-pad focus, like the title-bar tip box.
+            btnModeToggle.setFocusable(false);
+            btnModeToggle.setFocusableInTouchMode(false);
+            styleStarHint();
             btnModeToggle.setOnClickListener(v -> toggleMode());
         }
         if (btnModeZip != null) {
@@ -189,12 +191,20 @@ public class LocationActivity extends BaseFlipActivity {
         });
     }
 
+    /** Same look as the title-bar tip box: black background, bold white text. Theme never recolors it. */
+    private void styleStarHint() {
+        if (btnModeToggle == null) return;
+        btnModeToggle.setBackgroundColor(0xFF000000);
+        btnModeToggle.setTextColor(0xFFFFFFFF);
+        btnModeToggle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+    }
+
     private void updateModeHeader() {
         if (modeLabel != null) {
             modeLabel.setText(mode == MODE_ZIP ? "Or search by ZIP" : "Or search by city");
         }
         if (modeNote != null) {
-            modeNote.setText("Results appear as you type. Press * to switch ZIP ↔ City.");
+            modeNote.setText("Results appear as you type.");
         }
     }
 
@@ -241,7 +251,6 @@ public class LocationActivity extends BaseFlipActivity {
         }
         applyMode();
         input.requestFocus();
-        status.setText(mode == MODE_ZIP ? "ZIP mode — enter 5 digits." : "City mode — type a city name.");
     }
 
     private void startMyLocation() {
@@ -380,8 +389,8 @@ public class LocationActivity extends BaseFlipActivity {
             if (t.length() > 5) t = t.substring(0, 5);
             input.setText(t);
             input.setSelection(input.getText().length());
-            if (btnModeToggle != null) btnModeToggle.setText("Press * to switch");
-            status.setText("Type a ZIP — matches appear below.");
+            if (btnModeToggle != null) btnModeToggle.setText("Press * for City");
+            status.setText("Type a 5-digit ZIP.");
             if (t.length() == 5) ui.postDelayed(searchTask, 100);
         } else {
             input.setHint("City name");
@@ -390,13 +399,14 @@ public class LocationActivity extends BaseFlipActivity {
             input.setKeyListener(TextKeyListener.getInstance(false, TextKeyListener.Capitalize.WORDS));
             input.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(40) });
             input.setRawInputType(InputType.TYPE_CLASS_TEXT);
-            if (btnModeToggle != null) btnModeToggle.setText("Press * to switch");
-            status.setText("Type a city — matches appear below.");
+            if (btnModeToggle != null) btnModeToggle.setText("Press * for ZIP");
+            status.setText("Type a city name.");
             if (input.getText().length() >= 2) ui.postDelayed(searchTask, 100);
         }
         refreshModeButtons();
         updateModeHeader();
         ThemeApplier.apply(this);
+        styleStarHint();
         MenuButton.bind(this);
         TabBar.bind(this, TabBar.Tab.LOCATION);
     }

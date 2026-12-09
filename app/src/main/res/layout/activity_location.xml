@@ -74,17 +74,28 @@
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
+            <!-- * hint: same high-contrast black/white tip box as "Press # for Menu" (view_title_bar) -->
             <Button
                 android:id="@+id/btnModeToggle"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/focus_btn"
-                android:padding="12dp"
-                android:text="Press * to switch"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="4dp"
+                android:background="#FF000000"
+                android:gravity="center"
+                android:minWidth="88dp"
+                android:minHeight="0dp"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:text="Press * for City"
                 android:textAllCaps="false"
-                android:textColor="@color/navy_text"
-                android:textSize="15sp" />
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:focusable="false"
+                android:focusableInTouchMode="false" />
             <EditText
                 android:id="@+id/input"
                 android:layout_width="match_parent"
