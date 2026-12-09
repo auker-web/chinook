@@ -17,13 +17,14 @@ for Android 7+ flip phones.
 - **RainViewer weather radar** with animated loop, D-pad panning, zoom and a color legend
 - **Hunting and fishing times** (solunar, sun and moon based ratings)
 - **Status bar temperature** (optional, off by default): the current temperature as a number in the phone's top bar, updated every 5, 20, 40 or 60 minutes
+- **Check for updates** (optional, in Menu): asks GitHub for the newest release only when you choose it; no background checks, no automatic installs
 - **Severe weather alerts** from the **National Weather Service (NWS)** plus **unhealthy air quality** alerts, with optional notifications
 - **Air quality** (US AQI, PM2.5, PM10)
 - **Sunrise/sunset**, record highs and lows, plain-language summaries
 - **Offline cache**: the last place and forecast open instantly without signal, then refresh when online
 - **Place search** by ZIP, city, or GPS/network location (`LocationManager` only, works without Google location services)
 - Choice of color **themes**, built-in **Help** and **License & Terms** screens, HTTPS-only networking
-- Small: about 232 KB, no native libraries. The only third-party code is one small open-source library, [yapchik](https://github.com/theOnionsAreWatching/yapchik) (LGPL-3.0, used for the Menu / Back softkey bar), plus the few small Kotlin standard library pieces it needs
+- Small: about 238 KB, no native libraries. The only third-party code is one small open-source library, [yapchik](https://github.com/theOnionsAreWatching/yapchik) (LGPL-3.0, used for the Menu / Back softkey bar), plus the few small Kotlin standard library pieces it needs
 
 ## Screenshots
 

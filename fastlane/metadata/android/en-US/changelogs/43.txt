@@ -1,0 +1,5 @@
+- Softkey label bar (Menu > Softkey bar: Automatic, On, Off), using yapchik.
+- Menu key opens Menu everywhere.
+- Place: * switches ZIP/City, also while typing.
+- Menu > Check for updates, only when you choose it.
+- Optional status bar temperature, off by default (Menu > Status bar temperature). Updates every 5, 20, 40 or 60 min for your saved place. No GPS, no new permissions.
