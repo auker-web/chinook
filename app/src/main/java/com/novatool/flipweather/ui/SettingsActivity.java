@@ -114,6 +114,13 @@ public class SettingsActivity extends BaseFlipActivity {
             });
         }
 
+        // Softkey bar (yapchik): labels the two soft keys at the bottom of every screen.
+        addHeader(body, "Softkey bar", t);
+        SoftkeyMode mode = Yapchik.INSTANCE.getMode();
+        softkeyModeRow(body, t, mode, SoftkeyMode.AUTO, "Automatic\nShown on keypad phones");
+        softkeyModeRow(body, t, mode, SoftkeyMode.ON, "On\nAlways show Menu / Back labels");
+        softkeyModeRow(body, t, mode, SoftkeyMode.OFF, "Off\nNo bar; keys work the same");
+
         addHeader(body, "About", t);
         String ver = versionName();
         TextView about = row(body, "About Chinook\nVersion " + ver, t);
@@ -122,13 +129,6 @@ public class SettingsActivity extends BaseFlipActivity {
         updates.setOnClickListener(v -> UpdateCheckDialog.show(this));
         TextView terms = row(body, "License & Terms", t);
         terms.setOnClickListener(v -> OnboardingDialogs.showTermsReadonly(this));
-
-        // Softkey bar (yapchik): labels the two soft keys at the bottom of every screen.
-        addHeader(body, "Softkey bar", t);
-        SoftkeyMode mode = Yapchik.INSTANCE.getMode();
-        softkeyModeRow(body, t, mode, SoftkeyMode.AUTO, "Automatic\nShown on keypad phones");
-        softkeyModeRow(body, t, mode, SoftkeyMode.ON, "On\nAlways show Menu / Back labels");
-        softkeyModeRow(body, t, mode, SoftkeyMode.OFF, "Off\nNo bar; keys work the same");
 
         boolean[] focusable = new boolean[body.getChildCount()];
         for (int i = 0; i < focusable.length; i++) focusable[i] = body.getChildAt(i).isFocusable();
