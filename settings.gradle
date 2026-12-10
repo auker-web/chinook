@@ -14,4 +14,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Chinook"
 include ':app'
-include ':yapchik'

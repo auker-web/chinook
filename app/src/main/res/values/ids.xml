@@ -32,4 +32,6 @@
     <item name="btnRadar" type="id" />
     <item name="btnHunt" type="id" />
     <item name="btnClearRecent" type="id" />
+    <item name="softkeyBar" type="id" />
+    <item name="softkeyBarPadding" type="id" />
 </resources>

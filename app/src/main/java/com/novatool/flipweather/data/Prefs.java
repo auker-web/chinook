@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
+import com.novatool.flipweather.ui.SoftkeyMode;
 
 public final class Prefs {
     private static SharedPreferences sp;
@@ -13,6 +14,7 @@ public final class Prefs {
 
     public static void init(Context ctx) {
         sp = ctx.getApplicationContext().getSharedPreferences("chinook", Context.MODE_PRIVATE);
+        carryOverSoftkeyMode(ctx.getApplicationContext());
         if (!sp.getBoolean("defaults_v15", false)) {
             sp.edit()
                     .putString("theme", "navy")
@@ -148,6 +150,29 @@ public final class Prefs {
     }
 
     public static ThemeColors getTheme() { return ThemeColors.byId(themeId()); }
+
+    /**
+     * 1.0.42 and earlier kept the Softkey bar choice in a separate "yapchik" preferences file
+     * (key "mode": AUTO, ON or OFF). Keep the user's choice once, then drop that old file.
+     */
+    private static void carryOverSoftkeyMode(Context app) {
+        if (sp.contains("softkey_bar_mode")) return;
+        SharedPreferences old = app.getSharedPreferences("yapchik", Context.MODE_PRIVATE);
+        String was = old.getString("mode", null);
+        SoftkeyMode mode = "ON".equals(was) ? SoftkeyMode.ON
+                : "OFF".equals(was) ? SoftkeyMode.OFF : SoftkeyMode.AUTO;
+        sp.edit().putString("softkey_bar_mode", mode.prefValue()).apply();
+        if (!old.getAll().isEmpty()) old.edit().clear().apply();
+        app.deleteSharedPreferences("yapchik");
+    }
+
+    /** Menu > Softkey bar: Automatic (default), On or Off. */
+    public static SoftkeyMode softkeyMode() {
+        return SoftkeyMode.fromPref(sp().getString("softkey_bar_mode", null));
+    }
+    public static void setSoftkeyMode(SoftkeyMode mode) {
+        sp().edit().putString("softkey_bar_mode", mode.prefValue()).apply();
+    }
 
     public static Place getPlace() {
         if (!sp().contains("lat")) return null;

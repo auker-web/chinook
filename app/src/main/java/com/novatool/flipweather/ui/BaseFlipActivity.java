@@ -6,21 +6,40 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 
 import com.novatool.flipweather.data.Prefs;
-import com.theonionsarewatching.yapchik.SoftkeyConfig;
-import com.theonionsarewatching.yapchik.SoftkeyProvider;
 
-public abstract class BaseFlipActivity extends Activity implements SoftkeyProvider {
+public abstract class BaseFlipActivity extends Activity {
     private String paintedThemeId;
 
     /**
-     * Softkey bar (yapchik): LEFT runs the same action as the left soft key, RIGHT the same as
-     * the right soft key. When the bar is showing, yapchik takes the soft key presses and calls
-     * these; with the bar off the keys reach onKeyDown below exactly as before.
+     * Softkey bar: shows what the two soft keys do. While it is showing, the soft keys run
+     * {@link #onSoftLeft()} / {@link #onSoftRight()} before any view sees them; with the bar off
+     * they reach onKeyDown below. Either way they do the same thing.
      */
+    protected boolean softkeyBarAllowed() { return true; }
+
+    /** Puts the bar on, updates it, or takes it off to match Menu &gt; Softkey bar. */
+    protected void syncSoftkeyBar() {
+        boolean wanted = softkeyBarAllowed() && Prefs.softkeyMode().showsOn(this);
+        SoftkeyBar bar = SoftkeyBar.sync(this, wanted, softLeftLabel(), softRightLabel());
+        if (bar != null) bar.setActions(v -> onSoftLeft(), v -> onSoftRight());
+    }
+
     @Override
-    public void onCreateSoftkeys(SoftkeyConfig softkeys) {
-        softkeys.left(softLeftLabel(), this::onSoftLeft);
-        softkeys.right(softRightLabel(), this::onSoftRight);
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        SoftkeyBar bar = SoftkeyBar.find(this);
+        int side = bar != null && bar.isShown() ? SoftkeyKeys.side(event.getKeyCode()) : 0;
+        if (side != 0) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                bar.setPressedSide(side);
+                if (event.getRepeatCount() == 0) {
+                    if (side < 0) onSoftLeft(); else onSoftRight();
+                }
+            } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                bar.setPressedSide(0);
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     /** Label over the left soft key; must match what {@link #onSoftLeft()} does. */
@@ -32,7 +51,7 @@ public abstract class BaseFlipActivity extends Activity implements SoftkeyProvid
     @Override
     protected void onPostCreate(Bundle savedInstanceState) {
         super.onPostCreate(savedInstanceState);
-        SoftkeyBarStyle.watch(this);
+        syncSoftkeyBar();
     }
 
     @Override
@@ -40,7 +59,7 @@ public abstract class BaseFlipActivity extends Activity implements SoftkeyProvid
         super.onResume();
         ThemeApplier.apply(this);
         MenuButton.bind(this);
-        SoftkeyBarStyle.apply(this);
+        syncSoftkeyBar();
         String tid = Prefs.themeId();
         if (paintedThemeId == null) {
             paintedThemeId = tid;

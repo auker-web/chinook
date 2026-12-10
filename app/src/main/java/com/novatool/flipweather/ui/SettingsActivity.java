@@ -15,8 +15,6 @@ import com.novatool.flipweather.data.StatusTemp;
 import com.novatool.flipweather.data.WeatherProvider;
 import com.novatool.flipweather.data.WeatherProviders;
 import com.novatool.flipweather.model.ThemeColors;
-import com.theonionsarewatching.yapchik.SoftkeyMode;
-import com.theonionsarewatching.yapchik.Yapchik;
 
 public class SettingsActivity extends BaseFlipActivity {
     private TextView helpRow;
@@ -150,9 +148,9 @@ public class SettingsActivity extends BaseFlipActivity {
             });
         }
 
-        // Softkey bar (yapchik): labels the two soft keys at the bottom of every screen.
+        // Softkey bar: labels the two soft keys at the bottom of every screen.
         addHeader(body, "Softkey bar", t);
-        SoftkeyMode mode = Yapchik.INSTANCE.getMode();
+        SoftkeyMode mode = Prefs.softkeyMode();
         softkeyModeRow(body, t, mode, SoftkeyMode.AUTO, "Automatic\nShown on keypad phones");
         softkeyModeRow(body, t, mode, SoftkeyMode.ON, "On\nAlways show Menu / Back labels");
         softkeyModeRow(body, t, mode, SoftkeyMode.OFF, "Off\nNo bar; keys work the same");
@@ -180,8 +178,8 @@ public class SettingsActivity extends BaseFlipActivity {
                                 final SoftkeyMode value, String text) {
         TextView row = row(body, (current == value ? "● " : "○ ") + text, t);
         row.setOnClickListener(v -> {
-            Yapchik.INSTANCE.setMode(value);
-            SoftkeyBarStyle.apply(this);
+            Prefs.setSoftkeyMode(value);
+            syncSoftkeyBar();
             render();
         });
     }

@@ -67,19 +67,10 @@ android {
     lint {
         abortOnError false
     }
-
-    // Kotlin stdlib metadata is only needed for Kotlin reflection, which nothing here uses.
-    packaging {
-        resources {
-            excludes += ['kotlin/**', 'META-INF/*.kotlin_module', 'META-INF/*.version', 'DebugProbesKt.bin']
-        }
-    }
 }
 
 // Explicitly NO Google Play Services / FusedLocationProviderClient dependencies.
 // Kyocera E4830 has no GMS — location uses android.location.LocationManager only.
 dependencies {
-    // Softkey bar (LGPL-3.0-or-later), vendored source module in ../yapchik.
-    implementation project(':yapchik')
     testImplementation "junit:junit:4.13.2"
 }
