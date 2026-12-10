@@ -13,7 +13,7 @@ import com.novatool.flipweather.data.Prefs;
 /**
  * Bottom tabs: always a black bar with white labels for Flip legibility.
  * Which tabs show, and how big they are, depends on the layout chosen in Menu:
- * Simple (large): Current, Daily, Hourly. Standard: plus Radar.
+ * Simple: Current, Daily, Hourly (wider tabs). Standard: plus Radar.
  * Advanced: Place, Current, Daily, Hourly, Hunt, Radar. Current is the landing page.
  */
 public final class TabBar {
@@ -30,11 +30,12 @@ public final class TabBar {
             ViewGroup row = (ViewGroup) place.getParent();
             if (row != null) {
                 row.setBackgroundColor(0xFF000000);
-                // Simple has the fewest, biggest buttons.
+                // Same bar height and text size in every layout; Simple has only three tabs,
+                // so each one is simply wider.
                 float dens = a.getResources().getDisplayMetrics().density;
                 ViewGroup.LayoutParams lp = row.getLayoutParams();
                 if (lp != null) {
-                    lp.height = (int) ((mode == LayoutMode.SIMPLE ? 60 : 50) * dens);
+                    lp.height = (int) (50 * dens);
                     row.setLayoutParams(lp);
                 }
                 View outer = (View) row.getParent();
@@ -71,7 +72,7 @@ public final class TabBar {
         b.setTextColor(0xFFFFFFFF);
         b.setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
         b.setBackgroundResource(on ? R.drawable.tab_pill_on : R.drawable.tab_pill_off);
-        b.setTextSize(mode == LayoutMode.SIMPLE ? 17 : mode == LayoutMode.STANDARD ? 12 : 11);
+        b.setTextSize(mode == LayoutMode.ADVANCED ? 11 : 12);
         b.setFocusable(false);
         b.setFocusableInTouchMode(false);
         b.setOnClickListener(v -> {

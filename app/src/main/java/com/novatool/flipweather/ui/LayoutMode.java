@@ -9,7 +9,7 @@ import java.util.List;
  * The simpler the layout, the simpler the interface. Chosen at first start and in Menu.
  */
 public enum LayoutMode {
-    SIMPLE("simple", "Simple", "Big buttons. Current, Daily, Hourly.",
+    SIMPLE("simple", "Simple", "Wide tabs. Current, Daily, Hourly.",
             SectionNav.Section.HOME, SectionNav.Section.DAYS, SectionNav.Section.HOURLY),
     STANDARD("standard", "Standard", "Current, Daily, Hourly, Radar.",
             SectionNav.Section.HOME, SectionNav.Section.DAYS, SectionNav.Section.HOURLY,

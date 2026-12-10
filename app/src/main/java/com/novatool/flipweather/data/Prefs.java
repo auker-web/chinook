@@ -141,6 +141,20 @@ public final class Prefs {
         sp().edit().putInt("status_temp_interval_min", RefreshPlan.normalizeInterval(minutes)).apply();
     }
 
+    /** Opt-in Daily forecast notification. Off by default, at 7:00 AM. */
+    public static boolean dailyForecastEnabled() { return sp().getBoolean("daily_forecast_enabled", false); }
+    public static void setDailyForecastEnabled(boolean v) {
+        sp().edit().putBoolean("daily_forecast_enabled", v).apply();
+    }
+    public static int dailyForecastMinute() {
+        return com.novatool.flipweather.util.DailyForecastText.normalizeMinute(
+                sp().getInt("daily_forecast_minute", com.novatool.flipweather.util.DailyForecastText.DEFAULT_MINUTE));
+    }
+    public static void setDailyForecastMinute(int minuteOfDay) {
+        sp().edit().putInt("daily_forecast_minute",
+                com.novatool.flipweather.util.DailyForecastText.normalizeMinute(minuteOfDay)).apply();
+    }
+
     /** Last time the shared alarm checked severe weather alerts (0 = never). */
     public static long lastAlertAlarmCheckAt() { return sp().getLong("last_alert_alarm_check_at", 0L); }
     public static void setLastAlertAlarmCheckAt(long at) {

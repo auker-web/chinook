@@ -10,7 +10,9 @@ import android.widget.TextView;
 import com.novatool.flipweather.BuildConfig;
 import com.novatool.flipweather.R;
 import com.novatool.flipweather.data.AlertNotifier;
+import com.novatool.flipweather.data.DailyForecast;
 import com.novatool.flipweather.data.Prefs;
+import com.novatool.flipweather.util.DailyForecastText;
 import com.novatool.flipweather.data.RefreshPlan;
 import com.novatool.flipweather.data.StatusTemp;
 import com.novatool.flipweather.data.WeatherProvider;
@@ -241,6 +243,24 @@ public class SettingsActivity extends BaseFlipActivity {
                         + "less often than every 5 minutes.");
             }
         });
+
+        final boolean dailyOn = Prefs.dailyForecastEnabled();
+        TextView dailyRow = row(body, "Daily forecast: " + (dailyOn ? "On" : "Off")
+                + "\n" + (dailyOn ? "OK turns it off" : "OK sends today's forecast each morning"), t);
+        dailyRow.setOnClickListener(v -> {
+            boolean on = !Prefs.dailyForecastEnabled();
+            Prefs.setDailyForecastEnabled(on);
+            if (on) DailyForecast.schedule(this);
+            else DailyForecast.cancel(this);
+            render();
+        });
+        TextView dailyTime = row(body, "Daily forecast time: "
+                + DailyForecastText.timeLabel(Prefs.dailyForecastMinute()) + "\nOK to choose a time", t);
+        dailyTime.setOnClickListener(v -> DailyTimePicker.show(this, Prefs.dailyForecastMinute(), minute -> {
+            Prefs.setDailyForecastMinute(minute);
+            DailyForecast.schedule(this);
+            render();
+        }));
 
         focus(body, restoreIndex, alertsRow);
     }

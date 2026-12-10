@@ -14,6 +14,7 @@ public final class ChinookApp extends Application {
         AlertNotifier.ensureChannel(this);
         StatusTemp.init(this);
         AlertNotifier.schedule(this);
+        com.novatool.flipweather.data.DailyForecast.schedule(this);
         // Force-stop clears our notification; put the status bar temperature back on start.
         StatusTemp.repostFromCache(this);
     }

@@ -1,0 +1,5 @@
+- No layout question at first start: new installs use Standard, and updaters from 1.0.43 or earlier get Advanced so Hunt / Fish stays. Change it in Menu > Display / Themes > Layout.
+- New, optional (off by default): Daily forecast notification. Menu > Alerts & status bar > Daily forecast, with a time (7:00 AM unless you change it). Shows today's high/low, condition and chance of precipitation; expand it to see any active alerts.
+- Fixed: fresh installs skipped the severe weather alerts question. Updaters keep their setting.
+- Menu is a short list of submenus with every setting in every layout. No Place tab.
+- Simple layout: tab bar is the same height and text size as Standard (three wider tabs).
