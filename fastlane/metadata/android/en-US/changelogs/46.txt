@@ -1,0 +1,1 @@
+- Fixed: on a fresh install the question about severe weather alerts was skipped. It now appears after you choose a layout. People updating keep their alerts setting and are not asked again.

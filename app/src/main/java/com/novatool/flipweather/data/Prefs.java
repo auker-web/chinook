@@ -27,7 +27,8 @@ public final class Prefs {
             sp.edit()
                     .putString("theme", "navy")
                     .putString("provider", "nws")
-                    .putBoolean("alerts_enabled", false) // opted in during onboarding
+                    // Do not write alerts_enabled here: the 1.0.24 step below reads it as "this user
+                    // already decided about alerts", which hid the opt-in question on every fresh install.
                     .putBoolean("celsius", false)
                     .putBoolean("defaults_v15", true)
                     .apply();
@@ -40,7 +41,9 @@ public final class Prefs {
             e.putBoolean("defaults_v23", true);
             e.apply();
         }
-        // 1.0.24+: existing users already decided alerts — don't re-prompt opt-in
+        // 1.0.24+: existing users (alerts_enabled already stored by an older version) already
+        // decided alerts — don't re-prompt opt-in. Fresh installs have no alerts_enabled yet, so
+        // they are asked once after the layout choice.
         if (!sp.getBoolean("defaults_v24", false)) {
             SharedPreferences.Editor e = sp.edit();
             if (sp.contains("alerts_enabled")) {
