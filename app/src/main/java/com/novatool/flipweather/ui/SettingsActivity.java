@@ -75,7 +75,7 @@ public class SettingsActivity extends BaseFlipActivity {
 
         addHeader(body, "Display", t);
         // Keep this row at index LAYOUT_ROW: the focus returns here after the layout changes.
-        TextView layoutRow = row(body, "Layout: " + mode.label + "\nOK chooses Simple, Standard or Advanced", t);
+        TextView layoutRow = row(body, "Layout: " + mode.label + "\nOK to choose another layout", t);
         layoutRow.setOnClickListener(v -> LayoutPicker.show(this, Prefs.layout(), true, "OK", picked -> {
             Prefs.setLayout(picked);
             Prefs.setLayoutChosen(true);
@@ -111,7 +111,7 @@ public class SettingsActivity extends BaseFlipActivity {
             SoftkeyMode[] modes = SoftkeyMode.values();
             final SoftkeyMode nextMode = modes[(cur.ordinal() + 1) % modes.length];
             TextView softRow = row(body, "Softkey bar: " + softkeyName(cur) + "\n" + softkeyHint(cur)
-                    + "  ·  OK changes to " + softkeyName(nextMode), t);
+                    + "\nOK changes to " + softkeyName(nextMode), t);
             softRow.setOnClickListener(v -> {
                 Prefs.setSoftkeyMode(nextMode);
                 syncSoftkeyBar();
@@ -138,7 +138,7 @@ public class SettingsActivity extends BaseFlipActivity {
         addHeader(body, mode.atLeastStandard() ? "Alerts & status bar" : "Alerts", t);
         final boolean alertsOn = Prefs.alertsEnabled();
         TextView alertsRow = row(body, "Severe weather alerts: " + (alertsOn ? "On" : "Off")
-                + "\n" + (alertsOn ? "OK turns them off" : "OK turns them on: NWS watches, warnings and air quality"), t);
+                + "\n" + (alertsOn ? "OK turns them off" : "OK turns them on"), t);
         alertsRow.setOnClickListener(v -> {
             if (Prefs.alertsEnabled()) {
                 Prefs.setAlertsEnabled(false);
@@ -211,7 +211,7 @@ public class SettingsActivity extends BaseFlipActivity {
 
     private static String softkeyHint(SoftkeyMode m) {
         switch (m) {
-            case ON: return "Always shows Menu / Back labels";
+            case ON: return "Always shows Menu / Back";
             case OFF: return "No bar; keys work the same";
             default: return "Shown on keypad phones";
         }

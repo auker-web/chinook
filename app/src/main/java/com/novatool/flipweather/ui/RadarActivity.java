@@ -192,7 +192,7 @@ public class RadarActivity extends BaseFlipActivity {
                 + "7 / 9 step frames\n"
                 + "5 recenter on your place\n"
                 + "2 opens this legend\n"
-                + "Back or Clear exits to Home\n"
+                + "Back or Clear returns to Current\n"
                 + "# opens Menu");
         controls.setTextColor(t.text);
         controls.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
