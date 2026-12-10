@@ -27,7 +27,7 @@ public class ForecastActivity extends BaseFlipActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
-        ((TextView) findViewById(R.id.title)).setText("Days");
+        ((TextView) findViewById(R.id.title)).setText("Daily");
         findViewById(R.id.softKeys).setVisibility(View.VISIBLE);
         ((TextView) findViewById(R.id.softKeys)).setText("←→ tabs  ·  ↑↓ select  ·  OK details  ·  # Menu");
         TabBar.bind(this, TabBar.Tab.DAYS);
@@ -50,7 +50,7 @@ public class ForecastActivity extends BaseFlipActivity {
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
         if (place == null) {
-            add(body, "Set a place first (Place tab).", t.dim);
+            add(body, "Set a place first (Menu > Place).", t.dim);
             return;
         }
         ForecastBundle cached = WeatherRepository.peekCached(place);

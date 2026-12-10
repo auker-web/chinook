@@ -8,11 +8,13 @@ import android.view.ViewGroup;
 import android.widget.Button;
 
 import com.novatool.flipweather.R;
+import com.novatool.flipweather.data.Prefs;
 
 /**
- * Bottom tabs — always black bar with white labels for Flip legibility.
- * Order: Place · Home · Days · Hourly · Hunt · Radar
- * Home (current conditions) remains the app landing page.
+ * Bottom tabs: always a black bar with white labels for Flip legibility.
+ * Which tabs show, and how big they are, depends on the layout chosen in Menu:
+ * Simple (large): Current, Daily, Hourly. Standard: plus Radar.
+ * Advanced: Place, Current, Daily, Hourly, Hunt, Radar. Current is the landing page.
  */
 public final class TabBar {
     public enum Tab { HOME, DAYS, LOCATION, HOURLY, RADAR, HUNT, NONE }
@@ -20,34 +22,54 @@ public final class TabBar {
     private TabBar() {}
 
     public static void bind(Activity a, Tab active) {
+        LayoutMode mode = Prefs.layout();
         // Force the strip black regardless of color theme
         View place = a.findViewById(R.id.btnPlace);
         if (place != null) {
+            place.setTag(R.id.tabActive, active);
             ViewGroup row = (ViewGroup) place.getParent();
             if (row != null) {
                 row.setBackgroundColor(0xFF000000);
+                // Simple has the fewest, biggest buttons.
+                float dens = a.getResources().getDisplayMetrics().density;
+                ViewGroup.LayoutParams lp = row.getLayoutParams();
+                if (lp != null) {
+                    lp.height = (int) ((mode == LayoutMode.SIMPLE ? 60 : 50) * dens);
+                    row.setLayoutParams(lp);
+                }
                 View outer = (View) row.getParent();
                 if (outer != null) outer.setBackgroundColor(0xFF000000);
             }
         }
-        wire(a, R.id.btnPlace, Tab.LOCATION, active, LocationActivity.class);
-        wire(a, R.id.btnMenu, Tab.HOME, active, MainActivity.class);
-        wire(a, R.id.btnDays, Tab.DAYS, active, ForecastActivity.class);
-        wire(a, R.id.btnHourly, Tab.HOURLY, active, HourlyActivity.class);
-        wire(a, R.id.btnHunt, Tab.HUNT, active, HuntActivity.class);
-        wire(a, R.id.btnRadar, Tab.RADAR, active, RadarActivity.class);
+        wire(a, R.id.btnPlace, SectionNav.Section.LOCATION, "Place", Tab.LOCATION, active, LocationActivity.class, mode);
+        wire(a, R.id.btnMenu, SectionNav.Section.HOME, "Current", Tab.HOME, active, MainActivity.class, mode);
+        wire(a, R.id.btnDays, SectionNav.Section.DAYS, "Daily", Tab.DAYS, active, ForecastActivity.class, mode);
+        wire(a, R.id.btnHourly, SectionNav.Section.HOURLY, "Hourly", Tab.HOURLY, active, HourlyActivity.class, mode);
+        wire(a, R.id.btnHunt, SectionNav.Section.HUNT, "Hunt", Tab.HUNT, active, HuntActivity.class, mode);
+        wire(a, R.id.btnRadar, SectionNav.Section.RADAR, "Radar", Tab.RADAR, active, RadarActivity.class, mode);
     }
 
-    private static void wire(Activity a, int id, Tab tab, Tab active, Class<?> cls) {
+    /** Re-draws the tabs of a screen that stayed open while the layout changed in Menu. */
+    static void refresh(Activity a) {
+        View place = a.findViewById(R.id.btnPlace);
+        if (place == null) return;
+        Object active = place.getTag(R.id.tabActive);
+        if (active instanceof Tab) bind(a, (Tab) active);
+    }
+
+    private static void wire(Activity a, int id, SectionNav.Section section, String label, Tab tab,
+                             Tab active, Class<?> cls, LayoutMode mode) {
         Button b = a.findViewById(id);
         if (b == null) return;
+        boolean shown = mode.hasTab(section);
+        b.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (!shown) return;
         boolean on = tab == active;
-        if (id == R.id.btnMenu) b.setText("Home");
-        if (id == R.id.btnDays) b.setText("Days");
+        b.setText(label);
         b.setTextColor(0xFFFFFFFF);
         b.setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
         b.setBackgroundResource(on ? R.drawable.tab_pill_on : R.drawable.tab_pill_off);
-        b.setTextSize(11);
+        b.setTextSize(mode == LayoutMode.SIMPLE ? 17 : mode == LayoutMode.STANDARD ? 12 : 11);
         b.setFocusable(false);
         b.setFocusableInTouchMode(false);
         b.setOnClickListener(v -> {

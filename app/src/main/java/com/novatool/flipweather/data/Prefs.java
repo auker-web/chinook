@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
+import com.novatool.flipweather.ui.LayoutMode;
 import com.novatool.flipweather.ui.SoftkeyMode;
 
 public final class Prefs {
@@ -15,6 +16,13 @@ public final class Prefs {
     public static void init(Context ctx) {
         sp = ctx.getApplicationContext().getSharedPreferences("chinook", Context.MODE_PRIVATE);
         carryOverSoftkeyMode(ctx.getApplicationContext());
+        // Layout: new installs start on Standard; an install that already accepted the terms
+        // (1.0.43 and earlier) starts on Advanced so nothing disappears, and is asked once.
+        if (!sp.contains("layout_mode")) {
+            LayoutMode first = sp.getBoolean("accepted_terms_v1", false)
+                    ? LayoutMode.ADVANCED : LayoutMode.STANDARD;
+            sp.edit().putString("layout_mode", first.id).apply();
+        }
         if (!sp.getBoolean("defaults_v15", false)) {
             sp.edit()
                     .putString("theme", "navy")
@@ -150,6 +158,18 @@ public final class Prefs {
     }
 
     public static ThemeColors getTheme() { return ThemeColors.byId(themeId()); }
+
+    /** Menu > Display > Layout: Simple, Standard or Advanced. */
+    public static LayoutMode layout() {
+        return LayoutMode.fromPref(sp().getString("layout_mode", null), LayoutMode.STANDARD);
+    }
+    public static void setLayout(LayoutMode mode) {
+        sp().edit().putString("layout_mode", mode.id).apply();
+    }
+
+    /** True once the person has picked a layout in the first-start (or one-time upgrade) dialog. */
+    public static boolean layoutChosen() { return sp().getBoolean("layout_chosen_v1", false); }
+    public static void setLayoutChosen(boolean v) { sp().edit().putBoolean("layout_chosen_v1", v).apply(); }
 
     /**
      * 1.0.42 and earlier kept the Softkey bar choice in a separate "yapchik" preferences file

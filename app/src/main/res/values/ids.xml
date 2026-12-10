@@ -34,4 +34,5 @@
     <item name="btnClearRecent" type="id" />
     <item name="softkeyBar" type="id" />
     <item name="softkeyBarPadding" type="id" />
+    <item name="tabActive" type="id" />
 </resources>

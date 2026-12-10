@@ -46,6 +46,7 @@ public class MainActivity extends BaseFlipActivity {
     }
     /** Re-check GPS at most this often when place follows device location. */
     private static final long LOCATE_MIN_INTERVAL_MS = 15 * 60 * 1000L;
+    private LayoutMode renderedLayout;
     private ForecastBundle lastBundle;
     private Place lastPlace;
 
@@ -76,6 +77,10 @@ public class MainActivity extends BaseFlipActivity {
         front = this;
         Place now = Prefs.getPlace();
         if (now != null && lastPlace != null && !roughlySame(now, lastPlace)) load(true);
+        // Layout changed in Menu while Home stayed open: draw Home for the new layout.
+        if (lastBundle != null && lastPlace != null && renderedLayout != Prefs.layout()) {
+            render(lastBundle, lastPlace);
+        }
         if (Prefs.getPlace() != null) {
             TabBar.bind(this, TabBar.Tab.HOME);
             maybeAutoLocate();
@@ -264,6 +269,7 @@ public class MainActivity extends BaseFlipActivity {
     private void render(ForecastBundle b, Place place) {
         lastBundle = b;
         lastPlace = place;
+        renderedLayout = Prefs.layout();
         LinearLayout current = findViewById(R.id.currentBody);
         LinearLayout forecast = findViewById(R.id.forecastBody);
         if (current == null) return;
@@ -303,7 +309,9 @@ public class MainActivity extends BaseFlipActivity {
         }
 
         addHero(current, place.label, WeatherIcons.glyph(b.current.weatherCode), t);
-        add(current, "TODAY · " + b.providerName, t.accent, 12, true, 2);
+        // Simple keeps Home short: no source line, no humidity, no sunrise / sunset (OK shows them all).
+        final boolean simple = Prefs.layout() == LayoutMode.SIMPLE;
+        if (!simple) add(current, "TODAY · " + b.providerName, t.accent, 12, true, 2);
         add(current, Format.temp(b.current.tempF, c) + u + "  " + b.current.summary, t.text, 22, true, 4);
         String rise = b.current.sunrise;
         String set = b.current.sunset;
@@ -315,11 +323,11 @@ public class MainActivity extends BaseFlipActivity {
             if (!com.novatool.flipweather.util.SunTimes.usable(set)) set = sun[1];
         }
         add(current, "Feels " + Format.temp(b.current.feelsF, c) + u
-                + "  ·  Hum " + b.current.humidity + "%"
+                + (simple ? "" : "  ·  Hum " + b.current.humidity + "%")
                 + "\nWind " + b.current.windDir + " " + Math.round(b.current.windMph)
                 + " mph (gust " + Math.round(b.current.gustMph) + ")"
                 + "\nH " + Format.temp(b.current.highF, c) + "  L " + Format.temp(b.current.lowF, c)
-                + "\nSunrise " + rise + "  ·  Sunset " + set, t.dim, 14, false, 2);
+                + (simple ? "" : "\nSunrise " + rise + "  ·  Sunset " + set), t.dim, 14, false, 2);
         add(current, "OK for full details", t.accent, 12, true, 6);
 
         // Current conditions box — always re-paint ring after focus lands
@@ -330,7 +338,7 @@ public class MainActivity extends BaseFlipActivity {
         int dayCount = b.days.size();
         TextView scrollHint = findViewById(R.id.scrollHint);
         if (scrollHint != null) {
-            scrollHint.setText("→ Days tab for " + dayCount + "-day forecast\nPress → or open Days");
+            scrollHint.setText("→ Daily tab for " + dayCount + "-day forecast\nPress → or open Daily");
             scrollHint.setVisibility(View.VISIBLE);
             scrollHint.setFocusable(false);
             scrollHint.setOnClickListener(v ->
@@ -394,13 +402,13 @@ public class MainActivity extends BaseFlipActivity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         int d = Keys.digitOf(keyCode);
         if (d == 5) { load(true); return true; }
-        if (d == 3) {
+        if (d == 3 && Prefs.layout().canOpen(SectionNav.Section.RADAR)) {
             Intent i = new Intent(this, RadarActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(i);
             return true;
         }
-        if (d == 6) {
+        if (d == 6 && Prefs.layout().canOpen(SectionNav.Section.HUNT)) {
             Intent i = new Intent(this, HuntActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(i);

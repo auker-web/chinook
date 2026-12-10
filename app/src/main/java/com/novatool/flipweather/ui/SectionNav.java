@@ -4,9 +4,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.view.KeyEvent;
 
+import com.novatool.flipweather.data.Prefs;
+
 /**
- * D-Pad left/right cycles Place → Home → Days → Hourly → Hunt → Radar
- * (matches tab bar left-to-right). On Radar, D-Pad pans; Clear / Back exits.
+ * D-Pad left/right cycles the tabs of the chosen layout (see {@link LayoutMode#tabs()}),
+ * matching the tab bar left to right. On Radar, D-Pad pans; Clear / Back exits.
  */
 public final class SectionNav {
     private SectionNav() {}
@@ -16,36 +18,31 @@ public final class SectionNav {
     public static boolean handleDpad(Activity from, Section current, int keyCode) {
         if (current == Section.RADAR) return false;
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-            go(from, previous(current));
+            go(from, previous(Prefs.layout(), current));
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            go(from, next(current));
+            go(from, next(Prefs.layout(), current));
             return true;
         }
         return false;
     }
 
-    private static Section next(Section s) {
-        switch (s) {
-            case LOCATION: return Section.HOME;
-            case HOME: return Section.DAYS;
-            case DAYS: return Section.HOURLY;
-            case HOURLY: return Section.HUNT;
-            case HUNT: return Section.RADAR;
-            default: return Section.LOCATION;
-        }
+    /**
+     * The tab after {@code s} in this layout, wrapping around. A screen that is not a tab
+     * (Place in Simple / Standard) goes to the first tab.
+     */
+    static Section next(LayoutMode m, Section s) {
+        java.util.List<Section> tabs = m.tabs();
+        int i = tabs.indexOf(s);
+        return i < 0 ? tabs.get(0) : tabs.get((i + 1) % tabs.size());
     }
 
-    private static Section previous(Section s) {
-        switch (s) {
-            case LOCATION: return Section.RADAR;
-            case HOME: return Section.LOCATION;
-            case DAYS: return Section.HOME;
-            case HOURLY: return Section.DAYS;
-            case HUNT: return Section.HOURLY;
-            default: return Section.HUNT;
-        }
+    /** The tab before {@code s}, wrapping around. A non-tab screen goes to the last tab. */
+    static Section previous(LayoutMode m, Section s) {
+        java.util.List<Section> tabs = m.tabs();
+        int i = tabs.indexOf(s);
+        return i < 0 ? tabs.get(tabs.size() - 1) : tabs.get((i + tabs.size() - 1) % tabs.size());
     }
 
     private static void go(Activity from, Section target) {

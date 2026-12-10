@@ -399,4 +399,9 @@ public class RadarActivity extends BaseFlipActivity {
     protected SectionNav.Section dpadSection() {
         return null;
     }
+
+    @Override
+    protected SectionNav.Section screenSection() {
+        return SectionNav.Section.RADAR;
+    }
 }

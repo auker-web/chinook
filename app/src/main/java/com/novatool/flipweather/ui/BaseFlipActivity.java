@@ -60,6 +60,16 @@ public abstract class BaseFlipActivity extends Activity {
         ThemeApplier.apply(this);
         MenuButton.bind(this);
         syncSoftkeyBar();
+        // The layout may have changed in Menu while this screen stayed open.
+        SectionNav.Section mine = screenSection();
+        if (mine != null && !Prefs.layout().canOpen(mine)) {
+            Intent home = new Intent(this, MainActivity.class);
+            home.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            startActivity(home);
+            finish();
+            return;
+        }
+        TabBar.refresh(this);
         String tid = Prefs.themeId();
         if (paintedThemeId == null) {
             paintedThemeId = tid;
@@ -86,6 +96,9 @@ public abstract class BaseFlipActivity extends Activity {
         if (this instanceof SettingsActivity) return;
         startActivity(new Intent(this, SettingsActivity.class));
     }
+
+    /** Which tab this screen is, for the layout check (Radar pans with the D-pad, so it differs). */
+    protected SectionNav.Section screenSection() { return dpadSection(); }
 
     /** Override to enable D-Pad left/right section flipping. Null = disabled. */
     protected SectionNav.Section dpadSection() { return null; }
