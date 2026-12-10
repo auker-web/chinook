@@ -2,6 +2,7 @@ Chinook is a weather app built for Android keypad flip phones with a D-pad, such
 
 <b>Features</b>
 <ul>
+<li>Three layouts: Simple (big tabs, short Menu), Standard and Advanced, chosen on first start and changeable in Menu</li>
 <li>Current conditions, 48-hour hourly forecast and multi-day forecast (up to 16 days, depending on source)</li>
 <li>RainViewer weather radar with an animated loop, D-pad panning, zoom and color legend</li>
 <li>Hunting and fishing times (solunar, sun and moon based ratings)</li>

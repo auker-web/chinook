@@ -4,23 +4,57 @@ package com.novatool.flipweather.ui;
 final class HelpText {
     private HelpText() {}
 
-    static final String HELP =
+    /** Help for the layout in use: only the tabs and Menu items you have are described. */
+    static String forLayout(LayoutMode m) {
+        String tabs;
+        switch (m) {
+            case SIMPLE: tabs = "Current · Daily · Hourly"; break;
+            case STANDARD: tabs = "Current · Daily · Hourly · Radar"; break;
+            default: tabs = "Place · Current · Daily · Hourly · Hunt · Radar"; break;
+        }
+        String out = HELP.replace("@TABS@", tabs);
+        if (!m.canOpen(SectionNav.Section.RADAR)) out = cut(out, "Radar\n", "Alerts\n");
+        if (m == LayoutMode.SIMPLE) {
+            out = cut(out, "Status bar temperature\n", "Place / location\n");
+            out = cut(out, "Forecast sources (Menu)\n", "Tips\n");
+        } else if (!m.isAdvanced()) {
+            out = cut(out, "Forecast sources (Menu)\n", "Tips\n");
+        }
+        if (!m.atLeastStandard()) {
+            out = out.replace("To change it, open Menu and look under Softkey bar: Automatic, On or Off. "
+                    + "With it Off, the keys work the same.\n", "");
+        }
+        if (!m.isAdvanced()) out = out.replace("Hourly & Hunt\n", "Hourly\n");
+        if (!m.atLeastStandard()) out = out.replace("or choose Open Alerts in Menu", "or find it in Menu");
+        return out.replace("\nPlace\n", "\nPlace (Menu > Place)\n");
+    }
+
+    /** Removes the block that starts at {@code from} up to (not including) {@code until}. */
+    private static String cut(String s, String from, String until) {
+        int a = s.indexOf(from);
+        int b = s.indexOf(until, a < 0 ? 0 : a);
+        if (a < 0 || b < 0) return s;
+        return s.substring(0, a) + s.substring(b);
+    }
+
+    private static final String HELP =
             "Getting started\n"
                     + "Tabs along the bottom (or ← →):\n"
-                    + "Place · Home · Days · Hourly · Hunt · Radar\n"
+                    + "@TABS@\n"
+                    + "Layout: Menu > Layout switches between Simple, Standard and Advanced. Simple has the fewest tabs and Menu items.\n"
                     + "Press # (or the black tip box) for Menu.\n"
                     + "\n"
                     + "Softkey bar\n"
                     + "The strip at the very bottom names the two soft keys: left is Menu and right is Back. "
-                    + "On Home the right key says Exit, and on Menu the left key says Close.\n"
+                    + "On Current the right key says Exit, and on Menu the left key says Close.\n"
                     + "It shows automatically on keypad phones. To change it, open Menu and look under Softkey bar: Automatic, On or Off. "
                     + "With it Off, the keys work the same.\n"
                     + "\n"
-                    + "Home\n"
+                    + "Current\n"
                     + "Current conditions for your place. OK opens a full plain-language summary.\n"
-                    + "Open the Days tab for the multi-day forecast.\n"
+                    + "Open the Daily tab for the multi-day forecast.\n"
                     + "\n"
-                    + "Days\n"
+                    + "Daily\n"
                     + "Multi-day outlook (length depends on forecast source).\n"
                     + "↑ ↓ select a day. OK opens a plain-language summary.\n"
                     + "\n"
@@ -35,19 +69,19 @@ final class HelpText {
                     + "Radar\n"
                     + "D-Pad pans. 1 / 3 zoom. 0 play/pause. 7 / 9 frames. 5 recenter.\n"
                     + "Press 2 (or the tip box) for legend + controls.\n"
-                    + "Back or Clear returns Home. # opens Menu.\n"
+                    + "Back or Clear returns to Current. # opens Menu.\n"
                     + "\n"
                     + "Alerts\n"
                     + "In Menu, choose Severe weather alerts On or Off.\n"
                     + "When On, Chinook checks for NWS watches/warnings and unhealthy air quality.\n"
-                    + "A red banner on Home means an alert is active — open it, or choose Open Alerts in Menu.\n"
+                    + "A red banner on Current means an alert is active — open it, or choose Open Alerts in Menu.\n"
                     + "Alerts are guidance only; always follow official local guidance.\n"
                     + "\n"
                     + "Status bar temperature\n"
                     + "In Menu, turn Status bar temperature On to show the current temperature as a number in the top bar. It updates about every 5, 20, 40 or 60 minutes (your choice) for your saved place, and whenever Chinook loads a forecast.\n"
                     + "\n"
                     + "Place / location\n"
-                    + "Use my location follows your GPS and refreshes periodically on Home.\n"
+                    + "Use my location follows your GPS and refreshes periodically on Current.\n"
                     + "A typed ZIP or city stays put until you use My Location again.\n"
                     + "\n"
                     + "Forecast sources (Menu)\n"
@@ -57,6 +91,6 @@ final class HelpText {
                     + "Outside the U.S., Chinook may suggest Open-Meteo if NWS is selected.\n"
                     + "\n"
                     + "Tips\n"
-                    + "Chinook keeps your last place and forecast so Home can open offline, then refreshes when online.\n"
+                    + "Chinook keeps your last place and forecast so Current can open offline, then refreshes when online.\n"
                     + "For My Location, use High accuracy in phone Location settings.\n";
 }

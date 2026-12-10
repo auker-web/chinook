@@ -1,0 +1,4 @@
+- New layouts: Simple (Current, Daily, Hourly, big tabs, short Menu), Standard (adds Radar) or Advanced (everything, incl. Place and Hunt / Fish). Choose on first start and any time in Menu > Layout.
+- When updating you are asked once; Advanced is pre-selected, so nothing goes away.
+- Menu is grouped: Place, Display, Alerts & status bar, Updates & About. Simple shows only the essentials.
+- Tabs are now named Current, Daily and Hourly. Place is always in Menu > Place.

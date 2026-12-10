@@ -11,8 +11,8 @@ android {
         applicationId "com.novatool.chinook"
         minSdk 24
         targetSdk 30
-        versionCode 44
-        versionName "1.0.43"
+        versionCode 45
+        versionName "1.0.44"
     }
 
     // Keep the APK reproducible and F-Droid friendly: no signed, Google-encrypted dependency
