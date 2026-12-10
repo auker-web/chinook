@@ -258,6 +258,6 @@ public final class OnboardingDialogs {
     }
 
     private static String versionLine() {
-        return "1.0.40";
+        return com.novatool.flipweather.BuildConfig.VERSION_NAME;
     }
 }

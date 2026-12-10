@@ -7,6 +7,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.novatool.flipweather.BuildConfig;
 import com.novatool.flipweather.R;
 import com.novatool.flipweather.data.AlertNotifier;
 import com.novatool.flipweather.data.Prefs;
@@ -189,7 +190,7 @@ public class SettingsActivity extends BaseFlipActivity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             return pi.versionName;
         } catch (Exception e) {
-            return "1.0.40";
+            return BuildConfig.VERSION_NAME;
         }
     }
 
