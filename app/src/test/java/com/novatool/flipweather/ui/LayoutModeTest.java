@@ -25,7 +25,7 @@ public class LayoutModeTest {
     }
 
     @Test public void advancedHasEverything() {
-        assertEquals(Arrays.asList(L, H, D, HR, HU, R), LayoutMode.ADVANCED.tabs());
+        assertEquals(Arrays.asList(H, D, HR, HU, R), LayoutMode.ADVANCED.tabs());
     }
 
     @Test public void radarAndHuntOnlyWhereTheyAreTabs() {

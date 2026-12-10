@@ -2,14 +2,13 @@ package com.novatool.flipweather.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
-import android.graphics.Typeface;
+import android.view.KeyEvent;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -18,8 +17,8 @@ import com.novatool.flipweather.model.ThemeColors;
 
 /**
  * The layout choice: Simple, Standard or Advanced, each with a one-line description.
- * D-pad: up / down moves between the three (the one with focus is the one chosen),
- * the right soft key (or the button) confirms.
+ * D-pad up / down moves the highlight between the three rows. OK (center) picks the
+ * highlighted row and closes the dialog at once: there is no separate confirm step.
  */
 final class LayoutPicker {
     interface Chosen { void onChosen(LayoutMode mode); }
@@ -27,11 +26,10 @@ final class LayoutPicker {
     private LayoutPicker() {}
 
     /**
-     * @param preselect the layout that starts chosen and focused
+     * @param preselect the layout whose row starts highlighted
      * @param cancelable true from Menu (Back closes it); false on first start
      */
-    static void show(final Activity a, LayoutMode preselect, boolean cancelable, String positive,
-                     final Chosen chosen) {
+    static void show(final Activity a, LayoutMode preselect, boolean cancelable, final Chosen chosen) {
         if (a == null || a.isFinishing()) return;
         ThemeColors t = Prefs.getTheme();
         float dens = a.getResources().getDisplayMetrics().density;
@@ -42,39 +40,52 @@ final class LayoutPicker {
         box.setPadding(pad, pad, pad, pad);
 
         TextView hint = new TextView(a);
-        hint.setText("Choose how much Chinook shows. You can change this later in Menu.");
+        hint.setText("Move up / down, then press OK to choose. You can change this later in Menu.");
         hint.setTextColor(t.dim);
         hint.setTextSize(14);
         hint.setPadding(0, 0, 0, pad);
         box.addView(hint);
 
-        final RadioGroup group = new RadioGroup(a);
-        group.setOrientation(RadioGroup.VERTICAL);
+        final AlertDialog[] holder = new AlertDialog[1];
         LayoutMode[] all = LayoutMode.values();
-        for (int i = 0; i < all.length; i++) {
-            LayoutMode m = all[i];
-            RadioButton rb = new RadioButton(a);
-            rb.setId(2000 + i);
-            rb.setTag(m.id);
+        TextView start = null;
+        for (LayoutMode m : all) {
+            final LayoutMode mode = m;
+            TextView row = new TextView(a);
             SpannableStringBuilder sb = new SpannableStringBuilder(m.label);
             sb.setSpan(new StyleSpan(Typeface.BOLD), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            int start = sb.length();
+            int s = sb.length();
             sb.append("\n").append(m.description);
-            sb.setSpan(new RelativeSizeSpan(0.8f), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            rb.setText(sb);
-            rb.setTextColor(t.text);
-            rb.setTextSize(16);
-            rb.setPadding(pad / 2, pad / 2, pad / 2, pad / 2);
-            rb.setBackground(ThemeApplier.roundRect(t.bar, 10 * dens));
-            // The row in focus is the row chosen, so Continue always applies what you see.
-            rb.setOnFocusChangeListener((v, has) -> { if (has) ((RadioButton) v).setChecked(true); });
+            sb.setSpan(new RelativeSizeSpan(0.8f), s, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            row.setText(sb);
+            row.setTextColor(t.text);
+            row.setTextSize(16);
+            row.setPadding(pad, pad, pad, pad);
+            row.setBackground(ThemeApplier.rowBackground(t, false, dens));
+            row.setFocusable(true);
+            row.setClickable(true);
+            row.setOnFocusChangeListener((v, has) ->
+                    v.setBackground(ThemeApplier.rowBackground(Prefs.getTheme(), has, dens)));
+            Runnable pick = () -> {
+                if (holder[0] != null) holder[0].dismiss();
+                if (chosen != null) chosen.onChosen(mode);
+            };
+            row.setOnClickListener(v -> pick.run());
+            row.setOnKeyListener((v, code, e) -> {
+                if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0
+                        && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                        || code == KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+                    pick.run();
+                    return true;
+                }
+                return false;
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = pad / 2;
-            group.addView(rb, lp);
-            if (m == preselect) rb.setChecked(true);
+            box.addView(row, lp);
+            if (m == preselect) start = row;
         }
-        box.addView(group);
 
         ScrollView scroll = new ScrollView(a);
         scroll.addView(box);
@@ -83,15 +94,9 @@ final class LayoutPicker {
                 .setTitle("Layout")
                 .setView(scroll)
                 .setCancelable(cancelable)
-                .setPositiveButton(positive, (di, w) -> {
-                    RadioButton rb = group.findViewById(group.getCheckedRadioButtonId());
-                    LayoutMode m = rb == null ? preselect
-                            : LayoutMode.fromPref(String.valueOf(rb.getTag()), preselect);
-                    if (chosen != null) chosen.onChosen(m);
-                })
                 .create();
+        holder[0] = d;
         AppDialog.showRounded(d, t);
-        RadioButton start = group.findViewById(group.getCheckedRadioButtonId());
         if (start != null) start.requestFocus();
     }
 }

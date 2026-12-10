@@ -4,28 +4,17 @@ package com.novatool.flipweather.ui;
 final class HelpText {
     private HelpText() {}
 
-    /** Help for the layout in use: only the tabs and Menu items you have are described. */
+    /** Help for the layout in use: only the tabs you have are listed. Menu is the same in every layout. */
     static String forLayout(LayoutMode m) {
         String tabs;
         switch (m) {
             case SIMPLE: tabs = "Current · Daily · Hourly"; break;
             case STANDARD: tabs = "Current · Daily · Hourly · Radar"; break;
-            default: tabs = "Place · Current · Daily · Hourly · Hunt · Radar"; break;
+            default: tabs = "Current · Daily · Hourly · Hunt · Radar"; break;
         }
         String out = HELP.replace("@TABS@", tabs);
         if (!m.canOpen(SectionNav.Section.RADAR)) out = cut(out, "Radar\n", "Alerts\n");
-        if (m == LayoutMode.SIMPLE) {
-            out = cut(out, "Status bar temperature\n", "Place / location\n");
-            out = cut(out, "Forecast sources (Menu)\n", "Tips\n");
-        } else if (!m.isAdvanced()) {
-            out = cut(out, "Forecast sources (Menu)\n", "Tips\n");
-        }
-        if (!m.atLeastStandard()) {
-            out = out.replace("To change it, open Menu and look under Softkey bar: Automatic, On or Off. "
-                    + "With it Off, the keys work the same.\n", "");
-        }
         if (!m.isAdvanced()) out = out.replace("Hourly & Hunt\n", "Hourly\n");
-        if (!m.atLeastStandard()) out = out.replace("or choose Open Alerts in Menu", "or find it in Menu");
         return out.replace("\nPlace\n", "\nPlace (Menu > Place)\n");
     }
 

@@ -32,12 +32,12 @@ public class SectionNavTest {
         assertEquals(H, SectionNav.next(m, L));
         assertEquals(HU, SectionNav.next(m, HR));
         assertEquals(R, SectionNav.next(m, HU));
-        assertEquals(L, SectionNav.next(m, R));
+        assertEquals(H, SectionNav.next(m, R));
         assertEquals(R, SectionNav.previous(m, L));
     }
 
     @Test public void screenOutsideTheTabsJoinsAtTheEnds() {
-        // Place is not a tab in Simple / Standard; arrows from it land on the first / last tab.
+        // Place is not a tab in any layout; arrows from it land on the first / last tab.
         assertEquals(H, SectionNav.next(LayoutMode.SIMPLE, L));
         assertEquals(HR, SectionNav.previous(LayoutMode.SIMPLE, L));
         assertEquals(R, SectionNav.previous(LayoutMode.STANDARD, L));

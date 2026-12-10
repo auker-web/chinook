@@ -41,7 +41,9 @@ public final class TabBar {
                 if (outer != null) outer.setBackgroundColor(0xFF000000);
             }
         }
-        wire(a, R.id.btnPlace, SectionNav.Section.LOCATION, "Place", Tab.LOCATION, active, LocationActivity.class, mode);
+        // Place is not a tab in any layout (Menu > Place).
+        Button placeBtn = a.findViewById(R.id.btnPlace);
+        if (placeBtn != null) placeBtn.setVisibility(View.GONE);
         wire(a, R.id.btnMenu, SectionNav.Section.HOME, "Current", Tab.HOME, active, MainActivity.class, mode);
         wire(a, R.id.btnDays, SectionNav.Section.DAYS, "Daily", Tab.DAYS, active, ForecastActivity.class, mode);
         wire(a, R.id.btnHourly, SectionNav.Section.HOURLY, "Hourly", Tab.HOURLY, active, HourlyActivity.class, mode);

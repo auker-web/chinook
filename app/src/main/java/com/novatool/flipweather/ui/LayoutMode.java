@@ -14,9 +14,9 @@ public enum LayoutMode {
     STANDARD("standard", "Standard", "Current, Daily, Hourly, Radar.",
             SectionNav.Section.HOME, SectionNav.Section.DAYS, SectionNav.Section.HOURLY,
             SectionNav.Section.RADAR),
-    ADVANCED("advanced", "Advanced", "Everything: Place, Hunt / Fish, Radar.",
-            SectionNav.Section.LOCATION, SectionNav.Section.HOME, SectionNav.Section.DAYS,
-            SectionNav.Section.HOURLY, SectionNav.Section.HUNT, SectionNav.Section.RADAR);
+    ADVANCED("advanced", "Advanced", "Everything: Hunt / Fish and Radar.",
+            SectionNav.Section.HOME, SectionNav.Section.DAYS, SectionNav.Section.HOURLY,
+            SectionNav.Section.HUNT, SectionNav.Section.RADAR);
 
     public final String id;
     public final String label;
@@ -36,17 +36,17 @@ public enum LayoutMode {
     public boolean hasTab(SectionNav.Section s) { return tabs.contains(s); }
 
     /**
-     * Whether a screen may be open. Place is always reachable (Menu > Place) even where it is
-     * not a tab; Radar and Hunt / Fish only where they are tabs.
+     * Whether a screen may be open. Place is not a tab in any layout; it is reached from
+     * Menu > Place. Radar and Hunt / Fish only where they are tabs.
      */
     public boolean canOpen(SectionNav.Section s) {
         return s == SectionNav.Section.LOCATION || tabs.contains(s);
     }
 
-    /** Standard and Advanced show more of Menu than Simple. */
+    /** Standard and Advanced have Radar (and Advanced also Hunt / Fish). */
     public boolean atLeastStandard() { return this != SIMPLE; }
 
-    /** Only Advanced shows the expert items in Menu (forecast source, softkey bar). */
+    /** Advanced has Hunt / Fish. */
     public boolean isAdvanced() { return this == ADVANCED; }
 
     /** Stored value to mode; missing or unknown gives {@code fallback}. */

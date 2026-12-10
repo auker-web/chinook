@@ -147,7 +147,7 @@ public final class OnboardingDialogs {
      * Advanced chosen, so nothing they use goes away.
      */
     public static void showLayout(Activity a, Done after) {
-        LayoutPicker.show(a, Prefs.layout(), false, "Continue", mode -> {
+        LayoutPicker.show(a, Prefs.layout(), false, mode -> {
             Prefs.setLayout(mode);
             Prefs.setLayoutChosen(true);
             if (after != null) after.onDone();

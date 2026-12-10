@@ -1,1 +1,4 @@
-- Fixed: on a fresh install the question about severe weather alerts was skipped. It now appears after you choose a layout. People updating keep their alerts setting and are not asked again.
+- Fixed: fresh installs skipped the severe weather alerts question. It now shows after the layout choice. Updaters keep their setting and are not asked again.
+- Layout choice: OK picks the highlighted layout right away.
+- Menu is a short list of submenus: Place, Display / Themes, Alerts & status bar, Updates & About, Help. All settings in every layout.
+- No Place tab. Simple: Current, Daily, Hourly. Standard: + Radar. Advanced: + Hunt / Fish, Radar.
