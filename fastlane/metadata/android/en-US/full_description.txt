@@ -15,4 +15,4 @@ Chinook is a weather app built for Android keypad flip phones with a D-pad, such
 <b>Data sources</b>
 National Weather Service, Open-Meteo, MET Norway, RainViewer, OpenStreetMap/Nominatim, Esri map tiles, Zippopotam.us and BigDataCloud. These are free third-party services with their own terms; for example Open-Meteo's free API is for non-commercial use only.
 
-Requires Android 7.0 or newer. Free software under the GNU GPL v3 or later.
+Requires Android 7.0 or newer. Free software under the GNU GPL v2 or later.

@@ -8,22 +8,14 @@ final class LegalText {
 
     static final String SOURCE_URL = "https://github.com/auker-web/chinook";
 
-    /** yapchik softkey library, LGPL-3.0-or-later. */
-    static final String YAPCHIK_NOTICE =
-            "Chinook includes the yapchik softkey library, version 1.0.2, Copyright © 2026 theOnionsAreWatching, "
-                    + "used under the GNU Lesser General Public License, version 3 or (at your option) any later version (LGPL-3.0-or-later). "
-                    + "Its source is at https://github.com/theOnionsAreWatching/yapchik and in Chinook's source code. "
-                    + "A copy of the LGPL is at https://www.gnu.org/licenses/lgpl-3.0.html. "
-                    + "yapchik is written in Kotlin, so a few small parts of the Kotlin standard library (Apache License 2.0, JetBrains) are also included.";
-
     static final String TERMS =
             "Welcome to Chinook\n"
                     + "\n"
                     + "Chinook is free software for flip phones.\n"
                     + "\n"
-                    + "1. License (GPLv3)\n"
+                    + "1. License (GPLv2)\n"
                     + "Copyright © RekwaSoftware.\n"
-                    + "Chinook is licensed under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). You may use, study, share and change it under that license. A copy is at https://www.gnu.org/licenses/gpl-3.0.html\n"
+                    + "Chinook is licensed under the GNU General Public License, version 2 or (at your option) any later version (GPL-2.0-or-later). You may use, study, share and change it under that license. A copy is at https://www.gnu.org/licenses/old-licenses/gpl-2.0.html\n"
                     + "\n"
                     + "2. Source code\n"
                     + SOURCE_URL + "\n"
@@ -37,10 +29,7 @@ final class LegalText {
                     + "5. Location and network\n"
                     + "If you allow location access, Chinook may use it to suggest a nearby place. Data use is subject to your carrier’s rates and coverage.\n"
                     + "\n"
-                    + "6. Third-party code\n"
-                    + YAPCHIK_NOTICE + "\n"
-                    + "\n"
-                    + "7. Continuing\n"
+                    + "6. Continuing\n"
                     + "Press Accept to continue and confirm that you have read this notice.\n";
 
     static final String ABOUT =
@@ -59,10 +48,8 @@ final class LegalText {
                     + "\n"
                     + "Location on the E4830 uses Android LocationManager only (GPS / Network). It does not require Google Play Services.\n"
                     + "\n"
-                    + "© RekwaSoftware. Free software under the GNU GPL v3 or later, with NO WARRANTY.\n"
+                    + "© RekwaSoftware. Free software under the GNU GPL v2 or later, with NO WARRANTY.\n"
                     + "Source: " + SOURCE_URL + "\n"
-                    + "\n"
-                    + "Softkey bar: " + YAPCHIK_NOTICE + "\n"
                     + "\n"
                     + "See License & Terms for details.\n";
 }

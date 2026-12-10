@@ -24,7 +24,7 @@ for Android 7+ flip phones.
 - **Offline cache**: the last place and forecast open instantly without signal, then refresh when online
 - **Place search** by ZIP, city, or GPS/network location (`LocationManager` only, works without Google location services)
 - Choice of color **themes**, built-in **Help** and **License & Terms** screens, HTTPS-only networking
-- Small: about 238 KB, no native libraries. The only third-party code is one small open-source library, [yapchik](https://github.com/theOnionsAreWatching/yapchik) (LGPL-3.0, used for the Menu / Back softkey bar), plus the few small Kotlin standard library pieces it needs
+- Small: about 225 KB, no native libraries and no third-party libraries: all of Chinook's code, including the Menu / Back softkey bar, is its own and written in Java
 
 ## Screenshots
 
@@ -110,21 +110,15 @@ over the official APK (uninstall first).
 
 - `app/src/main/java/com/novatool/flipweather/` : data providers (NWS, Open-Meteo, MET Norway), UI activities, solunar and sun math
 - `app/src/main/res/` : layouts, drawables, themes
-- `yapchik/` : the yapchik softkey library (vendored source, LGPL-3.0-or-later)
 
 ## License
 
-Chinook is free software under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
-You may use, study, modify and redistribute it under those terms.
+Chinook is free software: you can redistribute it and/or modify it under the terms of the
+**GNU General Public License, version 2 or (at your option) any later version**
+(SPDX: GPL-2.0-or-later). See [LICENSE](LICENSE) for the full GPL-2.0 text and [NOTICE](NOTICE).
+It comes with NO WARRANTY.
 
-## Credits
-
-- **yapchik** softkey library 1.0.2, Copyright (C) 2026 theOnionsAreWatching,
-  <https://github.com/theOnionsAreWatching/yapchik>. Licensed under the
-  **GNU Lesser General Public License v3.0 or later**; see [yapchik/LICENSE](yapchik/LICENSE) and
-  [yapchik/NOTICE](yapchik/NOTICE). Chinook uses it for the Menu / Back softkey bar. Its source is
-  included unmodified in `yapchik/` (only the build file is adapted), so you can change or replace it
-  and rebuild Chinook. See also [NOTICE](NOTICE).
+Versions up to and including 1.0.42 were released under GPL-3.0-or-later.
 
 ---
 Keywords: flip phone weather app, Kyocera E4830 weather, Kyocera DuraXE Epic apps, Android keypad phone,

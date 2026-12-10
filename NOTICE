@@ -1,18 +1,15 @@
 Chinook
 Copyright (C) RekwaSoftware
-Licensed under the GNU General Public License v3.0 or later (see LICENSE).
+SPDX-License-Identifier: GPL-2.0-or-later
 
-This product includes third-party software:
+This program is free software; you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
 
-yapchik (Softkey Integration) 1.0.2
-Copyright (C) 2026 theOnionsAreWatching
-https://github.com/theOnionsAreWatching/yapchik
-Licensed under the GNU Lesser General Public License v3.0 or later.
-Full license text: yapchik/LICENSE. Upstream notice: yapchik/NOTICE.
-Source is included in the yapchik/ folder of this repository. The Kotlin sources are
-unmodified from upstream tag 1.0.2; only yapchik/build.gradle is adapted for this build.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details. The full license text is in LICENSE.
 
-Kotlin standard library (a few small parts, needed by yapchik, which is written in Kotlin)
-Copyright (C) JetBrains s.r.o. and Kotlin Programming Language contributors
-https://kotlinlang.org/
-Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Chinook contains no third-party code. The app is built with the Android SDK and the Android
+Gradle Plugin; nothing from them other than the Android platform API is bundled into the APK.
+Versions up to and including 1.0.42 were released under GPL-3.0-or-later.
