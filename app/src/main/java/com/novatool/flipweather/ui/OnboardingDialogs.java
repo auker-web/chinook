@@ -15,13 +15,13 @@ import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
 import com.novatool.flipweather.util.Geo;
 
-/** First-run Terms → theme → alerts; plus coverage / location tips. */
+/** First-run Terms → theme → layout → alerts; plus coverage / location tips. */
 public final class OnboardingDialogs {
     public interface Done { void onDone(); }
 
     private OnboardingDialogs() {}
 
-    /** Runs Terms → Theme → Alerts as needed, then calls done. Safe every launch. */
+    /** Runs Terms → Theme → Layout → Alerts as needed, then calls done. Safe every launch. */
     public static void runIfNeeded(Activity a, Done done) {
         if (a == null || a.isFinishing()) return;
         if (!Prefs.acceptedTerms()) {
@@ -30,6 +30,10 @@ public final class OnboardingDialogs {
         }
         if (!Prefs.chosenTheme()) {
             showTheme(a, () -> runIfNeeded(a, done));
+            return;
+        }
+        if (!Prefs.layoutChosen()) {
+            showLayout(a, () -> runIfNeeded(a, done));
             return;
         }
         if (!Prefs.askedAlertsOptIn()) {
@@ -138,6 +142,18 @@ public final class OnboardingDialogs {
         AppDialog.showRounded(d, current);
     }
 
+    /**
+     * First start: Standard is chosen. Someone updating from 1.0.43 or earlier sees it once with
+     * Advanced chosen, so nothing they use goes away.
+     */
+    public static void showLayout(Activity a, Done after) {
+        LayoutPicker.show(a, Prefs.layout(), false, "Continue", mode -> {
+            Prefs.setLayout(mode);
+            Prefs.setLayoutChosen(true);
+            if (after != null) after.onDone();
+        });
+    }
+
     public static void showAlertsOptIn(Activity a, Done after) {
         ThemeColors t = Prefs.getTheme();
         AlertDialog d = AppDialog.builder(a)
@@ -209,7 +225,7 @@ public final class OnboardingDialogs {
                         + "• Choose High accuracy (GPS + Network)\n"
                         + "• Step outdoors for a clearer signal\n"
                         + "• Keep the phone charged — GPS uses more battery\n\n"
-                        + "You can also set a ZIP or city on the Place tab.")
+                        + "You can also set a ZIP or city in Menu > Place.")
                 .setPositiveButton("OK", null)
                 .setNeutralButton("Open Place", (di, w) ->
                         a.startActivity(new android.content.Intent(a, LocationActivity.class)))

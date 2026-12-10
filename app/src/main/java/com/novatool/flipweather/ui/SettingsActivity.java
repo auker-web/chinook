@@ -15,6 +15,7 @@ import com.novatool.flipweather.data.RefreshPlan;
 import com.novatool.flipweather.data.StatusTemp;
 import com.novatool.flipweather.data.WeatherProvider;
 import com.novatool.flipweather.data.WeatherProviders;
+import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
 
 public class SettingsActivity extends BaseFlipActivity {
@@ -57,106 +58,128 @@ public class SettingsActivity extends BaseFlipActivity {
         LinearLayout body = findViewById(R.id.body);
         body.removeAllViews();
         ThemeColors t = Prefs.getTheme();
+        final LayoutMode mode = Prefs.layout();
+
+        // Menu has four groups: Place, Display, Alerts & status bar, Updates & About.
+        // Simple shows the essentials; Standard adds Alerts / status bar items; Advanced adds
+        // the expert items (forecast source, softkey bar).
 
         // Help first — focused when Menu opens
-        helpRow = row(body, "Help\nHow to use Chinook, alerts, and forecast sources", t);
+        helpRow = row(body, "Help\nHow to use Chinook", t);
         helpRow.setOnClickListener(v -> startActivity(new Intent(this, HelpActivity.class)));
 
-        addHeader(body, "Forecast source", t);
-        for (final WeatherProvider p : WeatherProviders.all()) {
-            boolean on = p.id().equals(Prefs.providerId());
-            TextView row = row(body, (on ? "● " : "○ ") + p.displayName() + "\n" + p.detail(), t);
-            row.setOnClickListener(v -> {
-                Prefs.setProviderId(p.id());
+        addHeader(body, "Place", t);
+        Place place = Prefs.getPlace();
+        TextView placeRow = row(body, "Change place\n" + (place != null ? place.label : "No place set"), t);
+        placeRow.setOnClickListener(v -> startActivity(new Intent(this, LocationActivity.class)));
+
+        addHeader(body, "Display", t);
+        // Keep this row at index LAYOUT_ROW: the focus returns here after the layout changes.
+        TextView layoutRow = row(body, "Layout: " + mode.label + "\nOK chooses Simple, Standard or Advanced", t);
+        layoutRow.setOnClickListener(v -> LayoutPicker.show(this, Prefs.layout(), true, "OK", picked -> {
+            Prefs.setLayout(picked);
+            Prefs.setLayoutChosen(true);
+            TabBar.bind(this, TabBar.Tab.NONE);
+            render(LAYOUT_ROW);
+        }));
+
+        boolean c = Prefs.celsius();
+        TextView unitsRow = row(body, "Temperature units: " + (c ? "Celsius (°C)" : "Fahrenheit (°F)")
+                + "\nOK switches to " + (c ? "Fahrenheit (°F)" : "Celsius (°C)"), t);
+        unitsRow.setOnClickListener(v -> {
+            Prefs.setCelsius(!Prefs.celsius());
+            StatusTemp.repostFromCache(this);
+            render();
+        });
+
+        ThemeColors[] themes = ThemeColors.all();
+        int ti = 0;
+        for (int i = 0; i < themes.length; i++) if (themes[i].id.equals(Prefs.themeId())) ti = i;
+        final ThemeColors nextTheme = themes[(ti + 1) % themes.length];
+        TextView themeRow = row(body, "Color theme: " + themes[ti].label + "\nOK changes to " + nextTheme.label, t);
+        themeRow.setOnClickListener(v -> {
+            Prefs.setThemeId(nextTheme.id);
+            ThemeApplier.apply(this);
+            MenuButton.bind(this);
+            TabBar.bind(this, TabBar.Tab.NONE);
+            render();
+        });
+
+        if (mode.atLeastStandard()) {
+            // Labels the two soft keys at the bottom of every screen.
+            final SoftkeyMode cur = Prefs.softkeyMode();
+            SoftkeyMode[] modes = SoftkeyMode.values();
+            final SoftkeyMode nextMode = modes[(cur.ordinal() + 1) % modes.length];
+            TextView softRow = row(body, "Softkey bar: " + softkeyName(cur) + "\n" + softkeyHint(cur)
+                    + "  ·  OK changes to " + softkeyName(nextMode), t);
+            softRow.setOnClickListener(v -> {
+                Prefs.setSoftkeyMode(nextMode);
+                syncSoftkeyBar();
                 render();
             });
         }
 
-        addHeader(body, "Temperature units", t);
-        TextView fRow = row(body, (Prefs.celsius() ? "○ " : "● ") + "Fahrenheit (°F)", t);
-        fRow.setOnClickListener(v -> {
-            Prefs.setCelsius(false);
-            StatusTemp.repostFromCache(this);
-            render();
-        });
-        TextView cRow = row(body, (Prefs.celsius() ? "● " : "○ ") + "Celsius (°C)", t);
-        cRow.setOnClickListener(v -> {
-            Prefs.setCelsius(true);
-            StatusTemp.repostFromCache(this);
-            render();
-        });
+        if (mode.isAdvanced()) {
+            addHeader(body, "Forecast source", t);
+            final java.util.List<WeatherProvider> providers = new java.util.ArrayList<>();
+            for (WeatherProvider p : WeatherProviders.all()) providers.add(p);
+            int pi = 0;
+            for (int i = 0; i < providers.size(); i++) if (providers.get(i).id().equals(Prefs.providerId())) pi = i;
+            WeatherProvider curP = providers.get(pi);
+            final WeatherProvider nextP = providers.get((pi + 1) % providers.size());
+            TextView srcRow = row(body, curP.displayName() + "\n" + curP.detail()
+                    + "\nOK changes to " + nextP.displayName(), t);
+            srcRow.setOnClickListener(v -> {
+                Prefs.setProviderId(nextP.id());
+                render();
+            });
+        }
 
-        addHeader(body, "Severe weather alerts", t);
-        TextView alertsOn = row(body,
-                (Prefs.alertsEnabled() ? "● " : "○ ") + "On\nNWS watches/warnings and unhealthy air quality", t);
-        alertsOn.setOnClickListener(v -> {
-            Prefs.setAlertsEnabled(true);
-            AlertNotifier.schedule(this);
-            render();
-        });
-        TextView alertsOff = row(body,
-                (Prefs.alertsEnabled() ? "○ " : "● ") + "Off\nNo alert notifications or Home banner", t);
-        alertsOff.setOnClickListener(v -> {
-            Prefs.setAlertsEnabled(false);
-            AlertNotifier.cancel(this);
-            render();
-        });
-        TextView alertsScreen = row(body, "Open Alerts\nWatches, warnings, and air quality", t);
-        alertsScreen.setOnClickListener(v -> startActivity(new Intent(this, AlertsActivity.class)));
-
-        // Status bar temperature: the number in the top bar (ongoing silent notification).
-        addHeader(body, "Status bar temperature", t);
-        boolean tempOn = Prefs.statusTempEnabled();
-        TextView tempOnRow = row(body,
-                (tempOn ? "● " : "○ ") + "On\nShows the temperature in the top bar", t);
-        tempOnRow.setOnClickListener(v -> {
-            Prefs.setStatusTempEnabled(true);
-            StatusTemp.settingChanged(this);
-            render();
-        });
-        TextView tempOffRow = row(body,
-                (tempOn ? "○ " : "● ") + "Off\nNo temperature in the top bar", t);
-        tempOffRow.setOnClickListener(v -> {
-            Prefs.setStatusTempEnabled(false);
-            StatusTemp.settingChanged(this);
-            render();
-        });
-        TextView tempEvery = row(body, "Update every " + Prefs.statusTempIntervalMin()
-                + " min\nOK changes it: 5, 20, 40 or 60 min", t);
-        tempEvery.setOnClickListener(v -> {
-            int next = RefreshPlan.nextInterval(Prefs.statusTempIntervalMin());
-            Prefs.setStatusTempIntervalMin(next);
-            if (Prefs.statusTempEnabled()) StatusTemp.settingChanged(this);
-            render();
-            if (next == 5) {
-                AppDialog.showText(this, "Every 5 minutes",
-                        "Checking every 5 minutes uses more battery and data. "
-                        + "When the phone is idle, Android may delay checks, so updates can come "
-                        + "less often than every 5 minutes.");
+        addHeader(body, mode.atLeastStandard() ? "Alerts & status bar" : "Alerts", t);
+        final boolean alertsOn = Prefs.alertsEnabled();
+        TextView alertsRow = row(body, "Severe weather alerts: " + (alertsOn ? "On" : "Off")
+                + "\n" + (alertsOn ? "OK turns them off" : "OK turns them on: NWS watches, warnings and air quality"), t);
+        alertsRow.setOnClickListener(v -> {
+            if (Prefs.alertsEnabled()) {
+                Prefs.setAlertsEnabled(false);
+                AlertNotifier.cancel(this);
+            } else {
+                Prefs.setAlertsEnabled(true);
+                AlertNotifier.schedule(this);
             }
+            render();
         });
 
-        addHeader(body, "Appearance", t);
-        for (final ThemeColors th : ThemeColors.all()) {
-            boolean on = th.id.equals(Prefs.themeId());
-            TextView row = row(body, (on ? "● " : "○ ") + th.label, t);
-            row.setOnClickListener(v -> {
-                Prefs.setThemeId(th.id);
-                ThemeApplier.apply(this);
-                MenuButton.bind(this);
-                TabBar.bind(this, TabBar.Tab.NONE);
+        if (mode.atLeastStandard()) {
+            TextView alertsScreen = row(body, "Open Alerts\nWatches, warnings, and air quality", t);
+            alertsScreen.setOnClickListener(v -> startActivity(new Intent(this, AlertsActivity.class)));
+
+            // Status bar temperature: the number in the top bar (ongoing silent notification).
+            final boolean tempOn = Prefs.statusTempEnabled();
+            TextView tempRow = row(body, "Status bar temperature: " + (tempOn ? "On" : "Off")
+                    + "\n" + (tempOn ? "OK turns it off" : "OK shows the temperature in the top bar"), t);
+            tempRow.setOnClickListener(v -> {
+                Prefs.setStatusTempEnabled(!Prefs.statusTempEnabled());
+                StatusTemp.settingChanged(this);
                 render();
+            });
+            TextView tempEvery = row(body, "Update every " + Prefs.statusTempIntervalMin()
+                    + " min\nOK changes it: 5, 20, 40 or 60 min", t);
+            tempEvery.setOnClickListener(v -> {
+                int next = RefreshPlan.nextInterval(Prefs.statusTempIntervalMin());
+                Prefs.setStatusTempIntervalMin(next);
+                if (Prefs.statusTempEnabled()) StatusTemp.settingChanged(this);
+                render();
+                if (next == 5) {
+                    AppDialog.showText(this, "Every 5 minutes",
+                            "Checking every 5 minutes uses more battery and data. "
+                            + "When the phone is idle, Android may delay checks, so updates can come "
+                            + "less often than every 5 minutes.");
+                }
             });
         }
 
-        // Softkey bar: labels the two soft keys at the bottom of every screen.
-        addHeader(body, "Softkey bar", t);
-        SoftkeyMode mode = Prefs.softkeyMode();
-        softkeyModeRow(body, t, mode, SoftkeyMode.AUTO, "Automatic\nShown on keypad phones");
-        softkeyModeRow(body, t, mode, SoftkeyMode.ON, "On\nAlways show Menu / Back labels");
-        softkeyModeRow(body, t, mode, SoftkeyMode.OFF, "Off\nNo bar; keys work the same");
-
-        addHeader(body, "About", t);
+        addHeader(body, "Updates & About", t);
         String ver = versionName();
         TextView about = row(body, "About Chinook\nVersion " + ver, t);
         about.setOnClickListener(v -> OnboardingDialogs.showAbout(this));
@@ -175,14 +198,23 @@ public class SettingsActivity extends BaseFlipActivity {
         });
     }
 
-    private void softkeyModeRow(LinearLayout body, ThemeColors t, SoftkeyMode current,
-                                final SoftkeyMode value, String text) {
-        TextView row = row(body, (current == value ? "● " : "○ ") + text, t);
-        row.setOnClickListener(v -> {
-            Prefs.setSoftkeyMode(value);
-            syncSoftkeyBar();
-            render();
-        });
+    /** Body child index of the Layout row (Help, Place header, Change place, Display header, Layout). */
+    private static final int LAYOUT_ROW = 4;
+
+    static String softkeyName(SoftkeyMode m) {
+        switch (m) {
+            case ON: return "On";
+            case OFF: return "Off";
+            default: return "Automatic";
+        }
+    }
+
+    private static String softkeyHint(SoftkeyMode m) {
+        switch (m) {
+            case ON: return "Always shows Menu / Back labels";
+            case OFF: return "No bar; keys work the same";
+            default: return "Shown on keypad phones";
+        }
     }
 
     private String versionName() {
