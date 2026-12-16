@@ -14,7 +14,9 @@ import com.novatool.flipweather.model.DayForecast;
 import com.novatool.flipweather.model.ForecastBundle;
 import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.WeatherAlert;
-import com.novatool.flipweather.ui.IntroActivity;
+import com.novatool.flipweather.ui.DailySummaryActivity;
+import com.novatool.flipweather.util.ForecastDetail;
+import com.novatool.flipweather.R;
 import com.novatool.flipweather.util.DailyForecastText;
 
 import java.text.SimpleDateFormat;
@@ -129,17 +131,24 @@ public final class DailyForecast {
         }
         String big = DailyForecastText.expanded(collapsed, lines);
 
-        Intent open = new Intent(ctx, IntroActivity.class);
-        open.setAction(Intent.ACTION_MAIN);
-        open.addCategory(Intent.CATEGORY_LAUNCHER);
-        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        // Keep the full day summary for the popup the notification opens.
+        List<String> summaryAlerts = lines;
+        ctx.getSharedPreferences(SUMMARY_PREFS, Context.MODE_PRIVATE).edit()
+                .putString(SUMMARY_TITLE, place.label)
+                .putString(SUMMARY_BODY, summaryBody(place, b, d, saved, summaryAlerts))
+                .apply();
+
+        // Opens the standalone summary popup in its own task, over whatever is on screen,
+        // without opening the main app.
+        Intent open = new Intent(ctx, DailySummaryActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
         PendingIntent pi = PendingIntent.getActivity(ctx, OPEN_REQ, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Notification.Builder nb = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(ctx, CHANNEL_ID)
                 : new Notification.Builder(ctx);
-        nb.setSmallIcon(android.R.drawable.ic_dialog_info)
+        nb.setSmallIcon(R.drawable.ic_stat_chinook)
                 .setContentTitle(place.label)
                 .setContentText(collapsed)
                 .setStyle(new Notification.BigTextStyle().bigText(big))
@@ -149,6 +158,39 @@ public final class DailyForecast {
                 .setCategory(Notification.CATEGORY_RECOMMENDATION)
                 .setVisibility(Notification.VISIBILITY_PUBLIC);
         nm.notify(NOTIFY_ID, nb.build());
+    }
+
+    private static final String SUMMARY_PREFS = "chinook_daily_summary";
+    private static final String SUMMARY_TITLE = "title";
+    private static final String SUMMARY_BODY = "body";
+
+    /** Place label saved with the last Daily forecast notification ("" if none). */
+    public static String summaryTitle(Context ctx) {
+        return ctx.getSharedPreferences(SUMMARY_PREFS, Context.MODE_PRIVATE).getString(SUMMARY_TITLE, "");
+    }
+
+    /** Day summary saved with the last Daily forecast notification ("" if none). */
+    public static String summaryBody(Context ctx) {
+        return ctx.getSharedPreferences(SUMMARY_PREFS, Context.MODE_PRIVATE).getString(SUMMARY_BODY, "");
+    }
+
+    /** The day's forecast in plain language (high/low included), plus any active alerts. */
+    private static String summaryBody(Place place, ForecastBundle b, DayForecast d, boolean saved,
+                                      List<String> alerts) {
+        String text;
+        try {
+            text = ForecastDetail.forDay(d, null, 0, null, b.hours);
+        } catch (Exception e) {
+            text = DailyForecastText.collapsed(d, Prefs.celsius(), false);
+        }
+        StringBuilder sb = new StringBuilder();
+        if (saved) sb.append("Saved forecast (could not update)\n\n");
+        sb.append(text.trim());
+        if (alerts != null && !alerts.isEmpty()) {
+            sb.append("\n\nActive alerts:");
+            for (String a : alerts) sb.append("\n• ").append(a);
+        }
+        return sb.toString();
     }
 
     /** Today's date at the place ("yyyy-MM-dd"), or null when the source gave no zone. */

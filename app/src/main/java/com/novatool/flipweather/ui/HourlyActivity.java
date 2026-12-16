@@ -26,8 +26,6 @@ public class HourlyActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Hourly");
-        findViewById(R.id.softKeys).setVisibility(View.VISIBLE);
-        ((TextView) findViewById(R.id.softKeys)).setText("←→ tabs  ·  ↑↓ select  ·  OK details  ·  # Menu");
         TabBar.bind(this, TabBar.Tab.HOURLY);
         load();
     }
@@ -67,8 +65,6 @@ public class HourlyActivity extends BaseFlipActivity {
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
                     if (cached != null && cached.hours != null && !cached.hours.isEmpty()) {
-                        TextView soft = findViewById(R.id.softKeys);
-                        if (soft != null) soft.setText("Showing earlier hours (offline)  ·  # Menu");
                         return;
                     }
                     body.removeAllViews();

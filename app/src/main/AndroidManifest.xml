@@ -52,6 +52,16 @@
         <activity android:name=".ui.HelpActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ui.AlertsActivity" android:exported="false" android:screenOrientation="portrait" />
 
+        <!-- Daily forecast notification popup: dialog over the current screen, its own task. -->
+        <activity
+            android:name=".ui.DailySummaryActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
+            android:taskAffinity="com.novatool.chinook.daily_summary"
+            android:theme="@style/Theme.Chinook.Dialog" />
+
         <receiver android:name=".data.AlertBootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

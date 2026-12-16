@@ -27,7 +27,6 @@ public class AlertsActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Alerts");
-        ((TextView) findViewById(R.id.softKeys)).setText("↑↓ select alert  ·  OK details  ·  Back exits");
         TabBar.bind(this, TabBar.Tab.NONE);
         load();
     }

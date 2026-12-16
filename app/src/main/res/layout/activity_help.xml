@@ -9,5 +9,4 @@
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:padding="12dp">
         <TextView android:id="@+id/helpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/navy_text" android:textSize="15sp" />
     </ScrollView>
-    <TextView android:id="@+id/softKeys" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/navy_bar" android:gravity="center" android:padding="8dp" android:text="Back exits" android:textColor="@color/navy_dim" />
 </LinearLayout>

@@ -1,0 +1,4 @@
+- Roomier layout: Simple has no top bar, all layouts get smaller tabs, and the Menu and Back labels are white on black.
+- The key-hint bar is gone. A scrollable Key guide shows once at startup and is in Menu > Updates & About.
+- Small screens are scaled to fit more on screen; normal screens are unchanged.
+- Fixed the Daily forecast notification: it shows the Chinook icon, and opening it shows the day's forecast summary without opening the main app.

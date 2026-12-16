@@ -1,6 +1,7 @@
 package com.novatool.flipweather.ui;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -9,6 +10,12 @@ import com.novatool.flipweather.data.Prefs;
 
 public abstract class BaseFlipActivity extends Activity {
     private String paintedThemeId;
+
+    /** Tiny screens get a slightly smaller effective density so more fits; others are unchanged. */
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(AdaptiveDensity.wrap(base));
+    }
 
     /**
      * Softkey bar: shows what the two soft keys do. While it is showing, the soft keys run
@@ -59,6 +66,7 @@ public abstract class BaseFlipActivity extends Activity {
         super.onResume();
         ThemeApplier.apply(this);
         MenuButton.bind(this);
+        LayoutChrome.apply(this);
         syncSoftkeyBar();
         // The layout may have changed in Menu while this screen stayed open.
         SectionNav.Section mine = screenSection();

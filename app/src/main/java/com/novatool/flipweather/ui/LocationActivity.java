@@ -176,8 +176,6 @@ public class LocationActivity extends BaseFlipActivity {
         });
         fillRecent();
         TabBar.bind(this, TabBar.Tab.LOCATION);
-        TextView soft = findViewById(R.id.softKeys);
-        soft.setText("←→ tabs  ·  * switches ZIP/City  ·  type to search");
         // Default focus at top: Use my location
         btnMyLocation.post(btnMyLocation::requestFocus);
         // Belt-and-suspenders: EditText must not keep left/right for the caret.

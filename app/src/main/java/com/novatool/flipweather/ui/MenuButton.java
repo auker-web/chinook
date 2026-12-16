@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.view.View;
-import android.widget.Button;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
@@ -18,11 +17,11 @@ public final class MenuButton {
     private MenuButton() {}
 
     public static void bind(Activity a) {
-        Button legacy = a.findViewById(R.id.btnTitleMenu);
-        if (legacy != null) legacy.setVisibility(View.GONE);
-
         TextView tip = a.findViewById(R.id.menuHint);
-        if (tip == null) return;
+        if (tip == null) {
+            LayoutChrome.apply(a);
+            return;
+        }
         ThemeColors t = Prefs.getTheme();
         boolean onMenu = a instanceof SettingsActivity;
         tip.setVisibility(View.VISIBLE);
@@ -42,5 +41,7 @@ public final class MenuButton {
                     a.startActivity(new Intent(a, SettingsActivity.class)));
         }
         tip.setTag(t.accent);
+        // Slim (or, in Simple, hidden) top bar; done here so every re-bind keeps it.
+        LayoutChrome.apply(a);
     }
 }

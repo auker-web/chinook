@@ -15,7 +15,7 @@ import com.novatool.flipweather.model.Place;
 import com.novatool.flipweather.model.ThemeColors;
 import com.novatool.flipweather.util.Geo;
 
-/** First-run Terms → theme → alerts; plus coverage / location tips. */
+/** First-run Terms → theme → alerts → key guide; plus coverage / location tips. */
 public final class OnboardingDialogs {
     public interface Done { void onDone(); }
 
@@ -36,7 +36,8 @@ public final class OnboardingDialogs {
             showAlertsOptIn(a, () -> runIfNeeded(a, done));
             return;
         }
-        if (done != null) done.onDone();
+        // Last of the startup dialogs; also once for people updating from an earlier version.
+        KeyGuide.showOnceIfNeeded(a, done);
     }
 
     public static void showTerms(Activity a, Done afterAccept) {

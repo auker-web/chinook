@@ -59,12 +59,9 @@ public class MainActivity extends BaseFlipActivity {
             return;
         }
         setContentView(R.layout.activity_main);
-        ((TextView) findViewById(R.id.title)).setText("Chinook");
         TabBar.bind(this, TabBar.Tab.HOME);
         findViewById(R.id.alertBanner).setOnClickListener(v ->
                 startActivity(new Intent(this, AlertsActivity.class)));
-        TextView soft = findViewById(R.id.softKeys);
-        if (soft != null) soft.setText("OK details  ·  ↑↓ alerts  ·  ←→ tabs  ·  # Menu");
         // Paint cached weather immediately, then refresh + silent locate.
         load(true);
         maybeAutoLocate();
@@ -111,19 +108,15 @@ public class MainActivity extends BaseFlipActivity {
         final Place place = Prefs.getPlace();
         if (place == null) return;
         LinearLayout current = findViewById(R.id.currentBody);
-        LinearLayout forecast = findViewById(R.id.forecastBody);
-        if (current == null || forecast == null) return;
+        if (current == null) return;
 
         ForecastBundle cached = WeatherRepository.peekCached(place);
         if (cached != null) {
             render(cached, place);
             showStatusBanner(staleBannerText(true));
-            TextView soft = findViewById(R.id.softKeys);
-            if (soft != null) soft.setText("Updating…  ·  ←→ tabs  ·  # Menu");
         } else {
             hideStatusBanner();
             current.removeAllViews();
-            forecast.removeAllViews();
             ThemeColors t = Prefs.getTheme();
             add(current, place.label, t.text, 20, true, 0);
             add(current, "Loading…", t.dim, 15, false, 0);
@@ -139,8 +132,6 @@ public class MainActivity extends BaseFlipActivity {
                     if (isFinishing()) return;
                     render(b, place);
                     hideStatusBanner();
-                    TextView soft = findViewById(R.id.softKeys);
-                    if (soft != null) soft.setText("OK details  ·  ↑↓ alerts  ·  ←→ tabs  ·  # Menu");
                 });
                 // Warm today's record high/low so OK details is snappy
                 RecordTemps.prefetch(place, 0);
@@ -149,13 +140,10 @@ public class MainActivity extends BaseFlipActivity {
                     if (isFinishing()) return;
                     if (cached != null) {
                         showStatusBanner("Showing earlier weather (offline) — " + Http.niceError(e));
-                        TextView soft = findViewById(R.id.softKeys);
-                        if (soft != null) soft.setText("OK details  ·  Offline  ·  # Menu");
                         return;
                     }
                     hideStatusBanner();
                     current.removeAllViews();
-                    forecast.removeAllViews();
                     ThemeColors t = Prefs.getTheme();
                     add(current, place.label, t.text, 20, true, 0);
                     add(current, "Error: " + Http.niceError(e), t.dim, 15, false, 0);
@@ -271,10 +259,8 @@ public class MainActivity extends BaseFlipActivity {
         lastPlace = place;
         renderedLayout = Prefs.layout();
         LinearLayout current = findViewById(R.id.currentBody);
-        LinearLayout forecast = findViewById(R.id.forecastBody);
         if (current == null) return;
         current.removeAllViews();
-        if (forecast != null) forecast.removeAllViews();
         ThemeColors t = Prefs.getTheme();
         if (b == null || b.current == null) {
             add(current, place != null ? place.label : "Chinook", t.text, 20, true, 0);
@@ -344,23 +330,16 @@ public class MainActivity extends BaseFlipActivity {
             scrollHint.setOnClickListener(v ->
                     startActivity(new Intent(this, ForecastActivity.class)));
         }
-        TextView header = findViewById(R.id.forecastHeader);
-        if (header != null) header.setVisibility(View.GONE);
-        if (forecast != null) forecast.removeAllViews();
     }
 
     private void openCurrentDetails() {
         if (lastBundle == null || lastBundle.current == null) return;
         final Place place = lastPlace;
         final ForecastBundle bundle = lastBundle;
-        final TextView soft = findViewById(R.id.softKeys);
-        final CharSequence softPrev = soft != null ? soft.getText() : null;
-        if (soft != null) soft.setText("Loading record temps…");
         Http.IO.execute(() -> {
             RecordTemps.Result rec = RecordTemps.forDay(place, 0);
             runOnUiThread(() -> {
                 if (isFinishing()) return;
-                if (soft != null && softPrev != null) soft.setText(softPrev);
                 DetailDialog.show(this, "Current conditions",
                         ForecastDetail.forCurrent(bundle.current, place, bundle.providerName, rec, bundle.hours));
             });

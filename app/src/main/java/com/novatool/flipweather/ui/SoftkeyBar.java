@@ -13,8 +13,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.novatool.flipweather.R;
-import com.novatool.flipweather.data.Prefs;
-import com.novatool.flipweather.model.ThemeColors;
 
 /**
  * The label bar at the bottom of the screen: the left label sits over the left soft key and the
@@ -25,11 +23,12 @@ public final class SoftkeyBar extends LinearLayout {
     static final int HEIGHT_DP = 26;
     static final float TEXT_SP = 12f;
     static final int SIDE_PADDING_DP = 8;
+    /** A held soft key's label turns light blue. */
+    private static final int PRESSED = 0xFF7FB8FF;
 
     private final TextView left;
     private final TextView right;
     private int pressedSide;
-    private ThemeColors colors;
 
     public SoftkeyBar(Context ctx) {
         super(ctx);
@@ -71,9 +70,9 @@ public final class SoftkeyBar extends LinearLayout {
         right.setText(rightText);
     }
 
-    void setColors(ThemeColors t) {
-        colors = t;
-        setBackgroundColor(t.bar);
+    /** Always white labels on black, in every color theme, for Flip legibility. */
+    void setColors() {
+        setBackgroundColor(0xFF000000);
         paintLabels();
     }
 
@@ -85,9 +84,8 @@ public final class SoftkeyBar extends LinearLayout {
     }
 
     private void paintLabels() {
-        if (colors == null) return;
-        left.setTextColor(pressedSide < 0 ? colors.accent : colors.text);
-        right.setTextColor(pressedSide > 0 ? colors.accent : colors.text);
+        left.setTextColor(pressedSide < 0 ? PRESSED : 0xFFFFFFFF);
+        right.setTextColor(pressedSide > 0 ? PRESSED : 0xFFFFFFFF);
     }
 
     String leftText() { return left.getText().toString(); }
@@ -130,7 +128,7 @@ public final class SoftkeyBar extends LinearLayout {
             bar.bringToFront();
         }
         bar.setLabels(leftText, rightText);
-        bar.setColors(Prefs.getTheme());
+        bar.setColors();
         setBarPadding(page, h);
         return bar;
     }

@@ -80,6 +80,10 @@ public final class Prefs {
 
     private static SharedPreferences sp() { return sp; }
 
+    /** The one-time key guide dialog has been closed. */
+    public static boolean seenKeyGuide() { return sp().getBoolean("seen_key_guide_v1", false); }
+    public static void setSeenKeyGuide(boolean v) { sp().edit().putBoolean("seen_key_guide_v1", v).apply(); }
+
     public static boolean seenIntro() { return sp().getBoolean("seen_intro", false); }
     public static void setSeenIntro(boolean v) { sp().edit().putBoolean("seen_intro", v).apply(); }
 
@@ -183,10 +187,6 @@ public final class Prefs {
     public static void setLayout(LayoutMode mode) {
         sp().edit().putString("layout_mode", mode.id).apply();
     }
-
-    /** True once the person has picked a layout in the first-start (or one-time upgrade) dialog. */
-    public static boolean layoutChosen() { return sp().getBoolean("layout_chosen_v1", false); }
-    public static void setLayoutChosen(boolean v) { sp().edit().putBoolean("layout_chosen_v1", v).apply(); }
 
     /**
      * 1.0.42 and earlier kept the Softkey bar choice in a separate "yapchik" preferences file

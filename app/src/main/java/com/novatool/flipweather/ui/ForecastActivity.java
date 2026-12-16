@@ -28,8 +28,6 @@ public class ForecastActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Daily");
-        findViewById(R.id.softKeys).setVisibility(View.VISIBLE);
-        ((TextView) findViewById(R.id.softKeys)).setText("←→ tabs  ·  ↑↓ select  ·  OK details  ·  # Menu");
         TabBar.bind(this, TabBar.Tab.DAYS);
         load();
     }
@@ -69,8 +67,6 @@ public class ForecastActivity extends BaseFlipActivity {
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
                     if (cached != null) {
-                        TextView soft = findViewById(R.id.softKeys);
-                        if (soft != null) soft.setText("Showing earlier forecast (offline)  ·  # Menu");
                         return;
                     }
                     body.removeAllViews();
@@ -200,14 +196,10 @@ public class ForecastActivity extends BaseFlipActivity {
 
     private void openDayDetails(DayForecast d, Place place, int dayIndex,
                                 java.util.List<com.novatool.flipweather.model.HourForecast> hours) {
-        final TextView soft = findViewById(R.id.softKeys);
-        final CharSequence softPrev = soft != null ? soft.getText() : null;
-        if (soft != null) soft.setText("Loading record temps…");
         Http.IO.execute(() -> {
             RecordTemps.Result rec = RecordTemps.forDay(place, dayIndex);
             runOnUiThread(() -> {
                 if (isFinishing()) return;
-                if (soft != null && softPrev != null) soft.setText(softPrev);
                 DetailDialog.show(this, d.label,
                         ForecastDetail.forDay(d, place, dayIndex, rec, hours));
             });

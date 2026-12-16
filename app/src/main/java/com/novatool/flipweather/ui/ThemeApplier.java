@@ -41,16 +41,6 @@ public final class ThemeApplier {
         if (alert != null && alert.getVisibility() == View.VISIBLE && alert.isFocusable()) {
             FocusRows.applyFocusChrome(alert, alert.hasFocus(), dens, 0xFFE85D5D, 0xFFFF6B6B);
         }
-        View header = a.findViewById(R.id.forecastHeader);
-        if (header != null) {
-            header.setBackground(roundRect(t.bar, 12 * dens));
-            if (header instanceof TextView) ((TextView) header).setTextColor(t.accent);
-        }
-        View soft = a.findViewById(R.id.softKeys);
-        if (soft != null) {
-            soft.setBackground(roundRectTop(t.bar, 12 * dens));
-            if (soft instanceof TextView) ((TextView) soft).setTextColor(t.dim);
-        }
 
         // Tab strip stays high-contrast black/white — do not theme it.
         paint(root, t);
@@ -60,13 +50,6 @@ public final class ThemeApplier {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(radius);
-        return d;
-    }
-
-    public static GradientDrawable roundRectTop(int color, float radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadii(new float[]{ radius, radius, radius, radius, 0, 0, 0, 0 });
         return d;
     }
 
@@ -91,7 +74,7 @@ public final class ThemeApplier {
             int id = tv.getId();
             if (id == R.id.modeLabel || id == R.id.resultsLabel || id == R.id.recentLabel) {
                 tv.setTextColor(t.accent);
-            } else if (id == R.id.status || id == R.id.modeNote || id == R.id.softKeys) {
+            } else if (id == R.id.status || id == R.id.modeNote) {
                 tv.setTextColor(t.dim);
             }
         }

@@ -96,7 +96,7 @@ public class RadarActivity extends BaseFlipActivity {
         TextView legendTip = HintStrip.tipBox(this, "Press 2", "for Legend");
         legendTip.setId(R.id.legendHint);
         legendTip.setTextSize(13);
-        legendTip.setMinHeight((int) (44 * dens));
+        legendTip.setMinHeight(0);
         legendTip.setOnClickListener(v -> showLegendDialog());
         LinearLayout.LayoutParams tipLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -106,7 +106,7 @@ public class RadarActivity extends BaseFlipActivity {
         TextView menuTip = HintStrip.tipBox(this, "Press #", "for Menu");
         menuTip.setId(R.id.menuHint);
         menuTip.setTextSize(13);
-        menuTip.setMinHeight((int) (44 * dens));
+        menuTip.setMinHeight(0);
         menuTip.setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
         top.addView(menuTip, new LinearLayout.LayoutParams(

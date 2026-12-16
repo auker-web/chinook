@@ -5,7 +5,6 @@
     <item name="title" type="id" />
     <item name="accentStrip" type="id" />
     <item name="legendHint" type="id" />
-    <item name="softKeys" type="id" />
     <item name="body" type="id" />
     <item name="alertBanner" type="id" />
     <item name="statusBanner" type="id" />
@@ -25,9 +24,7 @@
     <item name="btnModeCity" type="id" />
     <item name="btnMyLocation" type="id" />
     <item name="btnMenu" type="id" />
-    <item name="btnTitleMenu" type="id" />
     <item name="btnDays" type="id" />
-    <item name="btnPlace" type="id" />
     <item name="btnHourly" type="id" />
     <item name="btnRadar" type="id" />
     <item name="btnHunt" type="id" />

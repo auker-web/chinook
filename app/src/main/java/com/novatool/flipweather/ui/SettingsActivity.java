@@ -28,7 +28,6 @@ public class SettingsActivity extends BaseFlipActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_list);
         ((TextView) findViewById(R.id.title)).setText("Menu");
-        ((TextView) findViewById(R.id.softKeys)).setText("OK selects  ·  CLR / Back exits");
         TabBar.bind(this, TabBar.Tab.NONE);
         render(-1);
     }
@@ -92,8 +91,6 @@ public class SettingsActivity extends BaseFlipActivity {
             default: t = "Menu"; break;
         }
         ((TextView) findViewById(R.id.title)).setText(t);
-        ((TextView) findViewById(R.id.softKeys)).setText(page == Page.TOP
-                ? "OK selects  ·  CLR / Back exits" : "OK selects  ·  CLR / Back returns to Menu");
     }
 
     private int indexOf(View v) {
@@ -145,7 +142,6 @@ public class SettingsActivity extends BaseFlipActivity {
         TextView layoutRow = row(body, "Layout: " + Prefs.layout().label + "\nOK to choose another layout", t);
         layoutRow.setOnClickListener(v -> LayoutPicker.show(this, Prefs.layout(), true, picked -> {
             Prefs.setLayout(picked);
-            Prefs.setLayoutChosen(true);
             TabBar.bind(this, TabBar.Tab.NONE);
             render(0);
         }));
@@ -276,6 +272,8 @@ public class SettingsActivity extends BaseFlipActivity {
         updates.setOnClickListener(v -> UpdateCheckDialog.show(this));
         TextView terms = row(body, "License & Terms", t);
         terms.setOnClickListener(v -> OnboardingDialogs.showTermsReadonly(this));
+        TextView keys = row(body, "Key guide\nWhat the keys do", t);
+        keys.setOnClickListener(v -> KeyGuide.showFromMenu(this));
 
         focus(body, restoreIndex, about);
     }
