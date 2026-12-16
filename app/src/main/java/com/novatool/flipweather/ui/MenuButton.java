@@ -29,7 +29,7 @@ public final class MenuButton {
             tip.setOnClickListener(v ->
                     a.startActivity(new Intent(a, SettingsActivity.class)));
         }
-        // Slim black header with the tip text; done here so every re-bind keeps it.
+        // Header styling; done here so every re-bind keeps it.
         LayoutChrome.apply(a);
     }
 }

@@ -1,0 +1,2 @@
+- New header, the same in every layout: a bar in the theme's accent color with a bold title on the left, the place name on the right, and a small black "# Menu" box.
+- The word "Chinook" in the header is now multi-colored, letter by letter.

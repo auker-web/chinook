@@ -83,7 +83,7 @@ public class RadarActivity extends BaseFlipActivity {
         // Status + Press 2 (legend) + Press # (menu)
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setBackgroundColor(0xFF000000);
+        top.setBackgroundColor(LayoutChrome.headerBar(t.accent));
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(p * 2, Math.max(1, (int) dens), p, Math.max(1, (int) dens));
         status = new TextView(this);
