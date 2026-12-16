@@ -19,18 +19,7 @@ public final class ThemeApplier {
         float dens = a.getResources().getDisplayMetrics().density;
         View root = a.findViewById(R.id.root);
         if (root != null) root.setBackgroundColor(t.bg);
-        View bar = a.findViewById(R.id.titleBar);
-        if (bar != null) bar.setBackgroundColor(t.bar);
-        TextView title = a.findViewById(R.id.title);
-        if (title != null) title.setTextColor(t.text);
-
-        View accent = a.findViewById(R.id.accentStrip);
-        if (accent != null) {
-            GradientDrawable pill = new GradientDrawable();
-            pill.setColor(t.accent);
-            pill.setCornerRadius(2 * dens);
-            accent.setBackground(pill);
-        }
+        // The header is always black with white text (LayoutChrome); it is not themed.
 
         View current = a.findViewById(R.id.currentBody);
         if (current != null && current.isFocusable()) {

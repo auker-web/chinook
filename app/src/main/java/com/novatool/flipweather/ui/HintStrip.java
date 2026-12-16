@@ -33,7 +33,7 @@ public final class HintStrip {
         TextView tv = new TextView(c);
         tv.setBackgroundColor(0xFF000000);
         tv.setTextColor(0xFFFFFFFF);
-        tv.setText(line1 + "\n" + line2);
+        tv.setText(line2 == null || line2.length() == 0 ? line1 : line1 + "\n" + line2);
         tv.setGravity(Gravity.CENTER);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);

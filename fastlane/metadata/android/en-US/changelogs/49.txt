@@ -1,0 +1,1 @@
+- A small, high-contrast header is back: a slim black bar with the white screen name and a small # Menu tip, the same in Simple, Standard and Advanced.

@@ -83,17 +83,17 @@ public class RadarActivity extends BaseFlipActivity {
         // Status + Press 2 (legend) + Press # (menu)
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setBackgroundColor(t.bar);
+        top.setBackgroundColor(0xFF000000);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(p * 2, p, p, p);
+        top.setPadding(p * 2, Math.max(1, (int) dens), p, Math.max(1, (int) dens));
         status = new TextView(this);
-        status.setTextColor(t.text);
+        status.setTextColor(0xFFFFFFFF);
         status.setTextSize(13);
         status.setSingleLine(true);
         status.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(status);
 
-        TextView legendTip = HintStrip.tipBox(this, "Press 2", "for Legend");
+        TextView legendTip = HintStrip.tipBox(this, "2 Legend", "");
         legendTip.setId(R.id.legendHint);
         legendTip.setTextSize(13);
         legendTip.setMinHeight(0);
@@ -103,7 +103,7 @@ public class RadarActivity extends BaseFlipActivity {
         tipLp.rightMargin = (int) (6 * dens);
         top.addView(legendTip, tipLp);
 
-        TextView menuTip = HintStrip.tipBox(this, "Press #", "for Menu");
+        TextView menuTip = HintStrip.tipBox(this, "# Menu", "");
         menuTip.setId(R.id.menuHint);
         menuTip.setTextSize(13);
         menuTip.setMinHeight(0);

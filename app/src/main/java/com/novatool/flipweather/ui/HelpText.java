@@ -31,7 +31,7 @@ final class HelpText {
                     + "Tabs along the bottom (or ← →):\n"
                     + "@TABS@\n"
                     + "Layout: Menu > Display / Themes > Layout switches between Simple, Standard and Advanced. Simple has the fewest tabs and Menu items.\n"
-                    + "Press # for Menu (Standard and Advanced also show a small # Menu tip at the top).\n"
+                    + "Press # for Menu (the header also shows a small # Menu tip).\n"
                     + "Menu > Updates & About > Key guide shows what the keys do.\n"
                     + "\n"
                     + "Soft keys\n"
