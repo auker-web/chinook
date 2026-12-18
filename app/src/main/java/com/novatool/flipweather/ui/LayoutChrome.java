@@ -95,12 +95,12 @@ final class LayoutChrome {
         ThemeColors t = Prefs.getTheme();
         bar.setVisibility(View.VISIBLE);
         bar.setBackgroundColor(headerBar(t.accent));
-        bar.setPadding(dp(10, d), dp(4, d), dp(6, d), dp(4, d));
+        bar.setPadding(dp(10, d), dp(5, d), dp(6, d), dp(5, d));
         TextView title = a.findViewById(R.id.title);
         if (title != null) {
             title.setTextColor(0xFFFFFFFF);
             title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             title.setSingleLine(true);
             title.setText(colorize(title.getText()));
         }
@@ -111,20 +111,20 @@ final class LayoutChrome {
                     && !(a instanceof LocationActivity);
             info.setText(show ? p.label : "");
             info.setTextColor(0xFFFFFFFF);
-            info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             info.setVisibility(show ? View.VISIBLE : View.GONE);
         }
         TextView tip = a.findViewById(R.id.menuHint);
         if (tip != null) {
             tip.setText(a instanceof SettingsActivity ? "CLR exits" : "# Menu");
             tip.setTextColor(0xFFFFFFFF);
-            tip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            tip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             tip.setTypeface(Typeface.DEFAULT_BOLD);
             GradientDrawable g = new GradientDrawable();
             g.setColor(0xFF000000);
             g.setCornerRadius(4 * d);
             tip.setBackground(g);
-            tip.setPadding(dp(6, d), dp(2, d), dp(6, d), dp(2, d));
+            tip.setPadding(dp(7, d), dp(3, d), dp(7, d), dp(3, d));
         }
     }
 

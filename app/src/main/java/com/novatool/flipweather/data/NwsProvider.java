@@ -17,6 +17,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -47,6 +48,16 @@ public final class NwsProvider implements WeatherProvider {
         JSONArray hPeriods = new JSONObject(Http.getString(hourlyUrl))
                 .getJSONObject("properties").getJSONArray("periods");
 
+        ArrayList<HourForecast> hours = new ArrayList<>();
+        for (int h = 0; h < hPeriods.length() && hours.size() < 48; h++) {
+            JSONObject p = hPeriods.getJSONObject(h);
+            String hs = p.optString("shortForecast", "");
+            String st = p.optString("startTime", "");
+            hours.add(new HourForecast(LocalTime.hourLabel(st),
+                    toF(p), hs, WeatherIcons.fromText(hs), precip(p), wind(p),
+                    dateOf(st), hourOf(st)));
+        }
+
         ArrayList<DayForecast> days = new ArrayList<>();
         int i = 0;
         while (i < periods.length() && days.size() < 14) {
@@ -62,6 +73,12 @@ public final class NwsProvider implements WeatherProvider {
                 low = Math.min(low, nt);
                 i += 2;
             } else {
+                // A night period with no daytime period before it ("Tonight" in the evening):
+                // its temperature is the low. Today's high comes from the hourly forecast for
+                // the same date (the daytime period itself is no longer listed).
+                if (!isDay) {
+                    high = highFromHours(hours, dateOf(p.optString("startTime", "")), low);
+                }
                 i++;
             }
             String lowLabel = label.toLowerCase(Locale.US);
@@ -94,16 +111,20 @@ public final class NwsProvider implements WeatherProvider {
                 todaySun[0], todaySun[1]
         );
 
-        ArrayList<HourForecast> hours = new ArrayList<>();
-        for (int h = 0; h < hPeriods.length() && hours.size() < 48; h++) {
-            JSONObject p = hPeriods.getJSONObject(h);
-            String hs = p.optString("shortForecast", "");
-            String st = p.optString("startTime", "");
-            hours.add(new HourForecast(LocalTime.hourLabel(st),
-                    toF(p), hs, WeatherIcons.fromText(hs), precip(p), wind(p),
-                    dateOf(st), hourOf(st)));
-        }
         return new ForecastBundle(current, days, hours, new ArrayList<>(), displayName(), zoneId);
+    }
+
+    /**
+     * High for a day whose only listed period is the night: the warmest hourly temperature on
+     * {@code date}, but never below {@code low}. Falls back to {@code low} when no hours match.
+     */
+    static double highFromHours(List<HourForecast> hours, String date, double low) {
+        double high = low;
+        if (hours == null || date == null || date.length() == 0) return high;
+        for (HourForecast h : hours) {
+            if (h != null && date.equals(h.date) && !Double.isNaN(h.tempF)) high = Math.max(high, h.tempF);
+        }
+        return high;
     }
 
     private static void requireHttps(String url) throws Exception {

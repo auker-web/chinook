@@ -1,0 +1,2 @@
+- The header is a bit bigger: a larger title, place name and "# Menu" box, still on one line.
+- Fixed the Daily forecast notification: in the evening, when the forecast starts with "Tonight", the high and low showed the same temperature.
