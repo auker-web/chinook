@@ -1,0 +1,2 @@
+- Removed the two-line guide under the header on the Daily tab, so the forecast cards start right below the header.
+- Removed the similar guide at the top of the Alerts list.

@@ -79,17 +79,6 @@ public class AlertsActivity extends BaseFlipActivity {
             return;
         }
 
-        TextView intro = new TextView(this);
-        String where = place != null && place.label != null ? place.label : "your place";
-        intro.setText(list.size() + " active alert" + (list.size() == 1 ? "" : "s")
-                + " · " + where
-                + "\n↑↓ select one  ·  OK opens that alert");
-        intro.setTextColor(t.dim);
-        intro.setTextSize(13);
-        intro.setFocusable(false);
-        intro.setPadding(0, 0, 0, (int) (10 * dens));
-        body.addView(intro);
-
         View first = null;
         for (int i = 0; i < list.size(); i++) {
             final WeatherAlert a = list.get(i);

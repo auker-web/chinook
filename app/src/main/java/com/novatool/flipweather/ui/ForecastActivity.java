@@ -86,13 +86,6 @@ public class ForecastActivity extends BaseFlipActivity {
         }
         boolean c = Prefs.celsius();
 
-        TextView intro = new TextView(this);
-        intro.setText(b.days.size() + "-day forecast · " + place.label + "\n↑↓ select · OK full details");
-        intro.setTextColor(t.dim);
-        intro.setTextSize(13);
-        intro.setPadding(0, 0, 0, 10);
-        body.addView(intro);
-
         for (int i = 0; i < b.days.size(); i++) {
             final DayForecast d = b.days.get(i);
             final int dayIndex = i;
@@ -175,7 +168,7 @@ public class ForecastActivity extends BaseFlipActivity {
                 body.addView(rule, lp);
             }
         }
-        View first = body.getChildAt(1); // after intro
+        View first = body.getChildAt(0);
         if (first != null) first.post(first::requestFocus);
     }
 
