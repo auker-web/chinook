@@ -3,9 +3,6 @@ package com.novatool.flipweather.ui;
 import android.app.Activity;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.TextView;
@@ -17,44 +14,26 @@ import com.novatool.flipweather.model.ThemeColors;
 
 /**
  * Header, the same in every layout: a bar in the theme's accent color (darkened so text stays
- * readable), a bold 18sp title on the left, the saved place name on the right, and a compact
- * black "# Menu" box ("CLR exits" on the Menu screen). The word "Chinook" on Home is colored
- * letter by letter; other screen titles stay white.
+ * readable), a bold 22sp white title on the left, the saved place name on the right, and a compact
+ * black "# Menu" box ("CLR exits" on the Menu screen).
  */
 final class LayoutChrome {
     private LayoutChrome() {}
 
-    /** Bright, playful letter colors for "Chinook" (C h i n o o k). */
-    static final int[] CHINOOK_COLORS = {
-            0xFFA9D3FF, // C blue
-            0xFFFFB3B3, // h red
-            0xFFFFD23F, // i yellow
-            0xFF8FEBA6, // n green
-            0xFFFFC170, // o orange
-            0xFFDCC4FF, // o purple
-            0xFF7FE8F2, // k cyan
-    };
-
     /** Accent is darkened to this share first (as in the chosen header design)... */
     static final float DARKEN = 0.45f;
-    /** ...and further, if needed, until every letter color reaches this contrast on the bar. */
+    /** ...and further, if needed, until white text reaches this contrast on the bar. */
     static final double MIN_CONTRAST = 4.5;
 
-    /** Header bar color for a theme: the accent hue, darkened enough for the letter colors. */
+    /** Header bar color for a theme: the accent hue, darkened enough for white text. */
     static int headerBar(int accent) {
         float f = DARKEN;
         int bar = darken(accent, f);
-        while (f > 0.05f && minLetterContrast(bar) < MIN_CONTRAST) {
+        while (f > 0.05f && contrast(0xFFFFFFFF, bar) < MIN_CONTRAST) {
             f -= 0.01f;
             bar = darken(accent, f);
         }
         return bar;
-    }
-
-    private static double minLetterContrast(int bar) {
-        double min = Double.MAX_VALUE;
-        for (int c : CHINOOK_COLORS) min = Math.min(min, contrast(c, bar));
-        return min;
     }
 
     static int darken(int c, float f) {
@@ -77,17 +56,6 @@ final class LayoutChrome {
         return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
     }
 
-    /** "Chinook" with one color per letter; any other title unchanged. */
-    static CharSequence colorize(CharSequence title) {
-        if (title == null || !"Chinook".contentEquals(title)) return title;
-        SpannableString s = new SpannableString(title);
-        for (int i = 0; i < CHINOOK_COLORS.length; i++) {
-            s.setSpan(new ForegroundColorSpan(CHINOOK_COLORS[i]), i, i + 1,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        return s;
-    }
-
     static void apply(Activity a) {
         View bar = a.findViewById(R.id.titleBar);
         if (bar == null) return;
@@ -102,7 +70,6 @@ final class LayoutChrome {
             title.setTypeface(Typeface.DEFAULT_BOLD);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             title.setSingleLine(true);
-            title.setText(colorize(title.getText()));
         }
         TextView info = a.findViewById(R.id.headerInfo);
         if (info != null) {

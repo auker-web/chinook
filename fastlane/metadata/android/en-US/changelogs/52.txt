@@ -1,2 +1,3 @@
 - Removed the two-line guide under the header on the Daily tab, so the forecast cards start right below the header.
 - Removed the similar guide at the top of the Alerts list.
+- The "Chinook" title on Home is plain white, like the other screen titles.
