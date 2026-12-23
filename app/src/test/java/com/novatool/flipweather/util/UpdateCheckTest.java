@@ -41,7 +41,7 @@ public class UpdateCheckTest {
     @Test public void updateAvailableShowsLink() {
         String m = UpdateCheck.resultMessage(release("v1.0.42"), "1.0.41");
         assertEquals("Version 1.0.42 is available (you have 1.0.41)\n\nDownload:\n"
-                + "https://github.com/auker-web/chinook/releases/latest/download/chinook.apk", m);
+                + UpdateCheck.DOWNLOAD_URL, m);
         assertTrue(UpdateCheck.isUpdateAvailable(m));
     }
 

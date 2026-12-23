@@ -59,7 +59,7 @@
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
             android:screenOrientation="portrait"
-            android:taskAffinity="com.novatool.chinook.daily_summary"
+            android:taskAffinity="${applicationId}.daily_summary"
             android:theme="@style/Theme.Chinook.Dialog" />
 
         <receiver android:name=".data.AlertBootReceiver" android:exported="true">

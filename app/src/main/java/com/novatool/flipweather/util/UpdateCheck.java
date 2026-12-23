@@ -14,8 +14,10 @@ import java.util.regex.Pattern;
 public final class UpdateCheck {
     public static final String LATEST_API =
             "https://api.github.com/repos/auker-web/chinook/releases/latest";
+    /** "chinook.apk", or "chinook-lg-classic.apk" in the LG Classic Flip build. */
     public static final String DOWNLOAD_URL =
-            "https://github.com/auker-web/chinook/releases/latest/download/chinook.apk";
+            "https://github.com/auker-web/chinook/releases/latest/download/"
+                    + com.novatool.flipweather.BuildConfig.APK_ASSET_NAME;
 
     public static final String CHECKING = "Checking\u2026";
     public static final String ERROR = "Couldn't check. Try again later.";
