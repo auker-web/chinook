@@ -4,6 +4,7 @@ import android.os.Build;
 
 import java.io.ByteArrayInputStream;
 import java.net.HttpURLConnection;
+import java.net.Socket;
 import java.security.KeyStore;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
@@ -17,19 +18,19 @@ import javax.net.ssl.TrustManagerFactory;
 import javax.net.ssl.X509TrustManager;
 
 /**
- * Android 6.0 (API 23) does not know some root certificates that today's HTTPS servers chain to,
- * for example Let's Encrypt's ISRG Root X1 (added in Android 7.1.1) and HARICA RootCA 2015
- * (added in Android 7.1). On API 23 only, Chinook's HTTPS connections therefore trust the
- * phone's own roots plus these two bundled roots. Certificate checks are never turned off:
+ * Android 6.0 (API 23) and 7.0 (API 24) do not know some root certificates that today's HTTPS
+ * servers chain to, for example Let's Encrypt's ISRG Root X1 (added in Android 7.1.1) and
+ * HARICA RootCA 2015 (added in Android 7.1). On API 23 and 24, Chinook's HTTPS connections
+ * therefore trust the phone's own roots plus these two bundled roots. Certificate checks are never turned off:
  * a chain must still lead to a root the phone trusts or to one of the bundled roots, and the
  * default host name check still applies. Newer Android versions are left exactly as they are.
  */
 public final class LegacyTls {
     private LegacyTls() {}
 
-    /** Only Android 6.0 needs the extra roots. */
+    /** Android 6.0 (API 23) and 7.0 (API 24) need the extra roots; 7.1 (API 25) added them. */
     static boolean needed(int sdkInt) {
-        return sdkInt == 23;
+        return sdkInt <= 24;
     }
 
     /** ISRG Root X1 (Let's Encrypt), from https://letsencrypt.org/certs/isrgrootx1.pem */
@@ -109,11 +110,35 @@ public final class LegacyTls {
     private static SSLSocketFactory factory;
     private static boolean tried;
 
-    /** Adds the extra roots to an HTTPS connection on Android 6.0; does nothing elsewhere. */
+    /** Adds the extra roots to an HTTPS connection on Android 6.0 and 7.0; does nothing elsewhere. */
     static void apply(HttpURLConnection c) {
         if (!needed(Build.VERSION.SDK_INT) || !(c instanceof HttpsURLConnection)) return;
         SSLSocketFactory f = factory();
         if (f != null) ((HttpsURLConnection) c).setSSLSocketFactory(f);
+    }
+
+    /**
+     * True when redirects must be followed by hand on this connection: on Android 6.0 and 7.0,
+     * a redirect followed inside HttpURLConnection opens a new connection without the extra
+     * roots. Other versions keep the default automatic redirects.
+     */
+    static boolean followRedirectsManually(HttpURLConnection c) {
+        return needed(Build.VERSION.SDK_INT) && c instanceof HttpsURLConnection;
+    }
+
+    /** Absolute https URL for a redirect Location, or null if it is missing or not https. */
+    static String redirectTarget(String currentUrl, String location) {
+        if (location == null || location.trim().length() == 0) return null;
+        try {
+            String next = new java.net.URL(new java.net.URL(currentUrl), location.trim()).toString();
+            return next.startsWith("https://") ? next : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static boolean isRedirect(int code) {
+        return code == 301 || code == 302 || code == 303 || code == 307 || code == 308;
     }
 
     private static synchronized SSLSocketFactory factory() {
@@ -122,7 +147,7 @@ public final class LegacyTls {
             try {
                 SSLContext sc = SSLContext.getInstance("TLS");
                 sc.init(null, new TrustManager[] {combinedTrustManager()}, null);
-                factory = sc.getSocketFactory();
+                factory = new Tls12SocketFactory(sc.getSocketFactory());
             } catch (Exception ignored) {
                 factory = null; // fall back to the system default
             }
@@ -201,6 +226,49 @@ public final class LegacyTls {
             System.arraycopy(a, 0, all, 0, a.length);
             System.arraycopy(b, 0, all, a.length, b.length);
             return all;
+        }
+    }
+
+    /**
+     * Turns on TLS 1.2 (and keeps TLS 1.1/1.0 as fallbacks) on every socket, as the platform's
+     * own HTTPS factory does on Android 6.0-7.0. Only wraps; trust checks are unchanged.
+     */
+    static final class Tls12SocketFactory extends SSLSocketFactory {
+        private final SSLSocketFactory d;
+
+        Tls12SocketFactory(SSLSocketFactory d) {
+            this.d = d;
+        }
+
+        static Socket enable(Socket s) {
+            if (s instanceof javax.net.ssl.SSLSocket) {
+                javax.net.ssl.SSLSocket ssl = (javax.net.ssl.SSLSocket) s;
+                java.util.List<String> want = new java.util.ArrayList<>();
+                java.util.List<String> supported = java.util.Arrays.asList(ssl.getSupportedProtocols());
+                for (String p : new String[] {"TLSv1.2", "TLSv1.1", "TLSv1"}) {
+                    if (supported.contains(p)) want.add(p);
+                }
+                if (!want.isEmpty()) ssl.setEnabledProtocols(want.toArray(new String[0]));
+            }
+            return s;
+        }
+
+        @Override public String[] getDefaultCipherSuites() { return d.getDefaultCipherSuites(); }
+        @Override public String[] getSupportedCipherSuites() { return d.getSupportedCipherSuites(); }
+        @Override public Socket createSocket(Socket s, String host, int port, boolean autoClose) throws java.io.IOException {
+            return enable(d.createSocket(s, host, port, autoClose));
+        }
+        @Override public Socket createSocket(String host, int port) throws java.io.IOException {
+            return enable(d.createSocket(host, port));
+        }
+        @Override public Socket createSocket(String host, int port, java.net.InetAddress localHost, int localPort) throws java.io.IOException {
+            return enable(d.createSocket(host, port, localHost, localPort));
+        }
+        @Override public Socket createSocket(java.net.InetAddress host, int port) throws java.io.IOException {
+            return enable(d.createSocket(host, port));
+        }
+        @Override public Socket createSocket(java.net.InetAddress address, int port, java.net.InetAddress localAddress, int localPort) throws java.io.IOException {
+            return enable(d.createSocket(address, port, localAddress, localPort));
         }
     }
 }

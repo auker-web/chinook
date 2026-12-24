@@ -1,2 +1,2 @@
 - Chinook now runs on Android 6.0, so it can be installed on phones such as the LG Exalt.
-- Android 6.0 phones can again connect securely to weather and map services whose certificate roots are newer than Android 6.0.
+- Android 6.0 and 7.0 phones can connect securely to weather and map services whose certificate roots were added in Android 7.1.

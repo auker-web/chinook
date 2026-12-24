@@ -65,9 +65,21 @@ public class LegacyTlsTest {
         throw new IllegalStateException();
     }
 
-    @Test public void onlyAndroid6NeedsExtraRoots() {
+    @Test public void redirectsResolveAndStayOnHttps() {
+        assertTrue(LegacyTls.isRedirect(301));
+        assertTrue(LegacyTls.isRedirect(302));
+        assertFalse(LegacyTls.isRedirect(200));
+        assertFalse(LegacyTls.isRedirect(404));
+        assertEquals("https://b.example/y", LegacyTls.redirectTarget("https://a.example/x", "https://b.example/y"));
+        assertEquals("https://a.example/dir/z", LegacyTls.redirectTarget("https://a.example/dir/x", "z"));
+        assertEquals(null, LegacyTls.redirectTarget("https://a.example/x", "http://b.example/y"));
+        assertEquals(null, LegacyTls.redirectTarget("https://a.example/x", null));
+    }
+
+    @Test public void onlyAndroid6And7NeedsExtraRoots() {
         assertTrue(LegacyTls.needed(23));
-        assertFalse(LegacyTls.needed(24));
+        assertTrue(LegacyTls.needed(24));
+        assertFalse(LegacyTls.needed(25));
         assertFalse(LegacyTls.needed(29));
     }
 

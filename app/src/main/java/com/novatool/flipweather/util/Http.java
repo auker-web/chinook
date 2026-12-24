@@ -36,11 +36,17 @@ public final class Http {
     public static String getString(String url, String accept, int connectMs, int readMs)
             throws Exception {
         requireHttps(url);
-        HttpURLConnection c = open(url, accept);
-        c.setConnectTimeout(connectMs);
-        c.setReadTimeout(readMs);
+        HttpURLConnection c = open(url, accept, connectMs, readMs);
         try {
             int code = c.getResponseCode();
+            for (int hop = 0; LegacyTls.isRedirect(code) && LegacyTls.followRedirectsManually(c); hop++) {
+                String next = hop < 5 ? LegacyTls.redirectTarget(url, c.getHeaderField("Location")) : null;
+                c.disconnect();
+                if (next == null) throw new Exception("HTTP " + code + ": bad redirect");
+                url = next;
+                c = open(url, accept, connectMs, readMs);
+                code = c.getResponseCode();
+            }
             InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
             if (in == null) throw new Exception("HTTP " + code);
             String body = readAll(in);
@@ -53,9 +59,17 @@ public final class Http {
 
     public static byte[] getBytes(String url) throws Exception {
         requireHttps(url);
-        HttpURLConnection c = open(url, "image/*,*/*");
+        HttpURLConnection c = open(url, "image/*,*/*", 15000, 20000);
         try {
             int code = c.getResponseCode();
+            for (int hop = 0; LegacyTls.isRedirect(code) && LegacyTls.followRedirectsManually(c); hop++) {
+                String next = hop < 5 ? LegacyTls.redirectTarget(url, c.getHeaderField("Location")) : null;
+                c.disconnect();
+                if (next == null) throw new Exception("HTTP " + code + ": bad redirect");
+                url = next;
+                c = open(url, "image/*,*/*", 15000, 20000);
+                code = c.getResponseCode();
+            }
             if (code >= 400) throw new Exception("HTTP " + code);
             return readBytes(c.getInputStream());
         } finally {
@@ -69,12 +83,14 @@ public final class Http {
         }
     }
 
-    private static HttpURLConnection open(String url, String accept) throws Exception {
+    private static HttpURLConnection open(String url, String accept, int connectMs, int readMs)
+            throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        LegacyTls.apply(c); // Android 6.0: also trust ISRG Root X1 and HARICA 2015
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(20000);
-        c.setInstanceFollowRedirects(true);
+        LegacyTls.apply(c); // Android 6.0-7.0: also trust ISRG Root X1 and HARICA 2015
+        c.setConnectTimeout(connectMs);
+        c.setReadTimeout(readMs);
+        // On Android 6.0-7.0 redirects are followed by hand so each hop keeps the extra roots.
+        c.setInstanceFollowRedirects(!LegacyTls.followRedirectsManually(c));
         c.setRequestProperty("User-Agent", USER_AGENT);
         c.setRequestProperty("Accept", accept == null ? "application/json,geo+json,*/*" : accept);
         c.setRequestProperty("Accept-Language", "en-US,en;q=0.8");
