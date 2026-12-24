@@ -12,10 +12,10 @@ android {
         def lgClassic = project.hasProperty('lgClassic') && project.property('lgClassic').toString() == 'true'
         applicationId lgClassic ? "com.android.cts.chinook" : "com.novatool.chinook"
         buildConfigField "String", "APK_ASSET_NAME", lgClassic ? '"chinook-lg-phones-special-package.apk"' : '"chinook.apk"'
-        minSdk 24
+        minSdk 23
         targetSdk 30
-        versionCode 52
-        versionName "1.0.49"
+        versionCode 53
+        versionName "1.0.50"
     }
 
     // Keep the APK reproducible and F-Droid friendly: no signed, Google-encrypted dependency

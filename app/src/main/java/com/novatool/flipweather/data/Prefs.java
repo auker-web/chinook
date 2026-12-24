@@ -200,7 +200,10 @@ public final class Prefs {
                 : "OFF".equals(was) ? SoftkeyMode.OFF : SoftkeyMode.AUTO;
         sp.edit().putString("softkey_bar_mode", mode.prefValue()).apply();
         if (!old.getAll().isEmpty()) old.edit().clear().apply();
-        app.deleteSharedPreferences("yapchik");
+        // deleteSharedPreferences() needs API 24; clearing and removing the file works on API 23.
+        old.edit().clear().commit();
+        new java.io.File(new java.io.File(app.getApplicationInfo().dataDir, "shared_prefs"),
+                "yapchik.xml").delete();
     }
 
     /** Menu > Softkey bar: Automatic (default), On or Off. */

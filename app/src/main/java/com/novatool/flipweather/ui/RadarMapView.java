@@ -34,7 +34,9 @@ public final class RadarMapView extends View {
     });
     private final Map<String, Bitmap> lastRadar = new ConcurrentHashMap<>();
     private final Map<String, Long> failed = new ConcurrentHashMap<>();
-    private final Set<String> inflight = ConcurrentHashMap.newKeySet();
+    // newKeySet() needs API 24; a set backed by a concurrent map works on API 23.
+    private final Set<String> inflight =
+            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
 
     private double lat = 41.88, lon = -87.63;
     private double centerX, centerY;

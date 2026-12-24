@@ -71,6 +71,7 @@ public final class Http {
 
     private static HttpURLConnection open(String url, String accept) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        LegacyTls.apply(c); // Android 6.0: also trust ISRG Root X1 and HARICA 2015
         c.setConnectTimeout(15000);
         c.setReadTimeout(20000);
         c.setInstanceFollowRedirects(true);

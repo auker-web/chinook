@@ -62,7 +62,8 @@ public final class DeviceLocation {
             if (timeoutRef[0] != null) ui.removeCallbacks(timeoutRef[0]);
         };
 
-        final java.util.function.Consumer<Location> offer = (loc) -> {
+        final FixOffer offer = new FixOffer() {
+            @Override public void accept(Location loc) {
             if (loc == null) return;
             boolean isGps = LocationManager.GPS_PROVIDER.equals(loc.getProvider());
             FixSession.Action act = session.onFix(ageOf(loc), loc.getAccuracy(), isGps);
@@ -80,6 +81,7 @@ public final class DeviceLocation {
                     break;
                 default:
                     break;
+            }
             }
         };
 
@@ -161,5 +163,9 @@ public final class DeviceLocation {
             } catch (Exception ignored) {}
         }
         return best;
+    }
+    /** Receives each location offered to the fix session (a plain interface: java.util.function needs API 24). */
+    private interface FixOffer {
+        void accept(Location loc);
     }
 }
